@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HDO widget – demo</title>
+<meta name="claude:search" content="Interaktivní simulátor Android widgetu, který ukazuje nízký tarif HDO, a jeho aplikace s kalendářem časů. Posouváte simulovaný čas, přepínáte scénáře dat a velikost widgetu a zkoušíte stažení časů s ukázkovým kódem z obrázku. Vypadá jako telefon s plochou vedle ovládacího panelu.">
+<style>
+  :root {
+    --nt: #1E8E4E; --vt: #3A3F44; --exp: #B85C00;
+    --bg: #15171a; --panel: #1f2226; --line: #2e3237; --text: #e8eaed; --muted: #9aa0a6; --accent: #4CD07D;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 16px 24px 4px; }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  main { display: flex; gap: 28px; padding: 16px 24px 24px; align-items: flex-start; flex-wrap: wrap; }
+
+  /* ---------- telefon ---------- */
+  .phone { width: 380px; height: 780px; border: 10px solid #0b0c0d; border-radius: 46px; background: #000;
+           box-shadow: 0 0 0 2px #33373c, 0 20px 50px rgba(0,0,0,.5); overflow: hidden; flex: none; position: relative; }
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column;
+            background: linear-gradient(170deg, #2b3f73 0%, #4a4f6a 45%, #6b5a46 100%); }
+  .statusbar { height: 34px; display: flex; justify-content: space-between; align-items: center; padding: 0 22px;
+               font-size: 13px; color: #fff; flex: none; }
+  .navbar { height: 44px; flex: none; display: flex; justify-content: space-around; align-items: center; color: #fff; font-size: 18px; }
+  .navbar span { cursor: pointer; opacity: .85; padding: 6px 18px; }
+  .home { flex: 1; padding: 18px 16px; display: flex; flex-direction: column; gap: 22px; }
+  .icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 8px; margin-top: auto; }
+  .icon { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: #fff; cursor: default; }
+  .icon i { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 22px; }
+  .icon.hdo { cursor: pointer; }
+  .icon.hdo i { background: var(--nt); }
+
+  /* ---------- widget (podle res/layout/widget.xml) ---------- */
+  .widget { border-radius: 20px; padding: 14px; color: #fff; display: flex; flex-direction: column; justify-content: center;
+            cursor: pointer; transition: background-color .35s; height: 150px; user-select: none; }
+  .widget.w3 { width: 270px; } .widget.w4 { width: 348px; } .widget.w2 { width: 172px; }
+  .widget.low { background: var(--nt); } .widget.high { background: var(--vt); } .widget.expired { background: var(--exp); }
+  .widget .status { font-size: 20px; font-weight: 700; line-height: 1.3; }
+  .widget .detail { font-size: 16px; line-height: 1.3; }
+  .widget canvas { width: 100%; height: 20px; margin-top: 8px; display: block; }
+  .widget .today { font-size: 12px; margin-top: 4px; color: rgba(255,255,255,.87); white-space: pre-line;
+                   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .widget:active { filter: brightness(1.1); }
+
+  /* ---------- obrazovka aplikace (podle res/layout/activity_main.xml) ---------- */
+  .app { flex: 1; background: #fafafa; color: #202124; overflow-y: auto; padding: 20px; }
+  .app h2 { margin: 0 0 8px; font-size: 22px; }
+  .app label { display: block; font-weight: 700; margin-top: 14px; }
+  .app input, .app select { width: 100%; font: inherit; padding: 8px 2px; border: 0; border-bottom: 2px solid #1E8E4E; background: transparent; outline: none; }
+  .app button { font: inherit; font-weight: 600; text-transform: uppercase; letter-spacing: .3px; border: 0; border-radius: 4px;
+                background: #1E8E4E; color: #fff; padding: 10px 14px; cursor: pointer; }
+  .app button.full { width: 100%; margin-top: 10px; }
+  .app button.flat { background: #e0e0e0; color: #202124; }
+  .app .row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+  .app canvas { width: 200px; height: 80px; background: #eee; border-radius: 2px; cursor: pointer; }
+  .app .msg { color: #B00020; margin-top: 8px; min-height: 1.4em; }
+  .app .msg.ok { color: #1E8E4E; }
+  /* kalendář časů NT v aplikaci */
+  .cal { margin-top: 16px; }
+  .cal-empty { color: #5f6368; padding: 14px; background: #f1f3f4; border-radius: 12px; text-align: center; }
+  .cal-now { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; color: #fff; margin-bottom: 14px; }
+  .cal-now.low { background: var(--nt); } .cal-now.high { background: var(--vt); } .cal-now.expired { background: var(--exp); }
+  .cal-now .dot { width: 12px; height: 12px; border-radius: 50%; background: #fff; flex: none; box-shadow: 0 0 0 4px rgba(255,255,255,.25); }
+  .cal-now.low .dot { animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(255,255,255,.05); } }
+  .cal-now b { display: block; font-size: 15px; } .cal-now small { opacity: .9; }
+  .cal-axis { display: flex; font-size: 10px; color: #80868b; margin: 0 0 2px; }
+  .cal-axis span { width: 69px; flex: none; }
+  .cal-axis div { flex: 1; position: relative; height: 14px; margin: 0 9px 0 0; }
+  .cal-axis i { position: absolute; transform: translateX(-50%); font-style: normal; }
+  .cal-axis i:first-child { transform: none; } .cal-axis i:last-child { transform: translateX(-100%); }
+  .cal-day { display: flex; gap: 0; background: #fff; border: 1px solid #e3e6e8; border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+  .cal-day.today { border-color: var(--nt); box-shadow: 0 0 0 1px var(--nt); }
+  .cal-date { width: 58px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
+              padding: 8px 2px; background: #f1f3f4; line-height: 1.1; }
+  .cal-day.weekend .cal-date { background: #fdf3e6; }
+  .cal-day.today .cal-date { background: var(--nt); color: #fff; }
+  .cal-date span { font-size: 10px; text-transform: uppercase; letter-spacing: .3px; }
+  .cal-date b { font-size: 22px; margin: 2px 0; }
+  .cal-date small { font-size: 9px; opacity: .7; }
+  .cal-main { flex: 1; padding: 9px 8px 8px 10px; min-width: 0; }
+  .cal-track { position: relative; height: 12px; border-radius: 6px; background: #e8eaed; }
+  .cal-track b { position: absolute; top: 0; bottom: 0; background: #4CD07D; border-radius: 6px; }
+  .cal-track b.active { background: var(--nt); }
+  .cal-track u { position: absolute; top: 3px; bottom: 3px; width: 1px; background: rgba(0,0,0,.18); }
+  .cal-track em { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: #202124; border-radius: 2px; box-shadow: 0 0 0 1.5px #fff; }
+  .cal-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; align-items: center; }
+  .chip { font: 600 11px/1 system-ui, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; padding: 4px 7px;
+          border-radius: 10px; background: #e6f4ea; color: #137333; }
+  .chip.active { background: var(--nt); color: #fff; }
+  .chip.past { background: #f1f3f4; color: #9aa0a6; text-decoration: line-through; }
+  .chip.none, .chip.missing { background: #f1f3f4; color: #5f6368; }
+  .cal-sum { margin-left: auto; font-size: 10px; color: #80868b; }
+  .cal-foot { font-size: 12px; color: #5f6368; text-align: center; margin: 6px 0 4px; }
+  .hidden { display: none !important; }
+
+  /* ---------- ovládací panel ---------- */
+  .panel { flex: 1; min-width: 340px; max-width: 620px; display: flex; flex-direction: column; gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .clock { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .clock small { font-size: 15px; color: var(--muted); font-weight: 400; margin-left: 8px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .btns button, .seg button { font: inherit; background: #2b2f34; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 11px; cursor: pointer; }
+  .btns button:hover, .seg button:hover { border-color: #4a5058; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button.on { background: #24402f; border-color: var(--accent); }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 4px 10px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td { padding: 4px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+  tr.today td { background: #24402f; }
+  .daybar { height: 10px; border-radius: 5px; background: #34393f; position: relative; min-width: 120px; overflow: hidden; }
+  .daybar b { position: absolute; top: 0; bottom: 0; background: var(--accent); border-radius: 5px; }
+  .log { max-height: 150px; overflow-y: auto; font-variant-numeric: tabular-nums; }
+  .log div { padding: 2px 0; border-top: 1px solid var(--line); }
+  .note { color: var(--muted); font-size: 12px; }
+  label.chk { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Widget „Nízký tarif (HDO)“, interaktivní demo</h1>
+  <p>Výpočet je přepsaný 1:1 z <code>HdoSchedule.java</code> / <code>HdoWidget.java</code>. CAPTCHA a časy ČEZ jsou tady jen simulované, nic se nikam neposílá.</p>
+</header>
+<main>
+  <section class="phone">
+    <div class="screen">
+      <div class="statusbar"><span id="sbClock">--:--</span><span>▾ ◢ 87 %</span></div>
+
+      <div id="home" class="home">
+        <div id="widget" class="widget w3 high" title="Klepnutím otevřete aplikaci">
+          <div class="status" id="wStatus">HDO</div>
+          <div class="detail" id="wDetail"></div>
+          <canvas id="wBar" width="720" height="48"></canvas>
+          <div class="today" id="wToday"></div>
+        </div>
+        <div class="icons">
+          <div class="icon"><i style="background:#4285f4">✉</i>Pošta</div>
+          <div class="icon"><i style="background:#fbbc04">☀</i>Počasí</div>
+          <div class="icon"><i style="background:#34a853">☎</i>Telefon</div>
+          <div class="icon hdo" id="appIcon"><i>⚡</i>HDO NT</div>
+        </div>
+      </div>
+
+      <div id="app" class="app hidden">
+        <h2>Časy nízkého tarifu (ČEZ)</h2>
+        <div>ČEZ Distribuce zveřejňuje časy NT zhruba na týden dopředu a chce při tom opsat kód z obrázku. Jednou za týden sem tedy kód opište, widget pak ukazuje NT sám.</div>
+        <label for="ean">EAN odběrného místa</label>
+        <input id="ean" inputmode="numeric" maxlength="18" placeholder="859182400…">
+        <label>Kód z obrázku</label>
+        <div class="row">
+          <canvas id="captcha" width="250" height="100" title="Klepnutím nový kód"></canvas>
+          <button class="flat" id="newCaptcha">Nový kód</button>
+        </div>
+        <input id="code" maxlength="8" placeholder="opište znaky z obrázku" autocomplete="off">
+        <button class="full" id="download">Stáhnout časy NT</button>
+        <div class="msg" id="appMsg"></div>
+        <div id="signalBox" class="hidden">
+          <label for="signal">Signál HDO (např. bojler / topení)</label>
+          <select id="signal"></select>
+        </div>
+        <div id="appPreview" class="cal"></div>
+        <button class="full hidden" id="exactBtn">Povolit přepnutí widgetu přesně na minutu</button>
+      </div>
+
+      <div class="navbar"><span id="navBack">◁</span><span id="navHome">○</span><span>▢</span></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="card">
+      <h3>Simulovaný čas</h3>
+      <div class="clock" id="clock">--:--<small id="clockDate"></small></div>
+      <input type="range" id="timeSlider" min="0" max="1439" step="1">
+      <div class="btns">
+        <button data-shift="-1440">−1 den</button>
+        <button data-shift="-60">−1 h</button>
+        <button data-shift="60">+1 h</button>
+        <button data-shift="1440">+1 den</button>
+        <button id="jumpNext">⏭ k dalšímu přepnutí</button>
+        <button id="play">▶ Přehrát</button>
+        <select id="speed" style="background:#2b2f34;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px">
+          <option value="1">1 min / krok</option>
+          <option value="5" selected>5 min / krok</option>
+          <option value="15">15 min / krok</option>
+          <option value="60">1 h / krok</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Scénář dat</h3>
+      <div class="seg" id="scenarios">
+        <button data-sc="fresh" class="on">Čerstvě stažená (7 dní)</button>
+        <button data-sc="ending">Končí zítra</button>
+        <button data-sc="expired">Vypršela</button>
+        <button data-sc="none">Po instalaci</button>
+        <button data-sc="gap">Chybí den</button>
+      </div>
+      <div style="margin-top:12px" class="seg" id="sizes">
+        <span class="note" style="align-self:center">Velikost widgetu:</span>
+        <button data-size="w2">2×2</button>
+        <button data-size="w3" class="on">3×2</button>
+        <button data-size="w4">4×2</button>
+      </div>
+      <label class="chk" style="margin-top:12px"><input type="checkbox" id="exact" checked> Oprávnění k přesným alarmům (SCHEDULE_EXACT_ALARM)</label>
+    </div>
+
+    <div class="card">
+      <h3>Co widget ví</h3>
+      <div class="kv">
+        <div>Signál</div><div id="kSignal">–</div>
+        <div>Data platí do</div><div id="kValid">–</div>
+        <div>Další překreslení</div><div id="kAlarm">–</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Stažený rozvrh</h3>
+      <table id="table"></table>
+      <div class="note" id="tableNote"></div>
+    </div>
+
+    <div class="card">
+      <h3>Změny widgetu</h3>
+      <div class="log" id="log"><div class="note">Pusťte ▶ Přehrát nebo posuňte čas.</div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ======================= logika (port z HdoSchedule.java) ======================= */
+const MIN = 60000, DAY_MIN = 1440;
+const WD = ["ne", "po", "út", "st", "čt", "pá", "so"];
+const pad = n => String(n).padStart(2, "0");
+const fmt = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const key = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const minuteOfDay = d => d.getHours() * 60 + d.getMinutes();
+const dm = d => d.getDate() + ". " + (d.getMonth() + 1) + ".";
+
+function parseCasy(text) {
+  const day = new Uint8Array(DAY_MIN);
+  const re = /(\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](\d{2})/g;
+  const mins = (h, m) => Math.min(Math.min(+h, 24) * 60 + Math.min(+m, 59), DAY_MIN);
+  let m;
+  while ((m = re.exec(text || ""))) {
+    const from = mins(m[1], m[2]), to = mins(m[3], m[4]);
+    if (from < to) day.fill(1, from, to);
+    else if (from > to) { day.fill(1, from, DAY_MIN); day.fill(1, 0, to); }
+  }
+  return day;
+}
+
+function parseDatum(s) {
+  const p = s.trim().split(".");
+  let y = parseInt(p[2]); if (y < 100) y += 2000;
+  return new Date(y, parseInt(p[1]) - 1, parseInt(p[0]));
+}
+
+function segments(day) {
+  const out = []; let i = 0;
+  while (i < day.length) {
+    if (!day[i]) { i++; continue; }
+    const s = i; while (i < day.length && day[i]) i++;
+    out.push([s, i]);
+  }
+  return out;
+}
+
+class Schedule {
+  constructor(byDate) { this.days = new Map(); for (const [k, v] of byDate) this.days.set(k, parseCasy(v)); }
+  has(d) { return this.days.has(key(d)); }
+  lastDate() { const ks = [...this.days.keys()].sort(); const [y, m, d] = ks[ks.length - 1].split("-"); return new Date(+y, m - 1, +d); }
+  isLow(t) { return this.days.get(key(t))[minuteOfDay(t)] === 1; }
+  nextSwitch(now) {
+    const cur = this.isLow(now);
+    let t = new Date(Math.floor(now.getTime() / MIN) * MIN + MIN);
+    while (this.has(t)) {
+      if (this.isLow(t) !== cur) return t;
+      t = new Date(t.getTime() + MIN);
+    }
+    return null;
+  }
+  /** úseky NT [od, do) v minutách; null = pro den chybí data */
+  segments(d) { const day = this.days.get(key(d)); return day ? segments(day) : null; }
+  /** první půlnoc po dnešku, pro kterou chybí data (díra nebo konec stažených dat) */
+  dataEnd(now) { let d = addDays(dayStart(now), 1); while (this.has(d)) d = addDays(d, 1); return d; }
+  describeDay(d) {
+    const day = this.days.get(key(d));
+    if (!day) return "neznámé";
+    const s = segments(day).map(([a, b]) => fmt(a) + "–" + fmt(b)).join(", ");
+    return s || "žádný NT";
+  }
+}
+
+/* ======================= simulovaná data ČEZ ======================= */
+const SIGNALS = ["a1b4dp04", "a3b7dp01"];
+function fakeCez(start, days) {
+  const out = [];
+  for (let i = 0; i < days; i++) {
+    const d = addDays(start, i), seed = d.getDate();
+    const datum = d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear();
+    const a = seed % 2, b = seed % 3;
+    out.push({ signal: "a1b4dp04", den: WD[d.getDay()], datum,
+      casy: `00:00-0${5 + a}:${b === 0 ? "30" : "00"}; ${12 + b}:00-${14 + b}:30; 2${a}:00-2${2 + a}:00` });
+    out.push({ signal: "a3b7dp01", den: WD[d.getDay()], datum,
+      casy: `00:00-08:00; ${10 + a}:00-${13 + a}:00; ${16 + b}:00-${18 + b}:00; 22:00-24:00` });
+  }
+  return out;
+}
+
+/* ======================= stav ======================= */
+const st = {
+  now: new Date(Math.floor(Date.now() / MIN) * MIN),
+  signals: null, signal: "a1b4dp04", ean: "859182400123456789",
+  exact: true, playing: null, lastWidget: "", captcha: "",
+};
+st.signals = fakeCez(dayStart(st.now), 7);
+
+function schedule() {
+  if (!st.signals) return null;
+  const by = new Map();
+  for (const o of st.signals) {
+    if (o.signal !== st.signal) continue;
+    const k = key(parseDatum(o.datum));
+    by.set(k, by.has(k) ? by.get(k) + "; " + o.casy : o.casy);
+  }
+  return by.size ? new Schedule(by) : null;
+}
+
+/* ======================= widget (port z HdoWidget.java) ======================= */
+function whenText(now, t) {
+  const time = fmt(minuteOfDay(t)), today = dayStart(now), td = dayStart(t);
+  if (key(td) === key(today)) return time;
+  if (key(td) === key(addDays(today, 1))) return time === "00:00" ? "půlnoci" : "zítra " + time;
+  return WD[t.getDay()] + " " + time;
+}
+
+/* stav tarifu (port z TariffStatus.java): sdílí widget, panel i kalendář */
+function tariffStatus(s, now) {
+  const today = dayStart(now);
+  if (!s) return { kind: "none", nextRedraw: null };
+  if (!s.has(today)) return { kind: "expired", nextRedraw: null, expiringSoon: true, lastDate: s.lastDate() };
+  const low = s.isLow(now), next = s.nextSwitch(now), midnight = addDays(today, 1);
+  let detail, target;
+  if (next) { target = next; detail = (low ? "do " : "NT od ") + whenText(now, next); }
+  else { target = s.dataEnd(now); detail = (low ? "do " : "bez NT do ") + whenText(now, target) + " (dál chybí data)"; }
+  return { kind: low ? "low" : "high", detail, nextRedraw: target < midnight ? target : midnight,
+           expiringSoon: s.lastDate() <= addDays(today, 1), lastDate: s.lastDate() };
+}
+
+function drawBar(cv, segs, now, low) {
+  const c = cv.getContext("2d"), w = 720, h = 48, top = 10, bottom = h - 10, r = (bottom - top) / 2;
+  c.clearRect(0, 0, w, h);
+  const rr = (x1, y1, x2, y2, rad, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x1, y1, x2 - x1, y2 - y1, Math.min(rad, (x2 - x1) / 2)); c.fill(); };
+  rr(0, top, w, bottom, r, "rgba(255,255,255,0.25)");
+  for (const [a, b] of segs) rr(w * a / DAY_MIN, top, w * b / DAY_MIN, bottom, r, low ? "#FFFFFF" : "#4CD07D");
+  c.fillStyle = "rgba(0,0,0,0.376)";
+  for (let hr = 6; hr < 24; hr += 6) { const x = w * hr / 24; c.fillRect(x - 1, top + 6, 2, bottom - top - 12); }
+  const x = w * minuteOfDay(now) / DAY_MIN;
+  rr(x - 4, 0, x + 4, h, 4, "#000"); rr(x - 2, 2, x + 2, h - 2, 2, "#fff");
+}
+
+const $ = id => document.getElementById(id);
+
+function renderWidget(s, now) {
+  const W = $("widget"), today = dayStart(now), status = tariffStatus(s, now);
+  W.classList.remove("low", "high", "expired");
+  if (status.kind === "none" || status.kind === "expired") {
+    W.classList.add(s ? "expired" : "high");
+    $("wStatus").textContent = "HDO";
+    $("wDetail").textContent = s ? "Časy vypršely – klepněte a obnovte" : "Klepněte a stáhněte časy NT";
+    $("wBar").classList.add("hidden"); $("wToday").classList.add("hidden");
+    return $("wStatus").textContent + " · " + $("wDetail").textContent;
+  }
+  const low = status.kind === "low";
+  W.classList.add(status.kind);
+  $("wStatus").textContent = low ? "NÍZKÝ TARIF" : "Vysoký tarif";
+  $("wDetail").textContent = status.detail;
+  $("wBar").classList.remove("hidden"); $("wToday").classList.remove("hidden");
+  drawBar($("wBar"), s.segments(today), now, low);
+  // varování nahradí řádek s dnešními časy (ty jsou vidět v pruhu), aby se vešlo i do malého widgetu
+  $("wToday").textContent = status.expiringSoon
+    ? "⚠ Data jen do " + dm(status.lastDate) + " – klepněte a obnovte"
+    : "Dnes NT: " + s.describeDay(today);
+  return $("wStatus").textContent + " · " + $("wDetail").textContent;
+}
+
+/* ======================= panel ======================= */
+function fmtDT(d) { return WD[d.getDay()] + " " + dm(d) + " " + fmt(minuteOfDay(d)); }
+
+function renderPanel(s, now) {
+  $("clock").firstChild.textContent = fmt(minuteOfDay(now));
+  $("clockDate").textContent = WD[now.getDay()] + " " + dm(now) + now.getFullYear();
+  $("sbClock").textContent = fmt(minuteOfDay(now));
+  $("timeSlider").value = minuteOfDay(now);
+
+  $("kSignal").textContent = st.signals ? st.signal : "–";
+  $("kValid").textContent = s ? WD[s.lastDate().getDay()] + " " + dm(s.lastDate()) + " včetně" : "nic nestaženo";
+  const next = tariffStatus(s, now).nextRedraw;
+  $("kAlarm").textContent = next
+    ? fmtDT(next) + ":02 " + (st.exact ? "(přesný alarm)" : "(nepřesný alarm, může přijít o pár minut později)")
+      + " · čára „teď“ každých 10 min, když telefon nespí · pojistka každých 30 min"
+    : "jen každých 30 min (updatePeriodMillis), widget čeká na nová data";
+
+  const tb = $("table"); tb.innerHTML = "";
+  if (!s) { $("tableNote").textContent = "Žádná data. Otevřete aplikaci (klepněte na widget) a stáhněte časy."; return; }
+  $("tableNote").textContent = "";
+  const first = [...s.days.keys()].sort()[0].split("-");
+  for (let d = new Date(+first[0], first[1] - 1, +first[2]); d <= s.lastDate(); d = addDays(d, 1)) {
+    const tr = document.createElement("tr");
+    if (key(d) === key(now)) tr.className = "today";
+    const bar = document.createElement("div"); bar.className = "daybar";
+    for (const [a, b] of s.segments(d) || []) {
+      const el = document.createElement("b"); el.style.left = (a / 14.4) + "%"; el.style.width = ((b - a) / 14.4) + "%"; bar.appendChild(el);
+    }
+    tr.innerHTML = `<td>${WD[d.getDay()]} ${dm(d)}</td><td>${s.describeDay(d)}</td><td></td>`;
+    tr.lastChild.appendChild(bar);
+    tb.appendChild(tr);
+  }
+}
+
+function log(text) {
+  const L = $("log");
+  if (L.firstChild && L.firstChild.classList && L.firstChild.classList.contains("note")) L.innerHTML = "";
+  const d = document.createElement("div"); d.textContent = fmtDT(st.now) + "  →  " + text;
+  L.prepend(d);
+}
+
+function render() {
+  const s = schedule();
+  const w = renderWidget(s, st.now);
+  if (st.lastWidget && w !== st.lastWidget) log(w);
+  st.lastWidget = w;
+  renderPanel(s, st.now);
+  renderAppPreview(s);
+}
+
+/* ======================= aplikace (port z MainActivity.java) ======================= */
+function newCaptcha() {
+  const chars = "ABCDEFHJKLMNPRSTUVWXYZ2345678";
+  st.captcha = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  const c = $("captcha").getContext("2d");
+  c.fillStyle = "#f4f4f4"; c.fillRect(0, 0, 250, 100);
+  for (let i = 0; i < 6; i++) {
+    c.strokeStyle = `hsl(${Math.random() * 360},40%,60%)`; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(Math.random() * 250, Math.random() * 100); c.bezierCurveTo(Math.random() * 250, Math.random() * 100, Math.random() * 250, Math.random() * 100, Math.random() * 250, Math.random() * 100); c.stroke();
+  }
+  c.font = "bold 46px Georgia, serif"; c.textBaseline = "middle";
+  [...st.captcha].forEach((ch, i) => {
+    c.save(); c.translate(38 + i * 52, 52 + (Math.random() * 14 - 7)); c.rotate((Math.random() - .5) * .5);
+    c.fillStyle = `hsl(${Math.random() * 360},45%,30%)`; c.fillText(ch, -14, 0); c.restore();
+  });
+  $("code").value = "";
+}
+
+function setMsg(t, ok) { $("appMsg").textContent = t; $("appMsg").classList.toggle("ok", !!ok); }
+
+function download() {
+  const ean = $("ean").value.replace(/\s/g, ""), code = $("code").value.trim();
+  if (!/^\d{18}$/.test(ean)) return setMsg("EAN má 18 číslic a začíná 8591824… Najdete ho na faktuře nebo ve smlouvě.");
+  if (!code) return setMsg("Opište kód z obrázku.");
+  $("download").disabled = true; setMsg("Stahuji časy od ČEZ…", true);
+  setTimeout(() => {
+    $("download").disabled = false;
+    if (code.toUpperCase() !== st.captcha) { setMsg("Kód z obrázku nesouhlasí. Opište prosím nový."); newCaptcha(); return; }
+    st.ean = ean;
+    st.signals = fakeCez(dayStart(st.now), 7);
+    if (!SIGNALS.includes(st.signal)) st.signal = SIGNALS[0];
+    setMsg("Staženo.", true);
+    markScenario("fresh");
+    newCaptcha(); renderSignals(); render();
+  }, 700);
+}
+
+function renderSignals() {
+  const box = $("signalBox"), sel = $("signal");
+  if (!st.signals) { box.classList.add("hidden"); return; }
+  const names = [...new Set(st.signals.map(o => o.signal))].sort();
+  box.classList.toggle("hidden", names.length < 2);
+  sel.innerHTML = names.map(n => `<option ${n === st.signal ? "selected" : ""}>${n}</option>`).join("");
+}
+
+const MON = ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"];
+const WD_LONG = ["neděle", "pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota"];
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function renderAppPreview(s) {
+  $("exactBtn").classList.toggle("hidden", st.exact);
+  const P = $("appPreview");
+  if (!s) { P.innerHTML = `<div class="cal-empty">Zatím nemáte stažené žádné časy.</div>`; return; }
+
+  const today = dayStart(st.now), nowMin = minuteOfDay(st.now);
+  let html = "";
+
+  // stav teď
+  const status = tariffStatus(s, st.now);
+  if (status.kind === "low" || status.kind === "high") {
+    const low = status.kind === "low";
+    html += `<div class="cal-now ${status.kind}"><span class="dot"></span>
+      <div><b>${low ? "Teď běží nízký tarif" : "Teď běží vysoký tarif"}</b><small>${esc(status.detail)}</small></div></div>`;
+  } else {
+    html += `<div class="cal-now expired"><span class="dot"></span><div><b>Data vypršela</b><small>stáhněte nové časy</small></div></div>`;
+  }
+
+  // osa hodin
+  html += `<div class="cal-axis"><span></span><div>${[0, 6, 12, 18, 24].map(h => `<i style="left:${h / 24 * 100}%">${h}</i>`).join("")}</div></div>`;
+
+  for (let d = today; d <= s.lastDate(); d = addDays(d, 1)) {
+    const isToday = key(d) === key(today), isWeekend = d.getDay() === 0 || d.getDay() === 6;
+    const daySegs = s.segments(d), missing = daySegs === null, segs = daySegs || [];
+    const total = segs.reduce((a, [x, y]) => a + (y - x), 0);
+    const bars = segs.map(([a, b]) => {
+      const active = isToday && nowMin >= a && nowMin < b;
+      return `<b class="${active ? "active" : ""}" style="left:${a / 14.4}%;width:${(b - a) / 14.4}%"></b>`;
+    }).join("");
+    const ticks = [6, 12, 18].map(h => `<u style="left:${h / 24 * 100}%"></u>`).join("");
+    const marker = isToday ? `<em style="left:${nowMin / 14.4}%"></em>` : "";
+    const chips = missing ? `<span class="chip missing">chybí data</span>` : segs.length
+      ? segs.map(([a, b]) => {
+          const active = isToday && nowMin >= a && nowMin < b, past = isToday && nowMin >= b;
+          return `<span class="chip ${active ? "active" : ""} ${past ? "past" : ""}">${fmt(a)}–${fmt(b)}</span>`;
+        }).join("")
+      : `<span class="chip none">žádný NT</span>`;
+    html += `<div class="cal-day ${isToday ? "today" : ""} ${isWeekend ? "weekend" : ""}">
+      <div class="cal-date"><span>${isToday ? "Dnes" : WD_LONG[d.getDay()]}</span><b>${d.getDate()}.</b><small>${MON[d.getMonth()]}</small></div>
+      <div class="cal-main">
+        <div class="cal-track">${bars}${ticks}${marker}</div>
+        <div class="cal-chips">${chips}${missing ? "" : `<span class="cal-sum">${Math.floor(total / 60)} h${total % 60 ? " " + (total % 60) + " min" : ""}</span>`}</div>
+      </div></div>`;
+  }
+
+  const last = s.lastDate();
+  html += `<div class="cal-foot">Platí do ${WD_LONG[last.getDay()]} ${last.getDate()}. ${last.getMonth() + 1}. Pak sem znovu opište kód.</div>`;
+  P.innerHTML = html;
+}
+
+function openApp() { $("home").classList.add("hidden"); $("app").classList.remove("hidden"); $("ean").value = st.ean || ""; setMsg(""); newCaptcha(); renderSignals(); render(); }
+function goHome() { $("app").classList.add("hidden"); $("home").classList.remove("hidden"); }
+
+/* ======================= ovládání ======================= */
+function setNow(d) { st.now = new Date(Math.floor(d.getTime() / MIN) * MIN); render(); }
+function markScenario(sc) { document.querySelectorAll("#scenarios button").forEach(b => b.classList.toggle("on", b.dataset.sc === sc)); }
+
+document.querySelectorAll("[data-shift]").forEach(b => b.onclick = () => setNow(new Date(st.now.getTime() + b.dataset.shift * MIN)));
+$("timeSlider").oninput = e => { const d = dayStart(st.now); setNow(new Date(d.getTime() + e.target.value * MIN)); };
+$("jumpNext").onclick = () => {
+  const s = schedule(); if (!s || !s.has(st.now)) return;
+  setNow(s.nextSwitch(st.now) || s.dataEnd(st.now));
+};
+$("play").onclick = () => {
+  if (st.playing) { clearInterval(st.playing); st.playing = null; $("play").textContent = "▶ Přehrát"; return; }
+  $("play").textContent = "⏸ Pauza";
+  st.playing = setInterval(() => setNow(new Date(st.now.getTime() + $("speed").value * MIN)), 120);
+};
+document.querySelectorAll("#scenarios button").forEach(b => b.onclick = () => {
+  const today = dayStart(st.now);
+  st.signals = { fresh: fakeCez(today, 7), ending: fakeCez(addDays(today, -5), 7), expired: fakeCez(addDays(today, -8), 7), none: null,
+    gap: fakeCez(today, 7).filter(o => key(parseDatum(o.datum)) !== key(addDays(today, 1))) }[b.dataset.sc];
+  markScenario(b.dataset.sc); renderSignals(); render();
+});
+document.querySelectorAll("#sizes button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#sizes button").forEach(x => x.classList.toggle("on", x === b));
+  $("widget").classList.remove("w2", "w3", "w4"); $("widget").classList.add(b.dataset.size);
+});
+$("exact").onchange = e => { st.exact = e.target.checked; render(); };
+$("exactBtn").onclick = () => { st.exact = true; $("exact").checked = true; render(); };
+$("widget").onclick = openApp; $("appIcon").onclick = openApp;
+$("navBack").onclick = goHome; $("navHome").onclick = goHome;
+$("newCaptcha").onclick = newCaptcha; $("captcha").onclick = newCaptcha;
+$("download").onclick = download;
+$("code").onkeydown = e => { if (e.key === "Enter") download(); };
+$("signal").onchange = e => { st.signal = e.target.value; render(); };
+
+render();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

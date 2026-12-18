@@ -1,0 +1,56 @@
+package cz.hdo.widget;
+
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+
+import java.util.List;
+
+/** 24h pruh dne: dráha, úseky NT, rysky po 6 h a čára „teď“. Společný pro widget i kalendář. */
+final class TariffBar {
+
+    /** Vzhled pruhu; rozměry v pixelech plátna. */
+    static final class Style {
+        int trackColor, segmentColor, activeSegmentColor, tickColor, markerColor, markerOutlineColor;
+        float trackHeight, tickWidth, tickInset, markerWidth, markerOutline, markerRadius;
+    }
+
+    private TariffBar() {}
+
+    /**
+     * @param nowMinute minuta dne pro čáru „teď“ a zvýraznění běžícího úseku, nebo null (jiný den než dnes)
+     */
+    static void draw(Canvas canvas, float width, float height, List<Segment> segments, Integer nowMinute, Style st) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        RectF r = new RectF();
+        float top = (height - st.trackHeight) / 2, bottom = top + st.trackHeight, radius = st.trackHeight / 2;
+
+        p.setColor(st.trackColor);
+        r.set(0, top, width, bottom);
+        canvas.drawRoundRect(r, radius, radius, p);
+
+        for (Segment seg : segments) {
+            boolean active = nowMinute != null && seg.contains(nowMinute);
+            p.setColor(active ? st.activeSegmentColor : st.segmentColor);
+            r.set(width * seg.start / 1440f, top, width * seg.end / 1440f, bottom);
+            float rr = Math.min(radius, r.width() / 2);
+            canvas.drawRoundRect(r, rr, rr, p);
+        }
+
+        p.setColor(st.tickColor);
+        for (int hour = 6; hour < 24; hour += 6) {
+            float x = width * hour / 24f;
+            canvas.drawRect(x - st.tickWidth / 2, top + st.tickInset, x + st.tickWidth / 2, bottom - st.tickInset, p);
+        }
+
+        if (nowMinute != null) {
+            float x = width * nowMinute / 1440f, half = st.markerWidth / 2;
+            p.setColor(st.markerOutlineColor);
+            r.set(x - half - st.markerOutline, 0, x + half + st.markerOutline, height);
+            canvas.drawRoundRect(r, st.markerRadius + st.markerOutline, st.markerRadius + st.markerOutline, p);
+            p.setColor(st.markerColor);
+            r.set(x - half, st.markerOutline, x + half, height - st.markerOutline);
+            canvas.drawRoundRect(r, st.markerRadius, st.markerRadius, p);
+        }
+    }
+}

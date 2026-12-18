@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Barvy stavů tarifu. Stejné hodnoty používá demo/index.html. -->
+    <color name="tariff_low">#1E8E4E</color>
+    <color name="tariff_high">#3A3F44</color>
+    <color name="tariff_expired">#B85C00</color>
+    <color name="tariff_low_light">#4CD07D</color>
+    <color name="app_background">#FAFAFA</color>
+</resources>

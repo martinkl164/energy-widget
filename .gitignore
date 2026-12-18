@@ -1,0 +1,14 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+
+# podpisový klíč – nikdy nesdílet
+signing/
+.playwright-mcp/
+
+# sestavené soubory – patří do GitHub Releases, ne do repozitáře
+*.apk
+*.aab
+*.zip

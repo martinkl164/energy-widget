@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace = 'cz.hdo.widget'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'cz.hdo.widget'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = '1.0'
+    }
+
+    // Vlastní podpisový klíč ze složky signing/ (není součástí kódu, nesdílet).
+    // Bez něj nejde nainstalovat aktualizaci přes už nainstalovanou aplikaci.
+    def signingProps = new Properties()
+    def signingFile = rootProject.file('signing/keystore.properties')
+    if (signingFile.exists()) signingFile.withInputStream { signingProps.load(it) }
+
+    signingConfigs {
+        release {
+            if (signingFile.exists()) {
+                storeFile = rootProject.file('signing/' + signingProps['storeFile'])
+                storePassword = signingProps['storePassword']
+                keyAlias = signingProps['keyAlias']
+                keyPassword = signingProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            // bez klíče vznikne app-release-unsigned.apk, které nejde nainstalovat
+            if (signingFile.exists()) signingConfig = signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

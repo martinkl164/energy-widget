@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HDO nízký tarif</string>
+    <string name="widget_name">Nízký tarif (HDO)</string>
+    <string name="widget_description">Ukazuje, jestli teď běží nízký tarif a kdy se přepne.</string>
+</resources>
