@@ -1,39 +1,88 @@
-# HDO widget – nízký tarif ČEZ na ploše Androidu
+# HDO widget: see when cheap electricity is on
 
-Widget na plochu, který ukazuje, jestli teď běží **nízký tarif (NT)**, kdy se přepne a jak vypadá dnešní den. Aplikace k němu má kalendář časů NT na celý stažený týden.
+An Android home-screen widget for ČEZ Distribuce customers with **HDO** (ripple-control dual tariff). It shows whether the **low tariff (NT)** is on right now, when it switches next, and today's whole schedule at a glance.
 
-Časy bere z veřejné stránky „Časy spínání HDO“ ČEZ Distribuce. Ta je zveřejňuje zhruba týden dopředu a při každém stažení chce opsat kód z obrázku. Jednou týdně proto kód opíšete v aplikaci a zbytek týdne widget ukazuje NT sám.
+<p align="center">
+  <img src="docs/img/widget-day.gif" width="456" alt="A whole day on the home screen: the widget turns green during the low tariff and dark during the high tariff, and the line for now moves along the bar">
+</p>
 
-> Neoficiální aplikace, není spojena s ČEZ Distribuce. EAN se ukládá jen v telefonu a posílá se jen na stránku ČEZ.
+<p align="center">
+  <b><a href="https://martinkl164.github.io/energy-widget/">Project page</a></b> ·
+  <b><a href="https://martinkl164.github.io/energy-widget/demo/">Try the simulator</a></b> ·
+  <a href="navod-instalace.pdf">Install guide (CZ, PDF)</a>
+</p>
 
-## Instalace
+> The app is in Czech: **NÍZKÝ TARIF** = low tariff is on, **Vysoký tarif** = high tariff, **do 14:30** = until 14:30, **NT od 20:00** = low tariff from 20:00.
 
-Návod pro telefon (Samsung): [navod-instalace.pdf](navod-instalace.pdf) nebo [navod-instalace.html](navod-instalace.html).
+## What it does
 
-## Simulátor
+The switching times change every day, and ČEZ publishes them only about a week ahead, behind a CAPTCHA. So the app keeps the work to **one short visit a week**:
 
-[demo/index.html](demo/index.html) je interaktivní simulátor widgetu a aplikace v prohlížeči: posunujete čas a přepínáte scénáře dat (čerstvá, končící, vypršelá data, chybějící den). Výpočet je přepsaný z Java kódu a musí s ním zůstat ve shodě.
+1. **Once a week: type the code.** Enter your EAN (from the electricity bill) and the characters from the picture. The app downloads the next ~7 days for your HDO signal.
+2. **The widget switches itself.** It schedules a redraw at every switch and at midnight, so it turns green exactly when the low tariff starts, with no internet needed.
+3. **A day before the data runs out, it tells you.** Tap the widget, type a new code, done.
 
-## Sestavení
+## The widget
 
-Potřebujete JDK 17+ a Android SDK (cesta v `local.properties`, ten se necommituje).
+The bar is today from midnight to midnight: light blocks are the low tariff, the black-and-white line is now.
+
+| Low tariff on | High tariff |
+|---|---|
+| <img src="docs/img/state-low.png" width="400" alt="Green widget: NÍZKÝ TARIF, do 14:30"> | <img src="docs/img/state-high.png" width="400" alt="Dark widget: Vysoký tarif, NT od 20:00"> |
+| **Data ending**: the bottom line asks for a refresh | **Expired**: tap to download new times |
+| <img src="docs/img/state-ending.png" width="400" alt="Green widget with the warning Data jen do 19. 12."> | <img src="docs/img/state-expired.png" width="400" alt="Orange widget: Časy vypršely – klepněte a obnovte"> |
+
+## The app
+
+<img src="docs/img/app-calendar.png" width="300" align="right" alt="App screen: a status card and a calendar of low-tariff times for seven days">
+
+Tap the widget to open the app: what's on now, then one card per day with its low-tariff blocks and total hours.
+
+- Today's past blocks are struck through, the running one is highlighted.
+- Weekends are tinted; a day ČEZ didn't publish shows “chybí data”.
+- Several HDO signals (boiler, heating)? Pick the one the widget should follow.
+- Only your EAN leaves the phone, and only to ČEZ.
+
+<br clear="right">
+
+## Try it in the browser
+
+The [simulator](https://martinkl164.github.io/energy-widget/demo/) runs the same logic as the app. You can move the time or play a whole day, switch data scenarios (fresh, ending, expired, missing day) and widget sizes, and go through the download with a fake CAPTCHA.
+
+[![The simulator: a phone with the widget next to time and scenario controls](docs/img/simulator.png)](https://martinkl164.github.io/energy-widget/demo/)
+
+## Install
+
+Step-by-step guide for Samsung phones (Czech): [PDF](navod-instalace.pdf) · [web](https://martinkl164.github.io/energy-widget/navod-instalace.html). The APK is installed from a file, not from Google Play.
+
+## Build
+
+Needs JDK 17+ and the Android SDK (path in `local.properties`, which is not committed).
 
 ```sh
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
-Release se podepisuje klíčem ze složky `signing/` (`keystore.properties` + `.jks`). Ta v repozitáři **není** a nesmí být. Bez ní vznikne nepodepsané `app-release-unsigned.apk`.
+Release builds are signed with the key in `signing/` (`keystore.properties` + `.jks`). That folder is **not** in the repo and must never be. Without it the build produces an unsigned `app-release-unsigned.apk`.
 
-## Kód
+The README images are recorded from the simulator: `python tools/capture_images.py .`
 
-Čistá Java bez závislostí, minSdk 26.
+## Code
 
-| Soubor | Co dělá |
+Plain Java, no dependencies, Android 8+ (minSdk 26).
+
+| File | What it does |
 |---|---|
-| `CezApi` | stažení kódu z obrázku a časů NT od ČEZ |
-| `HdoStore` | uložené řádky, EAN a zvolený signál |
-| `HdoSchedule` | rozvrh NT po dnech: je teď NT, další přepnutí, díry v datech |
-| `TariffStatus` | stav pro widget i kalendář: text, kdy překreslit, končící data |
-| `TariffBar` | kreslení pruhu dne (widget i kalendář) |
-| `HdoWidget`, `WidgetAlarms` | widget a plánování překreslení (přepnutí, půlnoc, čára „teď“) |
-| `HdoCalendar`, `MainActivity` | obrazovka aplikace s kalendářem |
+| `CezApi` | downloads the CAPTCHA and the low-tariff times from ČEZ |
+| `HdoStore` | saved rows, EAN and the chosen signal |
+| `HdoSchedule` | low-tariff blocks per day: is it on now, next switch, gaps in the data |
+| `TariffStatus` | one status for the widget and the calendar: text, next redraw, data ending |
+| `TariffBar` | draws the day bar (widget and calendar) |
+| `HdoWidget`, `WidgetAlarms` | the widget and its redraws (switches, midnight, the line for now) |
+| `HdoCalendar`, `MainActivity` | the app screen with the calendar |
+
+`demo/index.html` is a hand port of the same logic to JavaScript and is kept in sync with the Java code.
+
+---
+
+Unofficial app, not affiliated with ČEZ Distribuce. Times come from their public “Časy spínání HDO” page.

@@ -1,0 +1,85 @@
+"""Regenerates the images in docs/img from the simulator (demo/index.html).
+
+Uses a fixed date (18 Dec 2026) and the simulator's sample data, so every run
+gives the same pictures. Needs Python with `playwright` and `Pillow`, and
+Microsoft Edge (Playwright drives the installed Edge; no browser download).
+
+Usage (from the repo root):  python tools/capture_images.py .
+"""
+import io
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+from playwright.sync_api import sync_playwright
+
+repo = Path(sys.argv[1])
+out = repo / "docs" / "img"
+out.mkdir(parents=True, exist_ok=True)
+url = (repo / "demo" / "index.html").resolve().as_uri()
+
+DAY = "2026, 11, 18"  # JS months are 0-based: 18 Dec 2026 (Friday)
+
+
+def at(page, h, m=0, scenario=None):
+    page.evaluate(f"setNow(new Date({DAY}, {h}, {m}))")
+    if scenario:
+        page.click(f'[data-sc="{scenario}"]')
+
+
+def shot(loc):
+    return Image.open(io.BytesIO(loc.screenshot())).convert("RGB")
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(channel="msedge")
+    page = browser.new_page(viewport={"width": 1240, "height": 900}, device_scale_factor=2)
+    page.goto(url)
+    page.wait_for_function("typeof setNow === 'function'")
+    # the demo fades the widget colour; screenshots must not catch it halfway
+    page.add_style_tag(content="*{transition:none!important;animation:none!important}")
+    at(page, 13, 30, "fresh")
+
+    # 1) full simulator page
+    page.screenshot(path=str(out / "simulator.png"))
+
+    # 2) the four widget states (wide widget)
+    page.click('#sizes [data-size="w4"]')
+    widget = page.locator("#widget")
+    for name, (h, m, sc) in {
+        "state-low": (13, 30, "fresh"),
+        "state-high": (16, 10, "fresh"),
+        "state-ending": (21, 15, "ending"),
+        "state-expired": (10, 0, "expired"),
+    }.items():
+        at(page, h, m, sc)
+        img = shot(widget).convert("RGBA")
+        mask = Image.new("L", img.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, img.width - 1, img.height - 1), radius=40, fill=255)
+        img.putalpha(mask)  # transparent corners instead of wallpaper
+        img.save(out / f"{name}.png", optimize=True)
+
+    # 3) animated day on the home screen: phone top (status bar + widget + icons)
+    at(page, 0, 0, "fresh")
+    phone = page.locator(".phone")
+    frames = []
+    for minute in range(0, 24 * 60, 10):
+        at(page, minute // 60, minute % 60)
+        img = shot(phone)
+        img = img.crop((0, 0, img.width, int(img.height * 0.30)))
+        frames.append(img.resize((img.width * 3 // 5, img.height * 3 // 5), Image.LANCZOS))
+    pal = [f.quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for f in frames]
+    pal[0].save(out / "widget-day.gif", save_all=True, append_images=pal[1:], duration=90, loop=0,
+                optimize=True, disposal=1)
+
+    # 4) app screen scrolled to the calendar
+    page.click('#sizes [data-size="w3"]')
+    at(page, 13, 30, "fresh")
+    page.evaluate("openApp()")
+    page.evaluate("document.querySelector('#appPreview').scrollIntoView({block:'start'})")
+    shot(phone).save(out / "app-calendar.png", optimize=True)
+
+    browser.close()
+
+for f in sorted(out.iterdir()):
+    print(f.name, f.stat().st_size)
