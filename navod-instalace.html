@@ -38,6 +38,8 @@ ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
 .path span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-weight:600;font-size:15px}
 .path span+span::before{content:"›";margin:0 6px 0 -2px;color:var(--mute);font-weight:400}
 .note{background:var(--card);border-left:4px solid var(--exp);border-radius:8px;padding:10px 14px;margin:8px 0;font-size:15px}
+.dl{display:inline-block;background:var(--nt);color:#fff;font-weight:800;text-decoration:none;border-radius:10px;padding:10px 16px;margin:4px 0}
+.url{font-size:13px;color:var(--mute);word-break:break-all}
 .tip{border-left-color:var(--nt)}
 .warn{border-left-color:#C62828;font-size:15.5px}
 .warn ul{margin:6px 0 0;padding-left:20px}
@@ -92,7 +94,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     <ul>
       <li>Aplikace není z Obchodu Play. Abyste ji mohli nainstalovat, musíte vypnout Automatickou blokaci a povolit instalaci z neznámého zdroje. Dokud jsou vypnuté, je telefon méně chráněný před škodlivými aplikacemi.</li>
       <li><b>Hned po instalaci obojí zase zapněte</b> (krok 6).</li>
-      <li>Instalujte jen soubor <b>hdo-widget.apk</b>, který máte přímo od autora. Nikdy neinstalujte APK, které vám poslal někdo neznámý.</li>
+      <li>Soubor <b>hdo-widget.apk</b> stahujte jen z odkazu v kroku 2 (stránka projektu na GitHubu), nebo ho mějte přímo od autora. Nikdy neinstalujte APK, které vám poslal někdo neznámý.</li>
       <li>Aplikace je neoficiální a poskytuje se <b>tak, jak je, bez jakékoli záruky</b>. Instalujete a používáte ji <b>na vlastní riziko</b>. Autor neodpovídá za žádnou škodu na telefonu, datech ani za náklady na elektřinu.</li>
     </ul>
   </div>
@@ -106,8 +108,10 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
       <p>Jen pokud jste aplikaci „HDO nízký tarif“ instalovali dřív, než jste dostali tenhle návod. Podržte prst na její ikoně a zvolte <b>Odinstalovat</b>. Při první instalaci tento krok přeskočte.</p>
     </li>
     <li>
-      <h3>Dostaňte soubor do telefonu</h3>
-      <p>Nejjednodušší je poslat si ho e-mailem, přes WhatsApp nebo uložit na Google Disk a v telefonu ho stáhnout. Uloží se do složky <b>Stažené soubory</b>.</p>
+      <h3>Stáhněte soubor do telefonu</h3>
+      <p>V telefonu otevřete v Chromu tento odkaz. Vede vždy na nejnovější verzi:</p>
+      <p><a class="dl" href="https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk">Stáhnout hdo-widget.apk</a><br><span class="url">https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk</span></p>
+      <p>Když Chrome upozorní, že soubor může být škodlivý, klepněte na <b>Přesto stáhnout</b>. Uloží se do složky <b>Stažené soubory</b>. Pokud vám soubor poslal přímo autor, uložte si ho z e-mailu nebo WhatsAppu.</p>
     </li>
     <li>
       <h3>Dočasně vypněte Automatickou blokaci</h3>
@@ -117,7 +121,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     </li>
     <li>
       <h3>Otevřete soubor a povolte instalaci</h3>
-      <p>Otevřete aplikaci <b>Moje soubory</b> › <b>Stažené soubory</b> a klepněte na <b>hdo-widget.apk</b> (nebo ho otevřete přímo z e-mailu či WhatsAppu).</p>
+      <p>Klepněte na <b>Otevřít</b> ve zprávě Chromu o stažení, nebo otevřete aplikaci <b>Moje soubory</b> › <b>Stažené soubory</b> a klepněte na <b>hdo-widget.apk</b>.</p>
       <p>Telefon napíše, že z tohoto zdroje nesmí instalovat. Klepněte na <b>Nastavení</b>, zapněte <b>Povolit z tohoto zdroje</b>, vraťte se zpět a dejte <b>Instalovat</b>.</p>
     </li>
     <li>
@@ -130,7 +134,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
       <p>Aplikace je nainstalovaná a bude fungovat i se zapnutou ochranou. Vraťte obě nastavení tak, jak byla:</p>
       <p><b>Automatická blokace</b> zpět na <b>Zapnuto</b>:</p>
       <div class="path"><span>Nastavení</span><span>Zabezpečení a soukromí</span><span>Automatická blokace</span><span>Zapnuto</span></div>
-      <p><b>Instalace z neznámého zdroje</b> vypnout u aplikace, ze které jste soubor otevřeli (Moje soubory, Gmail, WhatsApp…):</p>
+      <p><b>Instalace z neznámého zdroje</b> vypnout u aplikace, ze které jste soubor otevřeli (Chrome, Moje soubory…):</p>
       <div class="path"><span>Nastavení</span><span>Aplikace</span><span>⋮ vpravo nahoře</span><span>Zvláštní přístup</span><span>Instalace neznámých aplikací</span></div>
       <p>U té aplikace přepínač <b>vypněte</b>. Soubor <b>hdo-widget.apk</b> pak můžete ze Stažených souborů smazat.</p>
     </li>
@@ -176,7 +180,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     <dt>Widget je oranžový: „Dnes chybí časy“</dt>
     <dd>ČEZ pro dnešek časy nezveřejnil. Klepněte na widget a stáhněte je znovu. Když pořád chybí, widget se o půlnoci sám vrátí, jakmile data pokračují.</dd>
     <dt>Nová verze aplikace</dt>
-    <dd>Stačí otevřít nový soubor a dát Instalovat, nic se neodinstalovává a stažené časy zůstanou. Ochranu vypněte jen na dobu instalace (kroky 3 a 4) a hned potom ji zase zapněte (krok 6).</dd>
+    <dd>Verzi aplikace vidíte dole na její obrazovce (Verze …). Stáhněte soubor znovu z odkazu v kroku 2, otevřete ho a dejte Instalovat. Nic se neodinstalovává a stažené časy zůstanou. Ochranu vypněte jen na dobu instalace (kroky 3 a 4) a hned potom ji zase zapněte (krok 6).</dd>
   </dl>
 </main>
 <footer>Neoficiální aplikace, není spojena s ČEZ Distribuce. Časy bere z veřejné stránky „Časy spínání HDO“ a EAN posílá jen tam. Zobrazené časy jsou jen orientační, závazné jsou údaje ČEZ Distribuce.<br>Aplikace se poskytuje tak, jak je, bez jakékoli záruky. Instalace a používání jsou na vlastní riziko; autor neodpovídá za žádné škody vzniklé jejím použitím.</footer>

@@ -1,0 +1,133 @@
+name: Release
+
+# Actions › Release › Run workflow › type the version (e.g. 1.2.0).
+# Needs a CHANGELOG.md section "## 1.2.0" and the secrets in the "release" environment.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version X.Y.Z (each part 0–99), higher than the last release'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # Certificate of signing/hdo-release.jks. A build signed with any other key will not
+  # install over the friends' app, so the workflow refuses to publish it.
+  CERT_SHA256: 96a86c182aee6cb887ffe6081ad657662fd33edb8c33edf1e84581f3d968b040
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Check version and changelog
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]]; then
+            echo "::error::Version '$VERSION' must be X.Y.Z with each part 0-99 (no leading zeros, no 'v')."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "::error::Tag v$VERSION already exists."
+            exit 1
+          fi
+          last=$(git tag -l 'v*' --sort=-v:refname | head -n1)
+          if [ -n "$last" ]; then
+            highest=$(printf '%s\n%s\n' "${last#v}" "$VERSION" | sort -V | tail -n1)
+            if [ "$highest" != "$VERSION" ]; then
+              echo "::error::Version $VERSION is not higher than the last release $last."
+              exit 1
+            fi
+          fi
+          awk -v v="$VERSION" '
+            $0 == "## " v || index($0, "## " v " ") == 1 || index($0, "## [" v "]") == 1 { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no section '## $VERSION' (or it is empty)."
+            exit 1
+          fi
+          echo "Release notes:"; cat release-notes.md
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for s in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!s}" ]; then echo "::error::Secret $s is missing in the 'release' environment."; exit 1; fi
+          done
+          mkdir -p signing
+          echo "$KEYSTORE_BASE64" | base64 -d > signing/hdo-release.jks
+          {
+            echo "storeFile=hdo-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > signing/keystore.properties
+
+      - name: Test and build
+        env:
+          VERSION: ${{ inputs.version }}
+        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease -PappVersion="$VERSION"
+
+      - name: Verify signature and version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          rm -rf signing
+          apk=app/build/outputs/apk/release/app-release.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
+          certs=$("$tools/apksigner" verify --print-certs "$apk")
+          echo "$certs"
+          if ! echo "$certs" | grep -qi "SHA-256 digest: $CERT_SHA256"; then
+            echo "::error::The APK is not signed with the HDO release key."
+            exit 1
+          fi
+          badging=$("$tools/aapt2" dump badging "$apk" | head -n1)
+          echo "$badging"
+          if ! echo "$badging" | grep -q "versionName='$VERSION'"; then
+            echo "::error::The APK's versionName is not $VERSION."
+            exit 1
+          fi
+          mkdir dist
+          cp "$apk" "dist/hdo-widget-$VERSION.apk"
+          cp "$apk" dist/hdo-widget.apk
+
+      - name: Publish release
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "HDO widget $VERSION" \
+            --notes-file release-notes.md \
+            --latest \
+            "dist/hdo-widget-$VERSION.apk" dist/hdo-widget.apk

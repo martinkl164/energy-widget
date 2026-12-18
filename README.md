@@ -11,6 +11,7 @@ An Android home-screen widget for ČEZ Distribuce customers with **HDO** (ripple
 <p align="center">
   <b><a href="https://martinkl164.github.io/energy-widget/">Project page</a></b> ·
   <b><a href="https://martinkl164.github.io/energy-widget/demo/">Try the simulator</a></b> ·
+  <b><a href="https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk">Download APK</a></b> ·
   <a href="install-guide.pdf">Install guide (PDF)</a>
 </p>
 
@@ -55,6 +56,8 @@ The [simulator](https://martinkl164.github.io/energy-widget/demo/) runs the same
 
 ## Install
 
+**Download:** [hdo-widget.apk](https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk) (always the newest version; Android 8+). Every version and what changed is on [Releases](https://github.com/martinkl164/energy-widget/releases).
+
 Step-by-step guide for Samsung phones: [PDF](install-guide.pdf) · [web](https://martinkl164.github.io/energy-widget/install-guide.html). In Czech: [PDF](navod-instalace.pdf) · [web](https://martinkl164.github.io/energy-widget/navod-instalace.html). The APK is installed from a file, not from Google Play.
 
 > [!WARNING]
@@ -62,7 +65,7 @@ Step-by-step guide for Samsung phones: [PDF](install-guide.pdf) · [web](https:/
 >
 > - Turn them off only for the installation, and **turn both back on right after** (step 6 of the guide). The installed app keeps working with them on.
 > - Leave Google Play Protect on.
-> - Install only an APK you got directly from the author. Never install an APK from someone you don't know.
+> - Download the APK only from this repo's [Releases](https://github.com/martinkl164/energy-widget/releases) or take it directly from the author. Never install an APK from someone you don't know.
 >
 > You do this at your own risk. See [Disclaimer](#disclaimer).
 
@@ -74,7 +77,31 @@ Needs JDK 17+ and the Android SDK (path in `local.properties`, which is not comm
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
-Release builds are signed with the key in `signing/` (`keystore.properties` + `.jks`). That folder is **not** in the repo and must never be. Without it the build produces an unsigned `app-release-unsigned.apk`.
+Release builds are signed with the key in `signing/` (`keystore.properties` + `.jks`). That folder is **not** in the repo and must never be. Without it the build produces an unsigned `app-release-unsigned.apk`. A local build is version `0.0.0-dev`; to install it over a released version, pass a higher one: `-PappVersion=1.2.0`.
+
+## Release
+
+Versions are `X.Y.Z`, each part 0–99. The version comes from the release, not from a file: `versionName` is `X.Y.Z` and `versionCode` is `X*10000 + Y*100 + Z`, so every higher version installs over the previous one.
+
+1. Add a section `## X.Y.Z – date` to [CHANGELOG.md](CHANGELOG.md), Czech first, then English, and push it to `main`.
+2. On GitHub go to **Actions › Release › Run workflow**, type the version (e.g. `1.2.0`) and run it.
+3. The workflow checks that the version is higher than the last tag and that the changelog has it, runs the tests, builds and signs the APK, and checks that it is signed with the HDO key. It then creates tag `vX.Y.Z` and publishes the release with `hdo-widget-X.Y.Z.apk` and `hdo-widget.apk`. The download links always point to the newest release.
+4. Tell your friends. The app shows its version at the bottom of its screen.
+
+The unit tests also run on every push and pull request (`.github/workflows/test.yml`).
+
+### One-time setup: signing secrets
+
+In **Settings › Environments**, create the environment `release`. Under *Deployment branches and tags* choose **Selected branches** and add `main`. Add these environment secrets:
+
+| Secret | Value |
+|---|---|
+| `KEYSTORE_BASE64` | the `.jks` file as base64: `base64 -w0 signing/hdo-release.jks` (PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("signing\hdo-release.jks"))`) |
+| `KEYSTORE_PASSWORD` | `storePassword` from `signing/keystore.properties` |
+| `KEY_ALIAS` | `keyAlias` from the same file |
+| `KEY_PASSWORD` | `keyPassword` from the same file |
+
+Keep an offline backup of `signing/`. If the key is lost, no update can install over the app, and everyone has to uninstall it and install again.
 
 The README images are recorded from the simulator: `python tools/capture_images.py .`
 

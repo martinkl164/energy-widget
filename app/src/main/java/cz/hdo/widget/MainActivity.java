@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
         pinButton = findViewById(R.id.pin);
 
         ean.setText(HdoStore.ean(this));
+        showVersion();
 
         findViewById(R.id.new_captcha).setOnClickListener(v -> loadCaptcha());
         captchaImage.setOnClickListener(v -> loadCaptcha());
@@ -95,6 +96,17 @@ public class MainActivity extends Activity {
         refreshSignalPicker();
         showCalendar();
         loadCaptcha();
+    }
+
+    /** Verze aplikace dole na obrazovce, ať jde porovnat s posledním vydáním. */
+    private void showVersion() {
+        String name;
+        try {
+            name = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return;
+        }
+        ((TextView) findViewById(R.id.version)).setText("Verze " + name);
     }
 
     @Override

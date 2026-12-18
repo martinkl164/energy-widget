@@ -11,6 +11,7 @@ Widget na plochu Androidu pro zákazníky ČEZ Distribuce s **HDO** (hromadné d
 <p align="center">
   <b><a href="https://martinkl164.github.io/energy-widget/">Stránka projektu</a></b> ·
   <b><a href="https://martinkl164.github.io/energy-widget/demo/">Vyzkoušet simulátor</a></b> ·
+  <b><a href="https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk">Stáhnout APK</a></b> ·
   <a href="navod-instalace.pdf">Návod k instalaci (PDF)</a>
 </p>
 
@@ -53,6 +54,8 @@ Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý
 
 ## Instalace
 
+**Stažení:** [hdo-widget.apk](https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk) (vždy nejnovější verze, Android 8+). Všechny verze a co se v nich změnilo najdete v [Releases](https://github.com/martinkl164/energy-widget/releases).
+
 Návod krok za krokem pro telefony Samsung: [PDF](navod-instalace.pdf) · [web](https://martinkl164.github.io/energy-widget/navod-instalace.html). Anglicky: [PDF](install-guide.pdf) · [web](https://martinkl164.github.io/energy-widget/install-guide.html). APK se instaluje ze souboru, ne z Obchodu Play.
 
 > [!WARNING]
@@ -60,7 +63,7 @@ Návod krok za krokem pro telefony Samsung: [PDF](navod-instalace.pdf) · [web](
 >
 > - Vypínejte je jen na dobu instalace a **hned potom obojí zase zapněte** (krok 6 návodu). Nainstalovaná aplikace funguje i se zapnutou ochranou.
 > - Google Play Protect nechte zapnutý.
-> - Instalujte jen APK, které máte přímo od autora. Nikdy neinstalujte APK od někoho, koho neznáte.
+> - APK stahujte jen z [Releases](https://github.com/martinkl164/energy-widget/releases) tohoto repozitáře, nebo ho mějte přímo od autora. Nikdy neinstalujte APK od někoho, koho neznáte.
 >
 > Děláte to na vlastní riziko. Viz [Vyloučení odpovědnosti](#vyloučení-odpovědnosti).
 
@@ -72,7 +75,31 @@ Potřebujete JDK 17+ a Android SDK (cesta v `local.properties`, který není v r
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
-Release build se podepisuje klíčem ve složce `signing/` (`keystore.properties` + `.jks`). Ta složka **není** v repozitáři a nikdy tam nesmí být. Bez ní vznikne nepodepsaný `app-release-unsigned.apk`.
+Release build se podepisuje klíčem ve složce `signing/` (`keystore.properties` + `.jks`). Ta složka **není** v repozitáři a nikdy tam nesmí být. Bez ní vznikne nepodepsaný `app-release-unsigned.apk`. Lokální build má verzi `0.0.0-dev`. Aby šel nainstalovat přes vydanou verzi, zadejte vyšší: `-PappVersion=1.2.0`.
+
+## Vydání
+
+Verze má tvar `X.Y.Z`, každá část 0–99. Verze se nebere ze souboru, ale z vydání: `versionName` je `X.Y.Z` a `versionCode` je `X*10000 + Y*100 + Z`. Každá vyšší verze se tak nainstaluje přes předchozí.
+
+1. Do [CHANGELOG.md](CHANGELOG.md) přidejte sekci `## X.Y.Z – datum` (nejdřív česky, pak anglicky) a pushněte ji do `main`.
+2. Na GitHubu otevřete **Actions › Release › Run workflow**, napište verzi (např. `1.2.0`) a spusťte.
+3. Workflow ověří, že je verze vyšší než poslední tag a že je v changelogu. Pak spustí testy, sestaví a podepíše APK a ověří, že je podepsané klíčem HDO. Nakonec vytvoří tag `vX.Y.Z` a vydání se soubory `hdo-widget-X.Y.Z.apk` a `hdo-widget.apk`. Odkazy ke stažení vedou vždy na nejnovější vydání.
+4. Dejte vědět kamarádům. Aplikace ukazuje svou verzi dole na obrazovce.
+
+Testy se spouští i při každém pushi a pull requestu (`.github/workflows/test.yml`).
+
+### Jednorázové nastavení: tajné údaje pro podpis
+
+V **Settings › Environments** vytvořte prostředí `release`. V části *Deployment branches and tags* zvolte **Selected branches** a přidejte `main`. Pak přidejte tyto tajné údaje (environment secrets):
+
+| Secret | Hodnota |
+|---|---|
+| `KEYSTORE_BASE64` | soubor `.jks` jako base64: `base64 -w0 signing/hdo-release.jks` (PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("signing\hdo-release.jks"))`) |
+| `KEYSTORE_PASSWORD` | `storePassword` ze `signing/keystore.properties` |
+| `KEY_ALIAS` | `keyAlias` ze stejného souboru |
+| `KEY_PASSWORD` | `keyPassword` ze stejného souboru |
+
+Složku `signing/` mějte zálohovanou mimo počítač. Když se klíč ztratí, žádná aktualizace se přes aplikaci nenainstaluje a všichni ji budou muset odinstalovat a nainstalovat znovu.
 
 Obrázky do README se nahrávají ze simulátoru: `python tools/capture_images.py .`
 

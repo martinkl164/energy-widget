@@ -38,6 +38,8 @@ ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
 .path span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-weight:600;font-size:15px}
 .path span+span::before{content:"›";margin:0 6px 0 -2px;color:var(--mute);font-weight:400}
 .note{background:var(--card);border-left:4px solid var(--exp);border-radius:8px;padding:10px 14px;margin:8px 0;font-size:15px}
+.dl{display:inline-block;background:var(--nt);color:#fff;font-weight:800;text-decoration:none;border-radius:10px;padding:10px 16px;margin:4px 0}
+.url{font-size:13px;color:var(--mute);word-break:break-all}
 .tip{border-left-color:var(--nt)}
 .warn{border-left-color:#C62828;font-size:15.5px}
 .warn ul{margin:6px 0 0;padding-left:20px}
@@ -93,7 +95,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     <ul>
       <li>The app is not from Google Play. To install it you have to turn off Auto Blocker and allow installing from an unknown source. While they are off, your phone is less protected against harmful apps.</li>
       <li><b>Turn both back on right after the installation</b> (step 6).</li>
-      <li>Install only the file <b>hdo-widget.apk</b> you got directly from the author. Never install an APK sent to you by someone you don't know.</li>
+      <li>Download <b>hdo-widget.apk</b> only from the link in step 2 (the project's GitHub page), or take it directly from the author. Never install an APK sent to you by someone you don't know.</li>
       <li>The app is unofficial and provided <b>as is, without warranty of any kind</b>. You install and use it <b>at your own risk</b>. The author is not liable for any damage to your phone or data, or for electricity costs.</li>
     </ul>
   </div>
@@ -107,8 +109,10 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
       <p>Only if you installed “HDO nízký tarif” before you got this guide. Press and hold its icon and choose <b>Uninstall</b>. On a first install, skip this step.</p>
     </li>
     <li>
-      <h3>Get the file onto the phone</h3>
-      <p>The easiest way is to send it to yourself by e-mail or WhatsApp, or put it on Google Drive and download it on the phone. It is saved to the <b>Downloads</b> folder.</p>
+      <h3>Download the file on the phone</h3>
+      <p>Open this link in Chrome on the phone. It always gives the newest version:</p>
+      <p><a class="dl" href="https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk">Download hdo-widget.apk</a><br><span class="url">https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk</span></p>
+      <p>If Chrome warns that the file might be harmful, tap <b>Download anyway</b>. It is saved to the <b>Downloads</b> folder. If the author sent you the file directly, save it from the e-mail or WhatsApp instead.</p>
     </li>
     <li>
       <h3>Temporarily turn off Auto Blocker</h3>
@@ -118,7 +122,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     </li>
     <li>
       <h3>Open the file and allow the installation</h3>
-      <p>Open the <b>My Files</b> app › <b>Downloads</b> and tap <b>hdo-widget.apk</b> (or open it straight from the e-mail or WhatsApp).</p>
+      <p>Tap <b>Open</b> in Chrome's download message, or open the <b>My Files</b> app › <b>Downloads</b> and tap <b>hdo-widget.apk</b>.</p>
       <p>The phone says it isn't allowed to install apps from this source. Tap <b>Settings</b>, turn on <b>Allow from this source</b>, go back and tap <b>Install</b>.</p>
     </li>
     <li>
@@ -131,7 +135,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
       <p>The app is installed and keeps working with the protection on. Put both settings back the way they were:</p>
       <p><b>Auto Blocker</b> back to <b>On</b>:</p>
       <div class="path"><span>Settings</span><span>Security and privacy</span><span>Auto Blocker</span><span>On</span></div>
-      <p>Turn off <b>installing from unknown sources</b> for the app you opened the file from (My Files, Gmail, WhatsApp…):</p>
+      <p>Turn off <b>installing from unknown sources</b> for the app you opened the file from (Chrome, My Files…):</p>
       <div class="path"><span>Settings</span><span>Apps</span><span>⋮ top right</span><span>Special access</span><span>Install unknown apps</span></div>
       <p>Turn that app's switch <b>off</b>. You can then delete <b>hdo-widget.apk</b> from Downloads.</p>
     </li>
@@ -178,7 +182,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     <dt>The widget is orange: „Dnes chybí časy“ (today's times are missing)</dt>
     <dd>ČEZ didn't publish the times for today. Tap the widget and download them again. If they are still missing, the widget switches back by itself at midnight once the data continues.</dd>
     <dt>A new version of the app</dt>
-    <dd>Just open the new file and tap Install. Nothing is uninstalled and the downloaded times stay. Turn the protection off only for the installation (steps 3 and 4) and back on right after (step 6).</dd>
+    <dd>The app screen shows its version at the bottom (Verze …). Download the file again from the link in step 2, open it and tap Install. Nothing is uninstalled and the downloaded times stay. Turn the protection off only for the installation (steps 3 and 4) and back on right after (step 6).</dd>
   </dl>
 </main>
 <footer>Unofficial app, not affiliated with ČEZ Distribuce. It takes the times from their public “Časy spínání HDO” page and sends your EAN only there. The times shown are for information only; the schedule published by ČEZ Distribuce is binding.<br>The app is provided as is, without warranty of any kind. You install and use it at your own risk; the author is not liable for any damage arising from its use.</footer>

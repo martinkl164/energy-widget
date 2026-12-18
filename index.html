@@ -23,6 +23,8 @@ header p{font-size:18px;margin:0 0 24px;max-width:34em}
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;text-decoration:none;background:#fff;color:var(--nt)}
 .btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
 .btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn.solid{background:var(--nt);color:#fff}.btn.solid:focus-visible{outline-color:var(--nt)}
+.download{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:18px}.download small{color:var(--mute)}
 /* phone with the live widget */
 .phone{justify-self:center;width:min(100%,360px);border:10px solid #0b0c0d;border-radius:44px;background:linear-gradient(170deg,#2c3e6b,#5a4a6e 70%,#6b5560);
   overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35)}
@@ -79,6 +81,7 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
       <p>An Android home-screen widget for ČEZ Distribuce customers with HDO (ripple control). It shows whether the <b>low tariff</b> is on right now, when it switches next, and today's whole schedule at a glance.</p>
       <div class="cta">
         <a class="btn" href="demo/">Open the full simulator</a>
+        <a class="btn ghost" href="#install">Download APK</a>
         <a class="btn ghost" href="install-guide.html">Install guide</a>
         <a class="btn ghost" href="navod-instalace.html" lang="cs">Návod česky</a>
         <a class="btn ghost" href="https://github.com/martinkl164/energy-widget">Source on GitHub</a>
@@ -146,16 +149,20 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     <a class="sim" href="demo/"><img src="docs/img/simulator.png" alt="The full simulator: phone with the widget next to time and scenario controls" loading="lazy"></a>
   </section>
 
-  <section>
+  <section id="install">
     <h2>Before you install</h2>
     <div class="warn" role="note">
       <p><b>Installing from a file means switching off some of your phone's protection.</b> The app is not on Google Play. To install it you have to turn off Samsung <b>Auto Blocker</b> and allow <b>Install unknown apps</b>. While they are off, your phone is less protected against harmful apps.</p>
       <ul>
         <li>Turn them off only for the installation and <b>turn both back on right after</b>. The install guide shows how in step 6 (<a href="install-guide.html">English</a>, <a href="navod-instalace.html" lang="cs">česky</a>). The app keeps working with them on.</li>
         <li>Leave Google Play Protect on.</li>
-        <li>Install only an APK you got directly from the author, never one from someone you don't know.</li>
+        <li>Download the APK only from this page or the project's GitHub Releases, or take it directly from the author. Never install one from someone you don't know.</li>
         <li>The app is unofficial and provided <b>as is, without warranty</b>. You install and use it <b>at your own risk</b>; the author is not liable for any damage to your phone or data, or for electricity costs.</li>
       </ul>
+    </div>
+    <div class="download">
+      <a class="btn solid" href="https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk">Download hdo-widget.apk</a>
+      <small>Always the newest version · <a href="https://github.com/martinkl164/energy-widget/releases">all versions and changes</a> · Android 8+</small>
     </div>
   </section>
 </main>

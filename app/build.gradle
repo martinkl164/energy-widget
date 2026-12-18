@@ -2,6 +2,22 @@ plugins {
     id 'com.android.application'
 }
 
+// Verze přichází z vydání: ./gradlew assembleRelease -PappVersion=1.2.3
+// versionCode = 1*10000 + 2*100 + 3 = 10203, takže každá vyšší verze
+// jde nainstalovat přes předchozí. Bez -PappVersion vznikne 0.0.0-dev.
+def appVersion = (findProperty('appVersion') ?: '0.0.0-dev').toString()
+def appVersionCode = 1
+if (appVersion != '0.0.0-dev') {
+    def m = appVersion =~ /^(0|[1-9]\d?)\.(0|[1-9]\d?)\.(0|[1-9]\d?)$/
+    if (!m.matches()) {
+        throw new GradleException("appVersion '$appVersion' musí být X.Y.Z, každá část 0–99")
+    }
+    appVersionCode = (m.group(1) as int) * 10000 + (m.group(2) as int) * 100 + (m.group(3) as int)
+    if (appVersionCode <= 1) {
+        throw new GradleException("appVersion '$appVersion' je moc nízká (versionCode musí být > 1)")
+    }
+}
+
 android {
     namespace = 'cz.hdo.widget'
     compileSdk = 36
@@ -10,8 +26,8 @@ android {
         applicationId = 'cz.hdo.widget'
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = '1.0'
+        versionCode = appVersionCode
+        versionName = appVersion
     }
 
     // Vlastní podpisový klíč ze složky signing/ (není součástí kódu, nesdílet).
