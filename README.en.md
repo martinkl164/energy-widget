@@ -1,0 +1,134 @@
+[Česky](README.md) · **English**
+
+# HDO widget: see when cheap electricity is on
+
+An Android home-screen widget for ČEZ Distribuce customers with **HDO** (ripple-control dual tariff). It shows whether the **low tariff (NT)** is on right now, when it switches next, and today's whole schedule at a glance.
+
+<p align="center">
+  <img src="docs/img/widget-day.gif" width="456" alt="A whole day on the home screen: the widget turns green during the low tariff and dark during the high tariff, and the line for now moves along the bar">
+</p>
+
+<p align="center">
+  <b><a href="https://martinkl164.github.io/energy-widget/?lang=en">Project page</a></b> ·
+  <b><a href="https://martinkl164.github.io/energy-widget/demo/">Try the simulator</a></b> ·
+  <b><a href="https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk">Download APK</a></b> ·
+  <a href="install-guide.pdf">Install guide (PDF)</a>
+</p>
+
+> The app is in Czech: **NÍZKÝ TARIF** = low tariff is on, **Vysoký tarif** = high tariff, **do 14:30** = until 14:30, **NT od 20:00** = low tariff from 20:00.
+
+## What it does
+
+The switching times change every day, and ČEZ publishes them only about a week ahead, behind a CAPTCHA. So the app keeps the work to **one short visit a week**:
+
+1. **Once a week: type the code.** Enter your EAN (from the electricity bill) and the characters from the picture. The app downloads the next ~7 days for your HDO signal.
+2. **The widget switches itself.** It schedules a redraw at every switch and at midnight, so it turns green exactly when the low tariff starts, with no internet needed. On Android 12+ that needs the exact-alarm permission (the app shows a button for it); without it the switch can come a few minutes late.
+3. **On the last day of data, it tells you.** The same happens the day before a day ČEZ didn't publish. Tap the widget, type a new code, done.
+
+## The widget
+
+The bar is today from midnight to midnight: light blocks are the low tariff, the black-and-white line is now.
+
+| Low tariff on | High tariff |
+|---|---|
+| <img src="docs/img/state-low.png" width="400" alt="Green widget: NÍZKÝ TARIF, do 14:30"> | <img src="docs/img/state-high.png" width="400" alt="Dark widget: Vysoký tarif, NT od 20:00"> |
+| **Data ending**: the bottom line asks for a refresh | **Expired**: tap to download new times |
+| <img src="docs/img/state-ending.png" width="400" alt="Green widget with the warning Data jen do 18. 12."> | <img src="docs/img/state-expired.png" width="400" alt="Orange widget: Časy vypršely – klepněte a obnovte"> |
+
+## The app
+
+<img src="docs/img/app-calendar.png" width="300" align="right" alt="App screen: a status card and a calendar of low-tariff times for seven days">
+
+Tap the widget to open the app: what's on now, then one card per day with its low-tariff blocks and total hours.
+
+- Today's past blocks are struck through, the running one is highlighted.
+- Weekends are tinted; a day ČEZ didn't publish shows “chybí data”. If that day is today, the widget turns orange and asks for a refresh.
+- Several HDO signals (boiler, heating)? Pick the one the widget should follow.
+- Only your EAN leaves the phone, and only to ČEZ.
+
+<br clear="right">
+
+## Try it in the browser
+
+The [simulator](https://martinkl164.github.io/energy-widget/demo/) runs the same logic as the app. You can move the time or play a whole day, switch data scenarios (fresh, ending today, expired, missing tomorrow, missing today) and widget sizes, and go through the download with a fake CAPTCHA.
+
+[![The simulator: a phone with the widget next to time and scenario controls](docs/img/simulator.png)](https://martinkl164.github.io/energy-widget/demo/)
+
+## Install
+
+**Download:** [hdo-widget.apk](https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk) (always the newest version; Android 8+). Every version and what changed is on [Releases](https://github.com/martinkl164/energy-widget/releases).
+
+Step-by-step guide for Samsung phones: [PDF](install-guide.pdf) · [web](https://martinkl164.github.io/energy-widget/install-guide.html). In Czech: [PDF](navod-instalace.pdf) · [web](https://martinkl164.github.io/energy-widget/navod-instalace.html). The APK is installed from a file, not from Google Play.
+
+> [!WARNING]
+> **Installing from a file means switching off some of your phone's protection.** To install the APK you have to turn off Samsung **Auto Blocker** and allow **Install unknown apps** for the app you open the file from. While they are off, your phone is less protected against harmful apps.
+>
+> - Turn them off only for the installation, and **turn both back on right after** (step 6 of the guide). The installed app keeps working with them on.
+> - Leave Google Play Protect on.
+> - Download the APK only from this repo's [Releases](https://github.com/martinkl164/energy-widget/releases) or take it directly from the author. Never install an APK from someone you don't know.
+>
+> You do this at your own risk. See [Disclaimer](#disclaimer).
+
+## Build
+
+Needs JDK 17+ and the Android SDK (path in `local.properties`, which is not committed).
+
+```sh
+./gradlew testDebugUnitTest assembleRelease
+```
+
+Release builds are signed with the key in `signing/` (`keystore.properties` + `.jks`). That folder is **not** in the repo and must never be. Without it the build produces an unsigned `app-release-unsigned.apk`. A local build is version `0.0.0-dev`; to install it over a released version, pass a higher one: `-PappVersion=1.2.0`.
+
+## Release
+
+Versions are `X.Y.Z`, each part 0–99. The version comes from the release, not from a file: `versionName` is `X.Y.Z` and `versionCode` is `X*10000 + Y*100 + Z`, so every higher version installs over the previous one.
+
+1. Add a section `## X.Y.Z – date` to [CHANGELOG.md](CHANGELOG.md), Czech first, then English, and push it to `main`.
+2. On GitHub go to **Actions › Release › Run workflow**, type the version (e.g. `1.2.0`) and run it.
+3. The workflow checks that the version is higher than the last tag and that the changelog has it, runs the tests, builds and signs the APK, and checks that it is signed with the HDO key. It then creates tag `vX.Y.Z` and publishes the release with `hdo-widget-X.Y.Z.apk` and `hdo-widget.apk`. The download links always point to the newest release.
+4. Tell your friends. The app shows its version at the bottom of its screen.
+
+The unit tests also run on every push and pull request (`.github/workflows/test.yml`).
+
+### One-time setup: signing secrets
+
+In **Settings › Environments**, create the environment `release`. Under *Deployment branches and tags* choose **Selected branches** and add `main`. Add these environment secrets:
+
+| Secret | Value |
+|---|---|
+| `KEYSTORE_BASE64` | the `.jks` file as base64: `base64 -w0 signing/hdo-release.jks` (PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("signing\hdo-release.jks"))`) |
+| `KEYSTORE_PASSWORD` | `storePassword` from `signing/keystore.properties` |
+| `KEY_ALIAS` | `keyAlias` from the same file |
+| `KEY_PASSWORD` | `keyPassword` from the same file |
+
+Keep an offline backup of `signing/`. If the key is lost, no update can install over the app, and everyone has to uninstall it and install again.
+
+The README images are recorded from the simulator: `python tools/capture_images.py .`
+
+## Code
+
+Plain Java, no dependencies, Android 8+ (minSdk 26).
+
+| File | What it does |
+|---|---|
+| `CezApi` | downloads the CAPTCHA and the low-tariff times from ČEZ; reads ČEZ's date formats |
+| `SignalRow` | one row of times (signal, date, times), read from ČEZ's answer and from the saved data |
+| `HdoStore` | saved rows, EAN and the chosen signal |
+| `HdoSchedule` | low-tariff blocks per day: is it on now, next switch, gaps in the data |
+| `TariffStatus` | one status for the widget and the calendar: text, next redraw, data ending |
+| `TariffBar` | draws the day bar (widget and calendar) |
+| `HdoWidget`, `WidgetAlarms` | the widget and its redraws (switches, midnight, the line for now) |
+| `HdoCalendar`, `MainActivity` | the app screen with the calendar |
+| `HdoFormat`, `Segment` | Czech time and date texts; one low-tariff block of a day |
+
+`demo/index.html` is a hand port of the same logic to JavaScript and is kept in sync with the Java code.
+
+## Disclaimer
+
+This is an unofficial hobby project, not affiliated with or endorsed by ČEZ Distribuce. Times come from their public “Časy spínání HDO” page and are shown for information only. They can be late, wrong or missing; the binding schedule is the one published by ČEZ Distribuce.
+
+The app and this code are provided **“as is”, without warranty of any kind**, express or implied. You install and use them **at your own risk**. The author is not liable for any damage or loss arising from their use, including damage to your phone or data, security problems caused by turning off your phone's protection to install the app, or electricity costs.
+
+## License
+
+[MIT](LICENSE).

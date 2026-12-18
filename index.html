@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="cs">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HDO widget</title>
+<title>Widget HDO</title>
 <meta name="claude:search" content="Landing page for an Android home-screen widget that shows when the cheaper low electricity tariff (HDO, ČEZ Distribuce) is on. A phone on the page plays a whole day while the widget switches between low and high tariff, followed by how it works, the four widget states and the app's weekly calendar, with links to the full simulator and the install guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
@@ -16,7 +16,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,syste
 a{color:inherit}
 .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 header{background:var(--nt);color:#fff}
-header .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center;padding-top:48px;padding-bottom:48px}
+header .wrap.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center;padding-top:20px;padding-bottom:48px}
 h1{font-size:clamp(36px,6vw,54px);line-height:1.05;margin:0 0 16px;font-weight:800}
 header p{font-size:18px;margin:0 0 24px;max-width:34em}
 .cta{display:flex;flex-wrap:wrap;gap:10px}
@@ -68,27 +68,38 @@ figcaption b{color:var(--ink)}
 .warn{background:var(--card);border-left:4px solid #C62828;border-radius:12px;padding:16px 20px}
 .warn p{margin:0 0 8px}.warn ul{margin:0;padding-left:20px}.warn li{margin:4px 0}
 footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center}
-@media(max-width:820px){header .wrap,.app{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){header .wrap.hero,.app{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.states{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.w{transition:none}}
+.top{display:flex;justify-content:flex-end;padding-top:16px}
+.lang{display:inline-flex;border-radius:999px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7);padding:2px}
+.lang button{min-height:40px;min-width:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.lang button[aria-pressed=true]{background:#fff;color:var(--nt)}
+.lang button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+:root:not([lang=en]) .only-en{display:none}
 </style>
 </head>
 <body>
 <header>
-  <div class="wrap">
+  <div class="wrap top">
+    <div class="lang" role="group" aria-label="Jazyk / Language">
+      <button type="button" data-lang="cs" lang="cs" aria-pressed="true">CZ</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+  <div class="wrap hero">
     <div>
-      <h1>See when cheap electricity is on</h1>
-      <p>An Android home-screen widget for ČEZ Distribuce customers with HDO (ripple control). It shows whether the <b>low tariff</b> is on right now, when it switches next, and today's whole schedule at a glance.</p>
+      <h1 data-t="h1">Uvidíte, kdy běží levná elektřina</h1>
+      <p data-t="intro">Widget na plochu Androidu pro zákazníky ČEZ Distribuce s HDO (hromadné dálkové ovládání). Ukazuje, jestli teď běží <b>nízký tarif</b>, kdy se příště přepne a celý dnešní rozvrh na první pohled.</p>
       <div class="cta">
-        <a class="btn" href="demo/">Open the full simulator</a>
-        <a class="btn ghost" href="#install">Download APK</a>
-        <a class="btn ghost" href="install-guide.html">Install guide</a>
-        <a class="btn ghost" href="navod-instalace.html" lang="cs">Návod česky</a>
-        <a class="btn ghost" href="https://github.com/martinkl164/energy-widget">Source on GitHub</a>
+        <a class="btn" href="demo/" data-t="ctaSim">Otevřít simulátor</a>
+        <a class="btn ghost" href="#install" data-t="ctaApk">Stáhnout APK</a>
+        <a class="btn ghost" href="navod-instalace.html" data-t="ctaGuide" data-ta="href:guideHref">Návod k instalaci</a>
+        <a class="btn ghost" href="https://github.com/martinkl164/energy-widget" data-t="ctaSrc">Zdrojový kód na GitHubu</a>
       </div>
     </div>
     <div>
-      <div class="phone" aria-label="Animated phone home screen with the widget">
+      <div class="phone" aria-label="Animovaná plocha telefonu s widgetem" data-ta="aria-label:phoneLabel">
         <div class="sb"><span id="clock">13:30</span><span>▾ ◢ 87 %</span></div>
         <div class="home">
           <div class="w low" id="w">
@@ -96,84 +107,159 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
             <div class="bar" id="bar"></div>
             <small id="td"></small>
           </div>
-          <div class="icons"><span>HDO NT</span><span>Phone</span><span>Messages</span><span>Camera</span></div>
+          <div class="icons"><span>HDO NT</span><span data-t="iPhone">Telefon</span><span data-t="iMsg">Zprávy</span><span data-t="iCam">Fotoaparát</span></div>
         </div>
         <div class="ctl">
-          <button id="play" aria-label="Pause">❚❚</button>
-          <input type="range" id="t" min="0" max="1439" value="810" aria-label="Time of day">
+          <button id="play" aria-label="Pozastavit">❚❚</button>
+          <input type="range" id="t" min="0" max="1439" value="810" aria-label="Denní čas" data-ta="aria-label:timeLabel">
         </div>
       </div>
-      <p class="legend">NÍZKÝ TARIF = low tariff on · Vysoký tarif = high tariff · „do 14:30“ = until 14:30</p>
+      <p class="legend only-en" lang="en">The app is in Czech: NÍZKÝ TARIF = low tariff on · Vysoký tarif = high tariff · „do 14:30“ = until 14:30</p>
     </div>
   </div>
 </header>
 
 <main class="wrap">
   <section>
-    <h2>The times change every day, so the widget downloads them</h2>
-    <p class="lead">ČEZ publishes the switching times about a week ahead and asks for a CAPTCHA on every lookup. The app keeps that to one short visit a week.</p>
+    <h2 data-t="howH">Časy se mění každý den, proto si je widget stahuje</h2>
+    <p class="lead" data-t="howLead">ČEZ zveřejňuje časy spínání asi týden dopředu a u každého dotazu chce opsat kód z obrázku (CAPTCHA). Aplikace proto vystačí s jednou krátkou návštěvou týdně.</p>
     <ol class="steps">
-      <li><h3>Once a week: type the code</h3><p>Enter your EAN (from the electricity bill) and the characters from the picture. The app downloads the next ~7 days for your HDO signal.</p></li>
-      <li><h3>The widget switches itself</h3><p>It schedules a redraw at every switch and at midnight, so it turns green exactly when the low tariff starts, with no internet needed. On Android 12+ that needs the exact-alarm permission (the app shows a button for it); without it the switch can come a few minutes late.</p></li>
-      <li><h3>On the last day of data, it tells you</h3><p>The widget warns “Data jen do …”, also the day before a day ČEZ didn't publish. Tap it, type a new code, done. Nothing is sent anywhere except to ČEZ.</p></li>
+      <li><h3 data-t="s1h">Jednou týdně opište kód</h3><p data-t="s1p">Zadejte EAN (z faktury za elektřinu) a znaky z obrázku. Aplikace stáhne časy vašeho signálu HDO na dalších ~7 dní.</p></li>
+      <li><h3 data-t="s2h">Widget se přepíná sám</h3><p data-t="s2p">Naplánuje si překreslení na každé přepnutí a na půlnoc, takže zezelená přesně ve chvíli, kdy začne nízký tarif, a internet k tomu nepotřebuje. Na Androidu 12 a novějším k tomu potřebuje oprávnění k přesným alarmům (aplikace na něj ukáže tlačítko); bez něj se může přepnout o pár minut později.</p></li>
+      <li><h3 data-t="s3h">Poslední den dat upozorní</h3><p data-t="s3p">Widget ukáže „Data jen do …“, a to i den před dnem, který ČEZ nezveřejnil. Klepněte na něj, opište nový kód a je hotovo. Z telefonu nic neodchází, jen dotaz na ČEZ.</p></li>
     </ol>
   </section>
 
   <section>
-    <h2>Four states, one look</h2>
-    <p class="lead">The bar is today, midnight to midnight. Light parts are the low tariff, the black-and-white line is now.</p>
+    <h2 data-t="statesH">Čtyři stavy, jeden vzhled</h2>
+    <p class="lead" data-t="statesLead">Lišta je dnešek od půlnoci do půlnoci. Světlé úseky jsou nízký tarif, černobílá čára je teď.</p>
     <div class="states">
-      <figure><img src="docs/img/state-low.png" alt="Green widget: NÍZKÝ TARIF, do 14:30, with today's bar"><figcaption><b>Low tariff on</b>: until when it lasts.</figcaption></figure>
-      <figure><img src="docs/img/state-high.png" alt="Dark widget: Vysoký tarif, NT od 20:00"><figcaption><b>High tariff</b>: when the low tariff starts next.</figcaption></figure>
-      <figure><img src="docs/img/state-ending.png" alt="Green widget with warning: Data jen do 18. 12."><figcaption><b>Data ending</b>: the bottom line asks for a refresh.</figcaption></figure>
-      <figure><img src="docs/img/state-expired.png" alt="Orange widget: Časy vypršely – klepněte a obnovte"><figcaption><b>Expired</b>: tap to download new times.</figcaption></figure>
+      <figure><img src="docs/img/state-low.png" alt="Zelený widget: NÍZKÝ TARIF, do 14:30, s lištou dneška" data-ta="alt:aLow"><figcaption data-t="cLow"><b>Běží nízký tarif</b>: do kdy vydrží.</figcaption></figure>
+      <figure><img src="docs/img/state-high.png" alt="Tmavý widget: Vysoký tarif, NT od 20:00" data-ta="alt:aHigh"><figcaption data-t="cHigh"><b>Vysoký tarif</b>: kdy příště začne nízký.</figcaption></figure>
+      <figure><img src="docs/img/state-ending.png" alt="Zelený widget s upozorněním Data jen do 18. 12." data-ta="alt:aEnd"><figcaption data-t="cEnd"><b>Data docházejí</b>: spodní řádek žádá o obnovení.</figcaption></figure>
+      <figure><img src="docs/img/state-expired.png" alt="Oranžový widget: Časy vypršely – klepněte a obnovte" data-ta="alt:aExp"><figcaption data-t="cExp"><b>Vypršelo</b>: klepnutím stáhnete nové časy.</figcaption></figure>
     </div>
   </section>
 
   <section class="app">
-    <img src="docs/img/app-calendar.png" alt="App screen with a status card and a calendar of low-tariff times for seven days" loading="lazy">
+    <img src="docs/img/app-calendar.png" alt="Obrazovka aplikace: karta se stavem a kalendář časů nízkého tarifu na sedm dní" data-ta="alt:aApp" loading="lazy">
     <div>
-      <h2>The whole week in the app</h2>
-      <p class="lead">Tap the widget to open the app: what's on now, then one card per day with its low-tariff blocks and the total hours.</p>
+      <h2 data-t="appH">Celý týden v aplikaci</h2>
+      <p class="lead" data-t="appLead">Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý den s úseky nízkého tarifu a celkovým počtem hodin.</p>
       <ul>
-        <li>Today's past blocks are struck through, the running one is highlighted.</li>
-        <li>Weekends are tinted; a day ČEZ didn't publish says “chybí data”. If that day is today, the widget turns orange and asks for a refresh.</li>
-        <li>Several HDO signals (boiler, heating)? Pick the one you want.</li>
+        <li data-t="app1">Dnešní uplynulé úseky jsou přeškrtnuté, právě běžící je zvýrazněný.</li>
+        <li data-t="app2">Víkendy jsou podbarvené; den, který ČEZ nezveřejnil, ukazuje „chybí data“. Když je to dnešek, widget zoranžoví a požádá o obnovení.</li>
+        <li data-t="app3">Máte víc signálů HDO (bojler, topení)? Vyberte ten, který má widget sledovat.</li>
       </ul>
     </div>
   </section>
 
   <section>
-    <h2>Try it in the browser</h2>
-    <p class="lead">The simulator runs the same logic as the app: move the time, play a day, switch data scenarios and widget sizes, and download times with a fake CAPTCHA.</p>
-    <a class="sim" href="demo/"><img src="docs/img/simulator.png" alt="The full simulator: phone with the widget next to time and scenario controls" loading="lazy"></a>
+    <h2 data-t="simH">Vyzkoušejte v prohlížeči</h2>
+    <p class="lead" data-t="simLead">Simulátor používá stejnou logiku jako aplikace: posouvejte čas, přehrajte celý den, přepínejte scénáře dat a velikosti widgetu a vyzkoušejte si stažení s falešnou CAPTCHA.</p>
+    <a class="sim" href="demo/"><img src="docs/img/simulator.png" alt="Simulátor: telefon s widgetem vedle ovládání času a scénářů" data-ta="alt:aSim" loading="lazy"></a>
   </section>
 
   <section id="install">
-    <h2>Before you install</h2>
+    <h2 data-t="instH">Než začnete instalovat</h2>
     <div class="warn" role="note">
-      <p><b>Installing from a file means switching off some of your phone's protection.</b> The app is not on Google Play. To install it you have to turn off Samsung <b>Auto Blocker</b> and allow <b>Install unknown apps</b>. While they are off, your phone is less protected against harmful apps.</p>
+      <p data-t="w0"><b>Instalací ze souboru vypínáte část ochrany telefonu.</b> Aplikace není v Obchodě Play. Abyste ji mohli nainstalovat, musíte na Samsungu vypnout <b>Automatickou blokaci</b> a povolit <b>instalaci z neznámého zdroje</b>. Dokud jsou vypnuté, je telefon méně chráněný před škodlivými aplikacemi.</p>
       <ul>
-        <li>Turn them off only for the installation and <b>turn both back on right after</b>. The install guide shows how in step 6 (<a href="install-guide.html">English</a>, <a href="navod-instalace.html" lang="cs">česky</a>). The app keeps working with them on.</li>
-        <li>Leave Google Play Protect on.</li>
-        <li>Download the APK only from this page or the project's GitHub Releases, or take it directly from the author. Never install one from someone you don't know.</li>
-        <li>The app is unofficial and provided <b>as is, without warranty</b>. You install and use it <b>at your own risk</b>; the author is not liable for any damage to your phone or data, or for electricity costs.</li>
+        <li data-t="w1">Vypínejte je jen na dobu instalace a <b>hned potom obojí zase zapněte</b>. Návod to ukazuje v kroku 6 (<a href="navod-instalace.html">česky</a>, <a href="install-guide.html" lang="en">anglicky</a>). Nainstalovaná aplikace funguje i se zapnutou ochranou.</li>
+        <li data-t="w2">Google Play Protect nechte zapnutý.</li>
+        <li data-t="w3">APK stahujte jen z této stránky nebo z Releases projektu na GitHubu, případně ho mějte přímo od autora. Nikdy neinstalujte APK od někoho, koho neznáte.</li>
+        <li data-t="w4">Aplikace je neoficiální a poskytuje se <b>„tak, jak je“, bez záruky</b>. Instalujete a používáte ji <b>na vlastní riziko</b>; autor neodpovídá za žádnou škodu na telefonu nebo datech ani za náklady na elektřinu.</li>
       </ul>
     </div>
     <div class="download">
-      <a class="btn solid" href="https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk">Download hdo-widget.apk</a>
-      <small>Always the newest version · <a href="https://github.com/martinkl164/energy-widget/releases">all versions and changes</a> · Android 8+</small>
+      <a class="btn solid" href="https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk" data-t="dl">Stáhnout hdo-widget.apk</a>
+      <small data-t="dlNote">Vždy nejnovější verze · <a href="https://github.com/martinkl164/energy-widget/releases">všechny verze a změny</a> · Android 8+</small>
     </div>
   </section>
 </main>
 
-<footer>Unofficial app, not affiliated with ČEZ Distribuce. Times come from their public “Časy spínání HDO” page and are for information only. Plain Java, no dependencies, Android 8+.<br>Provided “as is”, without warranty of any kind. You install and use it at your own risk; the author is not liable for any damage arising from its use.</footer>
+<footer data-t="foot">Neoficiální aplikace, není spojená s ČEZ Distribuce. Časy pocházejí z její veřejné stránky „Časy spínání HDO“ a slouží jen pro informaci. Čistá Java, žádné závislosti, Android 8+.<br>Poskytuje se „tak, jak je“, bez jakékoli záruky. Instalujete a používáte ji na vlastní riziko; autor neodpovídá za žádnou škodu vzniklou jejím použitím.</footer>
 
 <script>
 {
+  // Czech is in the markup (the default); English replaces it when chosen.
+  // ?lang=en (or ?lang=cs) wins over the remembered choice.
+  const EN = {
+    title: "HDO widget",
+    h1: "See when cheap electricity is on",
+    intro: "An Android home-screen widget for ČEZ Distribuce customers with HDO (ripple control). It shows whether the <b>low tariff</b> is on right now, when it switches next, and today's whole schedule at a glance.",
+    ctaSim: "Open the full simulator",
+    ctaApk: "Download APK",
+    ctaGuide: "Install guide",
+    guideHref: "install-guide.html",
+    ctaSrc: "Source on GitHub",
+    phoneLabel: "Animated phone home screen with the widget",
+    iPhone: "Phone", iMsg: "Messages", iCam: "Camera",
+    timeLabel: "Time of day",
+    pause: "Pause", play: "Play",
+    howH: "The times change every day, so the widget downloads them",
+    howLead: "ČEZ publishes the switching times about a week ahead and asks for a CAPTCHA on every lookup. The app keeps that to one short visit a week.",
+    s1h: "Once a week: type the code",
+    s1p: "Enter your EAN (from the electricity bill) and the characters from the picture. The app downloads the next ~7 days for your HDO signal.",
+    s2h: "The widget switches itself",
+    s2p: "It schedules a redraw at every switch and at midnight, so it turns green exactly when the low tariff starts, with no internet needed. On Android 12+ that needs the exact-alarm permission (the app shows a button for it); without it the switch can come a few minutes late.",
+    s3h: "On the last day of data, it tells you",
+    s3p: "The widget warns “Data jen do …”, also the day before a day ČEZ didn't publish. Tap it, type a new code, done. Nothing is sent anywhere except to ČEZ.",
+    statesH: "Four states, one look",
+    statesLead: "The bar is today, midnight to midnight. Light parts are the low tariff, the black-and-white line is now.",
+    aLow: "Green widget: NÍZKÝ TARIF, do 14:30, with today's bar",
+    aHigh: "Dark widget: Vysoký tarif, NT od 20:00",
+    aEnd: "Green widget with warning: Data jen do 18. 12.",
+    aExp: "Orange widget: Časy vypršely – klepněte a obnovte",
+    cLow: "<b>Low tariff on</b>: until when it lasts.",
+    cHigh: "<b>High tariff</b>: when the low tariff starts next.",
+    cEnd: "<b>Data ending</b>: the bottom line asks for a refresh.",
+    cExp: "<b>Expired</b>: tap to download new times.",
+    aApp: "App screen with a status card and a calendar of low-tariff times for seven days",
+    appH: "The whole week in the app",
+    appLead: "Tap the widget to open the app: what's on now, then one card per day with its low-tariff blocks and the total hours.",
+    app1: "Today's past blocks are struck through, the running one is highlighted.",
+    app2: "Weekends are tinted; a day ČEZ didn't publish says “chybí data”. If that day is today, the widget turns orange and asks for a refresh.",
+    app3: "Several HDO signals (boiler, heating)? Pick the one you want.",
+    simH: "Try it in the browser",
+    simLead: "The simulator (in Czech) runs the same logic as the app: move the time, play a day, switch data scenarios and widget sizes, and download times with a fake CAPTCHA.",
+    aSim: "The full simulator: phone with the widget next to time and scenario controls",
+    instH: "Before you install",
+    w0: "<b>Installing from a file means switching off some of your phone's protection.</b> The app is not on Google Play. To install it you have to turn off Samsung <b>Auto Blocker</b> and allow <b>Install unknown apps</b>. While they are off, your phone is less protected against harmful apps.",
+    w1: "Turn them off only for the installation and <b>turn both back on right after</b>. The install guide shows how in step 6 (<a href=\"install-guide.html\">English</a>, <a href=\"navod-instalace.html\" lang=\"cs\">česky</a>). The app keeps working with them on.",
+    w2: "Leave Google Play Protect on.",
+    w3: "Download the APK only from this page or the project's GitHub Releases, or take it directly from the author. Never install one from someone you don't know.",
+    w4: "The app is unofficial and provided <b>as is, without warranty</b>. You install and use it <b>at your own risk</b>; the author is not liable for any damage to your phone or data, or for electricity costs.",
+    dl: "Download hdo-widget.apk",
+    dlNote: "Always the newest version · <a href=\"https://github.com/martinkl164/energy-widget/releases\">all versions and changes</a> · Android 8+",
+    foot: "Unofficial app, not affiliated with ČEZ Distribuce. Times come from their public “Časy spínání HDO” page and are for information only. Plain Java, no dependencies, Android 8+.<br>Provided “as is”, without warranty of any kind. You install and use it at your own risk; the author is not liable for any damage arising from its use."
+  };
+  const CS = { title: document.title, pause: "Pozastavit", play: "Přehrát" };
+  let lang = "cs";
+  const tr = k => (lang === "en" ? EN : CS)[k];
+
+  // remember the Czech text and attributes from the markup before the first switch
+  document.querySelectorAll("[data-t]").forEach(el => { CS[el.dataset.t] = el.innerHTML; });
+  document.querySelectorAll("[data-ta]").forEach(el => el.dataset.ta.split(" ").forEach(pair => {
+    const [attr, key] = pair.split(":"); CS[key] = el.getAttribute(attr);
+  }));
+
+  function setLang(l) {
+    lang = l === "en" ? "en" : "cs";
+    document.documentElement.lang = lang;
+    document.title = tr("title");
+    document.querySelectorAll("[data-t]").forEach(el => { el.innerHTML = tr(el.dataset.t); });
+    document.querySelectorAll("[data-ta]").forEach(el => el.dataset.ta.split(" ").forEach(pair => {
+      const [attr, key] = pair.split(":"); el.setAttribute(attr, tr(key));
+    }));
+    document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    $("play").setAttribute("aria-label", timer ? tr("pause") : tr("play"));
+  }
+
+  const $ = id => document.getElementById(id);
+
   // one sample day (the same as the screenshots): low tariff in these minute ranges
   const NT = [[0, 330], [720, 870], [1200, 1320]];
-  const $ = id => document.getElementById(id);
   const hm = m => String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
   const isLow = m => NT.some(([a, b]) => m >= a && m < b);
   const nextSwitch = m => { const low = isLow(m); for (let x = m + 1; x <= 1440; x++) if (x === 1440 || isLow(x) !== low) return x; };
@@ -199,11 +285,23 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
   function play(on) {
     clearInterval(timer); timer = null;
     $("play").textContent = on ? "❚❚" : "▶";
-    $("play").setAttribute("aria-label", on ? "Pause" : "Play");
     if (on) timer = setInterval(() => { minute = (minute + 2) % 1440; draw(minute); }, 30);
+    $("play").setAttribute("aria-label", on ? tr("pause") : tr("play"));
   }
   $("play").addEventListener("click", () => play(!timer));
   $("t").addEventListener("input", e => { play(false); minute = +e.target.value; draw(minute); });
+
+  document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => {
+    setLang(b.dataset.lang);
+    try { localStorage.setItem("lang", lang); } catch (e) {}
+    const u = new URL(location.href);
+    if (lang === "en") u.searchParams.set("lang", "en"); else u.searchParams.delete("lang");
+    history.replaceState(null, "", u);
+  }));
+
+  let saved = null;
+  try { saved = localStorage.getItem("lang"); } catch (e) {}
+  setLang(new URLSearchParams(location.search).get("lang") || saved || "cs");
   draw(minute);
   play(!reduce);
 }

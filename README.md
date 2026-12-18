@@ -1,134 +1,132 @@
-**English** · [Česky](README.cs.md)
+**Česky** · [English](README.en.md)
 
-# HDO widget: see when cheap electricity is on
+# Widget HDO: kdy běží levná elektřina
 
-An Android home-screen widget for ČEZ Distribuce customers with **HDO** (ripple-control dual tariff). It shows whether the **low tariff (NT)** is on right now, when it switches next, and today's whole schedule at a glance.
+Widget na plochu Androidu pro zákazníky ČEZ Distribuce s **HDO** (hromadné dálkové ovládání, dvoutarifní sazba). Ukazuje, jestli teď běží **nízký tarif (NT)**, kdy se příště přepne a celý dnešní rozvrh na první pohled.
 
 <p align="center">
-  <img src="docs/img/widget-day.gif" width="456" alt="A whole day on the home screen: the widget turns green during the low tariff and dark during the high tariff, and the line for now moves along the bar">
+  <img src="docs/img/widget-day.gif" width="456" alt="Celý den na ploše: widget je během nízkého tarifu zelený a během vysokého tmavý, čára „teď“ se posouvá po liště">
 </p>
 
 <p align="center">
-  <b><a href="https://martinkl164.github.io/energy-widget/">Project page</a></b> ·
-  <b><a href="https://martinkl164.github.io/energy-widget/demo/">Try the simulator</a></b> ·
-  <b><a href="https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk">Download APK</a></b> ·
-  <a href="install-guide.pdf">Install guide (PDF)</a>
+  <b><a href="https://martinkl164.github.io/energy-widget/">Stránka projektu</a></b> ·
+  <b><a href="https://martinkl164.github.io/energy-widget/demo/">Vyzkoušet simulátor</a></b> ·
+  <b><a href="https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk">Stáhnout APK</a></b> ·
+  <a href="navod-instalace.pdf">Návod k instalaci (PDF)</a>
 </p>
 
-> The app is in Czech: **NÍZKÝ TARIF** = low tariff is on, **Vysoký tarif** = high tariff, **do 14:30** = until 14:30, **NT od 20:00** = low tariff from 20:00.
+## Co umí
 
-## What it does
+Časy spínání se mění každý den a ČEZ je zveřejňuje jen asi týden dopředu, a to za CAPTCHA kódem. Aplikace proto vystačí s **jednou krátkou návštěvou týdně**:
 
-The switching times change every day, and ČEZ publishes them only about a week ahead, behind a CAPTCHA. So the app keeps the work to **one short visit a week**:
+1. **Jednou týdně opište kód.** Zadejte EAN (z faktury za elektřinu) a znaky z obrázku. Aplikace stáhne časy vašeho signálu HDO na dalších ~7 dní.
+2. **Widget se přepíná sám.** Naplánuje si překreslení na každé přepnutí a na půlnoc, takže zezelená přesně ve chvíli, kdy začne nízký tarif, a internet k tomu nepotřebuje. Na Androidu 12 a novějším k tomu potřebuje oprávnění k přesným alarmům (aplikace na něj ukáže tlačítko); bez něj se může přepnout o pár minut později.
+3. **Poslední den dat upozorní.** Stejně tak den před dnem, který ČEZ nezveřejnil. Klepněte na widget, opište nový kód a je hotovo.
 
-1. **Once a week: type the code.** Enter your EAN (from the electricity bill) and the characters from the picture. The app downloads the next ~7 days for your HDO signal.
-2. **The widget switches itself.** It schedules a redraw at every switch and at midnight, so it turns green exactly when the low tariff starts, with no internet needed. On Android 12+ that needs the exact-alarm permission (the app shows a button for it); without it the switch can come a few minutes late.
-3. **On the last day of data, it tells you.** The same happens the day before a day ČEZ didn't publish. Tap the widget, type a new code, done.
+## Widget
 
-## The widget
+Lišta je dnešek od půlnoci do půlnoci: světlé úseky jsou nízký tarif, černobílá čára je teď.
 
-The bar is today from midnight to midnight: light blocks are the low tariff, the black-and-white line is now.
-
-| Low tariff on | High tariff |
+| Běží nízký tarif | Vysoký tarif |
 |---|---|
-| <img src="docs/img/state-low.png" width="400" alt="Green widget: NÍZKÝ TARIF, do 14:30"> | <img src="docs/img/state-high.png" width="400" alt="Dark widget: Vysoký tarif, NT od 20:00"> |
-| **Data ending**: the bottom line asks for a refresh | **Expired**: tap to download new times |
-| <img src="docs/img/state-ending.png" width="400" alt="Green widget with the warning Data jen do 18. 12."> | <img src="docs/img/state-expired.png" width="400" alt="Orange widget: Časy vypršely – klepněte a obnovte"> |
+| <img src="docs/img/state-low.png" width="400" alt="Zelený widget: NÍZKÝ TARIF, do 14:30"> | <img src="docs/img/state-high.png" width="400" alt="Tmavý widget: Vysoký tarif, NT od 20:00"> |
+| **Data docházejí**: spodní řádek žádá o obnovení | **Vypršelo**: klepnutím stáhnete nové časy |
+| <img src="docs/img/state-ending.png" width="400" alt="Zelený widget s upozorněním Data jen do 18. 12."> | <img src="docs/img/state-expired.png" width="400" alt="Oranžový widget: Časy vypršely – klepněte a obnovte"> |
 
-## The app
+## Aplikace
 
-<img src="docs/img/app-calendar.png" width="300" align="right" alt="App screen: a status card and a calendar of low-tariff times for seven days">
+<img src="docs/img/app-calendar.png" width="300" align="right" alt="Obrazovka aplikace: karta se stavem a kalendář časů nízkého tarifu na sedm dní">
 
-Tap the widget to open the app: what's on now, then one card per day with its low-tariff blocks and total hours.
+Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý den s úseky nízkého tarifu a celkovým počtem hodin.
 
-- Today's past blocks are struck through, the running one is highlighted.
-- Weekends are tinted; a day ČEZ didn't publish shows “chybí data”. If that day is today, the widget turns orange and asks for a refresh.
-- Several HDO signals (boiler, heating)? Pick the one the widget should follow.
-- Only your EAN leaves the phone, and only to ČEZ.
+- Dnešní uplynulé úseky jsou přeškrtnuté, právě běžící je zvýrazněný.
+- Víkendy jsou podbarvené; den, který ČEZ nezveřejnil, ukazuje „chybí data“. Když je to dnešek, widget zoranžoví a požádá o obnovení.
+- Máte víc signálů HDO (bojler, topení)? Vyberte ten, který má widget sledovat.
+- Z telefonu odchází jen váš EAN, a to jen na ČEZ.
 
 <br clear="right">
 
-## Try it in the browser
+## Vyzkoušejte v prohlížeči
 
-The [simulator](https://martinkl164.github.io/energy-widget/demo/) runs the same logic as the app. You can move the time or play a whole day, switch data scenarios (fresh, ending today, expired, missing tomorrow, missing today) and widget sizes, and go through the download with a fake CAPTCHA.
+[Simulátor](https://martinkl164.github.io/energy-widget/demo/) používá stejnou logiku jako aplikace. Můžete posouvat čas nebo přehrát celý den, přepínat scénáře dat (čerstvá, končí dnes, vypršela, chybí zítřek, chybí dnešek) a velikosti widgetu a vyzkoušet si stažení s falešnou CAPTCHA.
 
-[![The simulator: a phone with the widget next to time and scenario controls](docs/img/simulator.png)](https://martinkl164.github.io/energy-widget/demo/)
+[![Simulátor: telefon s widgetem vedle ovládání času a scénářů](docs/img/simulator.png)](https://martinkl164.github.io/energy-widget/demo/)
 
-## Install
+## Instalace
 
-**Download:** [hdo-widget.apk](https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk) (always the newest version; Android 8+). Every version and what changed is on [Releases](https://github.com/martinkl164/energy-widget/releases).
+**Stažení:** [hdo-widget.apk](https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk) (vždy nejnovější verze, Android 8+). Všechny verze a co se v nich změnilo najdete v [Releases](https://github.com/martinkl164/energy-widget/releases).
 
-Step-by-step guide for Samsung phones: [PDF](install-guide.pdf) · [web](https://martinkl164.github.io/energy-widget/install-guide.html). In Czech: [PDF](navod-instalace.pdf) · [web](https://martinkl164.github.io/energy-widget/navod-instalace.html). The APK is installed from a file, not from Google Play.
+Návod krok za krokem pro telefony Samsung: [PDF](navod-instalace.pdf) · [web](https://martinkl164.github.io/energy-widget/navod-instalace.html). Anglicky: [PDF](install-guide.pdf) · [web](https://martinkl164.github.io/energy-widget/install-guide.html). APK se instaluje ze souboru, ne z Obchodu Play.
 
 > [!WARNING]
-> **Installing from a file means switching off some of your phone's protection.** To install the APK you have to turn off Samsung **Auto Blocker** and allow **Install unknown apps** for the app you open the file from. While they are off, your phone is less protected against harmful apps.
+> **Instalací ze souboru vypínáte část ochrany telefonu.** Abyste mohli APK nainstalovat, musíte na Samsungu vypnout **Automatickou blokaci** a u aplikace, ze které soubor otevíráte, povolit **instalaci neznámých aplikací**. Dokud jsou vypnuté, je telefon méně chráněný před škodlivými aplikacemi.
 >
-> - Turn them off only for the installation, and **turn both back on right after** (step 6 of the guide). The installed app keeps working with them on.
-> - Leave Google Play Protect on.
-> - Download the APK only from this repo's [Releases](https://github.com/martinkl164/energy-widget/releases) or take it directly from the author. Never install an APK from someone you don't know.
+> - Vypínejte je jen na dobu instalace a **hned potom obojí zase zapněte** (krok 6 návodu). Nainstalovaná aplikace funguje i se zapnutou ochranou.
+> - Google Play Protect nechte zapnutý.
+> - APK stahujte jen z [Releases](https://github.com/martinkl164/energy-widget/releases) tohoto repozitáře, nebo ho mějte přímo od autora. Nikdy neinstalujte APK od někoho, koho neznáte.
 >
-> You do this at your own risk. See [Disclaimer](#disclaimer).
+> Děláte to na vlastní riziko. Viz [Vyloučení odpovědnosti](#vyloučení-odpovědnosti).
 
-## Build
+## Sestavení
 
-Needs JDK 17+ and the Android SDK (path in `local.properties`, which is not committed).
+Potřebujete JDK 17+ a Android SDK (cesta v `local.properties`, který není v repozitáři).
 
 ```sh
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
-Release builds are signed with the key in `signing/` (`keystore.properties` + `.jks`). That folder is **not** in the repo and must never be. Without it the build produces an unsigned `app-release-unsigned.apk`. A local build is version `0.0.0-dev`; to install it over a released version, pass a higher one: `-PappVersion=1.2.0`.
+Release build se podepisuje klíčem ve složce `signing/` (`keystore.properties` + `.jks`). Ta složka **není** v repozitáři a nikdy tam nesmí být. Bez ní vznikne nepodepsaný `app-release-unsigned.apk`. Lokální build má verzi `0.0.0-dev`. Aby šel nainstalovat přes vydanou verzi, zadejte vyšší: `-PappVersion=1.2.0`.
 
-## Release
+## Vydání
 
-Versions are `X.Y.Z`, each part 0–99. The version comes from the release, not from a file: `versionName` is `X.Y.Z` and `versionCode` is `X*10000 + Y*100 + Z`, so every higher version installs over the previous one.
+Verze má tvar `X.Y.Z`, každá část 0–99. Verze se nebere ze souboru, ale z vydání: `versionName` je `X.Y.Z` a `versionCode` je `X*10000 + Y*100 + Z`. Každá vyšší verze se tak nainstaluje přes předchozí.
 
-1. Add a section `## X.Y.Z – date` to [CHANGELOG.md](CHANGELOG.md), Czech first, then English, and push it to `main`.
-2. On GitHub go to **Actions › Release › Run workflow**, type the version (e.g. `1.2.0`) and run it.
-3. The workflow checks that the version is higher than the last tag and that the changelog has it, runs the tests, builds and signs the APK, and checks that it is signed with the HDO key. It then creates tag `vX.Y.Z` and publishes the release with `hdo-widget-X.Y.Z.apk` and `hdo-widget.apk`. The download links always point to the newest release.
-4. Tell your friends. The app shows its version at the bottom of its screen.
+1. Do [CHANGELOG.md](CHANGELOG.md) přidejte sekci `## X.Y.Z – datum` (nejdřív česky, pak anglicky) a pushněte ji do `main`.
+2. Na GitHubu otevřete **Actions › Release › Run workflow**, napište verzi (např. `1.2.0`) a spusťte.
+3. Workflow ověří, že je verze vyšší než poslední tag a že je v changelogu. Pak spustí testy, sestaví a podepíše APK a ověří, že je podepsané klíčem HDO. Nakonec vytvoří tag `vX.Y.Z` a vydání se soubory `hdo-widget-X.Y.Z.apk` a `hdo-widget.apk`. Odkazy ke stažení vedou vždy na nejnovější vydání.
+4. Dejte vědět kamarádům. Aplikace ukazuje svou verzi dole na obrazovce.
 
-The unit tests also run on every push and pull request (`.github/workflows/test.yml`).
+Testy se spouští i při každém pushi a pull requestu (`.github/workflows/test.yml`).
 
-### One-time setup: signing secrets
+### Jednorázové nastavení: tajné údaje pro podpis
 
-In **Settings › Environments**, create the environment `release`. Under *Deployment branches and tags* choose **Selected branches** and add `main`. Add these environment secrets:
+V **Settings › Environments** vytvořte prostředí `release`. V části *Deployment branches and tags* zvolte **Selected branches** a přidejte `main`. Pak přidejte tyto tajné údaje (environment secrets):
 
-| Secret | Value |
+| Secret | Hodnota |
 |---|---|
-| `KEYSTORE_BASE64` | the `.jks` file as base64: `base64 -w0 signing/hdo-release.jks` (PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("signing\hdo-release.jks"))`) |
-| `KEYSTORE_PASSWORD` | `storePassword` from `signing/keystore.properties` |
-| `KEY_ALIAS` | `keyAlias` from the same file |
-| `KEY_PASSWORD` | `keyPassword` from the same file |
+| `KEYSTORE_BASE64` | soubor `.jks` jako base64: `base64 -w0 signing/hdo-release.jks` (PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("signing\hdo-release.jks"))`) |
+| `KEYSTORE_PASSWORD` | `storePassword` ze `signing/keystore.properties` |
+| `KEY_ALIAS` | `keyAlias` ze stejného souboru |
+| `KEY_PASSWORD` | `keyPassword` ze stejného souboru |
 
-Keep an offline backup of `signing/`. If the key is lost, no update can install over the app, and everyone has to uninstall it and install again.
+Složku `signing/` mějte zálohovanou mimo počítač. Když se klíč ztratí, žádná aktualizace se přes aplikaci nenainstaluje a všichni ji budou muset odinstalovat a nainstalovat znovu.
 
-The README images are recorded from the simulator: `python tools/capture_images.py .`
+Obrázky do README se nahrávají ze simulátoru: `python tools/capture_images.py .`
 
-## Code
+## Kód
 
-Plain Java, no dependencies, Android 8+ (minSdk 26).
+Čistá Java, žádné závislosti, Android 8+ (minSdk 26).
 
-| File | What it does |
+| Soubor | Co dělá |
 |---|---|
-| `CezApi` | downloads the CAPTCHA and the low-tariff times from ČEZ; reads ČEZ's date formats |
-| `SignalRow` | one row of times (signal, date, times), read from ČEZ's answer and from the saved data |
-| `HdoStore` | saved rows, EAN and the chosen signal |
-| `HdoSchedule` | low-tariff blocks per day: is it on now, next switch, gaps in the data |
-| `TariffStatus` | one status for the widget and the calendar: text, next redraw, data ending |
-| `TariffBar` | draws the day bar (widget and calendar) |
-| `HdoWidget`, `WidgetAlarms` | the widget and its redraws (switches, midnight, the line for now) |
-| `HdoCalendar`, `MainActivity` | the app screen with the calendar |
-| `HdoFormat`, `Segment` | Czech time and date texts; one low-tariff block of a day |
+| `CezApi` | stahuje CAPTCHA a časy nízkého tarifu z ČEZ; čte formáty data ČEZ |
+| `SignalRow` | jeden řádek časů (signál, datum, časy), čtený z odpovědi ČEZ i z uložených dat |
+| `HdoStore` | uložené řádky, EAN a vybraný signál |
+| `HdoSchedule` | úseky nízkého tarifu po dnech: běží teď, další přepnutí, mezery v datech |
+| `TariffStatus` | jeden stav pro widget i kalendář: text, další překreslení, docházející data |
+| `TariffBar` | kreslí lištu dne (widget i kalendář) |
+| `HdoWidget`, `WidgetAlarms` | widget a jeho překreslování (přepnutí, půlnoc, čára „teď“) |
+| `HdoCalendar`, `MainActivity` | obrazovka aplikace s kalendářem |
+| `HdoFormat`, `Segment` | české texty časů a dat; jeden úsek nízkého tarifu ve dni |
 
-`demo/index.html` is a hand port of the same logic to JavaScript and is kept in sync with the Java code.
+`demo/index.html` je ruční přepis stejné logiky do JavaScriptu a drží se v souladu s kódem v Javě.
 
-## Disclaimer
+## Vyloučení odpovědnosti
 
-This is an unofficial hobby project, not affiliated with or endorsed by ČEZ Distribuce. Times come from their public “Časy spínání HDO” page and are shown for information only. They can be late, wrong or missing; the binding schedule is the one published by ČEZ Distribuce.
+Jde o neoficiální hobby projekt, který není spojen s ČEZ Distribuce ani jí podporován. Časy pocházejí z její veřejné stránky „Časy spínání HDO“ a zobrazují se jen pro informaci. Mohou být opožděné, chybné nebo chybět; závazný je rozvrh zveřejněný ČEZ Distribuce.
 
-The app and this code are provided **“as is”, without warranty of any kind**, express or implied. You install and use them **at your own risk**. The author is not liable for any damage or loss arising from their use, including damage to your phone or data, security problems caused by turning off your phone's protection to install the app, or electricity costs.
+Aplikace i tento kód se poskytují **„tak, jak jsou“, bez jakékoli záruky**, výslovné či předpokládané. Instalujete a používáte je **na vlastní riziko**. Autor neodpovídá za žádnou škodu ani ztrátu vzniklou jejich použitím, včetně škody na telefonu nebo datech, bezpečnostních problémů způsobených vypnutím ochrany telefonu kvůli instalaci aplikace a nákladů na elektřinu.
 
-## License
+## Licence
 
 [MIT](LICENSE).
