@@ -1,5 +1,7 @@
 package cz.hdo.widget;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Locale;
@@ -20,6 +22,18 @@ final class HdoFormat {
     /** "06:00"; 1440 → "24:00". Vždy ASCII číslice. */
     static String time(int minuteOfDay) {
         return String.format(Locale.ROOT, "%02d:%02d", minuteOfDay / 60, minuteOfDay % 60);
+    }
+
+    /** Délka v hodinách: 600 → "10 h", 630 → "10,5 h", 615 → "10,25 h". */
+    static String hours(int minutes) {
+        String n = new BigDecimal(minutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP)
+                .stripTrailingZeros().toPlainString().replace('.', ',');
+        return n + " h";
+    }
+
+    /** Upozornění na docházející data: "⚠ Data jen do 18. 12. – " + výzva (widget: "klepněte a obnovte"). */
+    static String dataOnlyUntil(LocalDate last, String action) {
+        return "⚠ Data jen do " + dayMonth(last) + " – " + action;
     }
 
     /** "18. 12." */

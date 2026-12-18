@@ -32,25 +32,27 @@ final class HdoCalendar {
     private static final int MUTED = 0xFF80868B, SECONDARY = 0xFF5F6368, TEXT = 0xFF202124;
     private static final int CHIP_BG = 0xFFE6F4EA, CHIP_TEXT = 0xFF137333, CHIP_PAST = 0xFF9AA0A6;
     private static final int DATE_COL_DP = 58, MAIN_PAD_LEFT_DP = 10, MAIN_PAD_RIGHT_DP = 8, BORDER_DP = 1;
+    /** Sloupec se součtem hodin NT vpravo od pruhu. */
+    private static final int SUM_COL_DP = 44;
     private static final Locale CS = Locale.forLanguageTag("cs");
 
     private HdoCalendar() {}
 
-    static void render(LinearLayout root, HdoSchedule s, LocalDateTime now) {
+    /** Karta „teď běží…“ nahoře v aplikaci; bez stažených dat se skryje. */
+    static void renderStatus(LinearLayout box, TariffStatus status, LocalDate today) {
+        box.removeAllViews();
+        box.setVisibility(status.kind == TariffStatus.Kind.NO_DATA ? View.GONE : View.VISIBLE);
+        if (status.kind != TariffStatus.Kind.NO_DATA) box.addView(statusCard(box.getContext(), status, today));
+    }
+
+    /** @param status stav pro {@code now}, jak ho spočítal volající (počítá se jednou pro kartu stavu i kalendář) */
+    static void render(LinearLayout root, HdoSchedule s, TariffStatus status, LocalDateTime now) {
         Context ctx = root.getContext();
         root.removeAllViews();
 
-        TariffStatus status = TariffStatus.of(s, now);
-        if (status.kind == TariffStatus.Kind.NO_DATA) {
-            TextView empty = text(ctx, "Zatím nemáte stažené žádné časy.", 14, SECONDARY, false);
-            empty.setGravity(Gravity.CENTER);
-            empty.setPadding(dp(ctx, 14), dp(ctx, 14), dp(ctx, 14), dp(ctx, 14));
-            empty.setBackground(rounded(GRAY_BG, dp(ctx, 12)));
-            root.addView(empty);
-            return;
-        }
+        // bez dat je nahoře jen formulář pro stažení; prázdný kalendář by nic neřekl
+        if (status.kind == TariffStatus.Kind.NO_DATA) return;
 
-        root.addView(statusCard(ctx, status));
         root.addView(new AxisView(ctx), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 16)));
 
         LocalDate today = now.toLocalDate();
@@ -71,7 +73,7 @@ final class HdoCalendar {
 
     // ------------------------------------------------------------------ stav
 
-    private static View statusCard(Context ctx, TariffStatus status) {
+    private static View statusCard(Context ctx, TariffStatus status, LocalDate today) {
         String title, sub;
         int color;
         switch (status.kind) {
@@ -83,13 +85,15 @@ final class HdoCalendar {
                 break;
             default: // EXPIRED, MISSING_TODAY
                 title = status.kind == TariffStatus.Kind.MISSING_TODAY ? "Dnes chybí data" : "Data vypršela";
-                sub = "stáhněte nové časy";
+                sub = "stáhněte nové časy níže";
                 color = ctx.getColor(R.color.tariff_expired);
         }
 
+        String warning = status.hasToday() && status.expiringSoon ? HdoFormat.dataOnlyUntil(today, "obnovte je níže") : "";
+
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setGravity(Gravity.TOP); // tečka u nadpisu, i když je pod ním varování
         card.setPadding(dp(ctx, 14), dp(ctx, 12), dp(ctx, 14), dp(ctx, 12));
         card.setBackground(rounded(color, dp(ctx, 14)));
 
@@ -106,14 +110,19 @@ final class HdoCalendar {
 
         LinearLayout texts = new LinearLayout(ctx);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(ctx, 9), 0, 0, 0); // 12dp od tečky: 3dp z rezervy pro pulz + 9dp
+        texts.setPadding(dp(ctx, 9), dp(ctx, 4), 0, 0); // 12dp od tečky: 3dp z rezervy pro pulz + 9dp; nadpis na střed tečky
         texts.addView(text(ctx, title, 15, Color.WHITE, true));
         if (!sub.isEmpty()) texts.addView(text(ctx, sub, 13, 0xE6FFFFFF, false));
+        if (!warning.isEmpty()) {
+            TextView warningText = text(ctx, warning, 13, Color.WHITE, true);
+            warningText.setPadding(0, dp(ctx, 6), 0, 0);
+            texts.addView(warningText);
+        }
         card.addView(texts);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(ctx, 14);
+        lp.bottomMargin = dp(ctx, 16);
         card.setLayoutParams(lp);
         return card;
     }
@@ -175,33 +184,45 @@ final class HdoCalendar {
         main.setOrientation(LinearLayout.VERTICAL);
         main.setPadding(dp(ctx, MAIN_PAD_LEFT_DP), dp(ctx, 5), dp(ctx, MAIN_PAD_RIGHT_DP), dp(ctx, 8));
 
-        // bez dat pro den: prázdný pruh bez čáry „teď“
-        main.addView(segments == null
+        // řádek pruhu: pruh + součet hodin NT vpravo (bez dat pro den prázdný pruh bez čáry „teď“)
+        LinearLayout barRow = new LinearLayout(ctx);
+        barRow.setOrientation(LinearLayout.HORIZONTAL);
+        barRow.setGravity(Gravity.CENTER_VERTICAL);
+        barRow.addView(segments == null
                         ? new DayBarView(ctx, Collections.emptyList(), null)
                         : new DayBarView(ctx, segments, nowMinute),
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 20)));
+                new LinearLayout.LayoutParams(0, dp(ctx, 20), 1f));
+        TextView sum = text(ctx, segments == null ? "" : HdoFormat.hours(total(segments)), 11, MUTED, false);
+        sum.setGravity(Gravity.END);
+        sum.setSingleLine(true); // při velkém písmu se zkrátí, nezalomí
+        sum.setFontFeatureSettings("tnum");
+        barRow.addView(sum, new LinearLayout.LayoutParams(dp(ctx, SUM_COL_DP), ViewGroup.LayoutParams.WRAP_CONTENT));
+        main.addView(barRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         FlowLayout chips = new FlowLayout(ctx, dp(ctx, 4));
         if (segments == null) {
             chips.addView(chip(ctx, "chybí data", GRAY_BG, SECONDARY, false));
         } else {
             if (segments.isEmpty()) chips.addView(chip(ctx, "žádný NT", GRAY_BG, SECONDARY, false));
-            int total = 0;
             for (Segment seg : segments) {
-                total += seg.length();
                 if (isToday && seg.contains(nowMinute)) chips.addView(chip(ctx, seg.label(), green, Color.WHITE, false));
                 else if (isToday && seg.isOverAt(nowMinute)) chips.addView(chip(ctx, seg.label(), GRAY_BG, CHIP_PAST, true));
                 else chips.addView(chip(ctx, seg.label(), CHIP_BG, CHIP_TEXT, false));
             }
-            String sum = (total / 60) + " h" + (total % 60 != 0 ? " " + (total % 60) + " min" : "");
-            chips.setEndView(text(ctx, sum, 10, MUTED, false));
         }
         LinearLayout.LayoutParams chipsLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        chipsLp.topMargin = dp(ctx, 3); // + 4dp rezerva pod pruhem = 7dp jako v HTML
+        chipsLp.topMargin = dp(ctx, 3); // + 4dp rezerva pod pruhem = 7dp mezera pod pruhem (v HTML 4px + 3px)
         main.addView(chips, chipsLp);
 
         card.addView(main, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return card;
+    }
+
+    private static int total(List<Segment> segments) {
+        int total = 0;
+        for (Segment seg : segments) total += seg.length();
+        return total;
     }
 
     private static TextView chip(Context ctx, String label, int bg, int fg, boolean strike) {
@@ -259,7 +280,7 @@ final class HdoCalendar {
         protected void onDraw(Canvas canvas) {
             Context ctx = getContext();
             float left = dp(ctx, BORDER_DP + DATE_COL_DP + MAIN_PAD_LEFT_DP);
-            float right = getWidth() - dp(ctx, BORDER_DP + MAIN_PAD_RIGHT_DP);
+            float right = getWidth() - dp(ctx, BORDER_DP + MAIN_PAD_RIGHT_DP + SUM_COL_DP);
             float baseline = getHeight() - dp(ctx, 4);
             for (int hour = 0; hour <= 24; hour += 6) {
                 String label = String.valueOf(hour);
@@ -292,6 +313,7 @@ final class HdoCalendar {
             style.markerWidth = dp(ctx, 3);
             style.markerOutline = dp(ctx, 1.5f);
             style.markerRadius = dp(ctx, 2);
+            style.pastFade = 0.55f;
         }
 
         @Override
@@ -300,19 +322,13 @@ final class HdoCalendar {
         }
     }
 
-    /** Zalamování čipů do řádků; „endView“ (součet hodin) se zarovná doprava na poslední řádek. */
+    /** Zalamování čipů do řádků. */
     private static final class FlowLayout extends ViewGroup {
         private final int gap;
-        private View endView;
 
         FlowLayout(Context ctx, int gap) {
             super(ctx);
             this.gap = gap;
-        }
-
-        void setEndView(View v) {
-            endView = v;
-            addView(v);
         }
 
         @Override
@@ -339,9 +355,7 @@ final class HdoCalendar {
                 int cw = ch.getMeasuredWidth(), chh = ch.getMeasuredHeight();
                 if (x > 0 && x + cw > maxW) { x = 0; y += lineH + gap; lineH = 0; }
                 lineH = Math.max(lineH, chh);
-                int left = ch == endView ? maxW - cw : x;
-                int top = ch == endView ? y + (lineH - chh) / 2 : y;
-                ch.layout(left, top, left + cw, top + chh);
+                ch.layout(x, y, x + cw, y + chh);
                 x += cw + gap;
             }
         }

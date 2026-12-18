@@ -47,29 +47,47 @@
 
   /* ---------- obrazovka aplikace (podle res/layout/activity_main.xml) ---------- */
   .app { flex: 1; background: #fafafa; color: #202124; overflow-y: auto; padding: 20px; }
-  .app h2 { margin: 0 0 8px; font-size: 22px; }
-  .app label { display: block; font-weight: 700; margin-top: 14px; }
-  .app input, .app select { width: 100%; font: inherit; padding: 8px 2px; border: 0; border-bottom: 2px solid #1E8E4E; background: transparent; outline: none; }
-  .app button { font: inherit; font-weight: 600; text-transform: uppercase; letter-spacing: .3px; border: 0; border-radius: 4px;
-                background: #1E8E4E; color: #fff; padding: 10px 14px; cursor: pointer; }
-  .app button.full { width: 100%; margin-top: 10px; }
-  .app button.flat { background: #e0e0e0; color: #202124; }
-  .app .row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
-  .app canvas { width: 200px; height: 80px; background: #eee; border-radius: 2px; cursor: pointer; }
-  .app .msg { color: #B00020; margin-top: 8px; min-height: 1.4em; }
-  .app .msg.ok { color: #1E8E4E; }
+  .app h2 { margin: 0 0 16px; font-size: 22px; }
+  .app { display: flex; flex-direction: column; }
+  .app > * { flex: none; }
+  .app .data { margin-bottom: 16px; }
+  .app .setup { background: #fff; border: 1px solid #e3e6e8; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .app .setup.first { order: -1; } .app h2 { order: -3; } #appStatus { order: -2; }
+  .app .setup h3 { margin: 0; font-size: 17px; }
+  .app .setup p { margin: 6px 0 0; color: #5f6368; }
+  .app label { display: block; font-weight: 700; margin: 14px 0 6px; }
+  .app input { width: 100%; height: 44px; font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; padding: 0 12px;
+               border: 1px solid #9aa0a6; border-radius: 8px; background: #fff; outline: none; }
+  .app input:focus { border: 2px solid #1E8E4E; padding: 0 11px; }
+  .app select { flex: 1; height: 40px; font: inherit; border: 0; border-bottom: 1px solid #9aa0a6; background: transparent; }
+  .app button { font: inherit; font-weight: 700; border: 0; border-radius: 22px; height: 44px;
+                background: #1E8E4E; color: #fff; padding: 0 16px; cursor: pointer; }
+  .app button:disabled { background: #bdc1c6; }
+  .app button.full { width: 100%; margin-top: 16px; }
+  .app button.flat, .app button.outline { background: #fff; color: #137333; border: 1px solid #9aa0a6; }
+  .app button.flat { flex: 1; }
+  .app button.outline { width: 100%; margin-bottom: 8px; height: auto; min-height: 44px; padding: 10px 16px; }
+  .app .row { display: flex; gap: 10px; align-items: center; }
+  .app .row + input { margin-top: 10px; }
+  .app canvas { width: 160px; height: 64px; background: #f1f3f4; border-radius: 8px; cursor: pointer; }
+  .app .msg { color: #B00020; margin-top: 10px; }
+  .app .help { font-size: 12px; color: #5f6368; margin-top: 4px; }
+  .app .msg:empty { display: none; }
+  .app .msg.ok { color: #137333; } .app .msg.info { color: #5f6368; }
+  .app .signal { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; color: #5f6368; }
+  .app .signal select { flex: none; width: 100%; }
   /* kalendář časů NT v aplikaci */
-  .cal { margin-top: 16px; }
-  .cal-empty { color: #5f6368; padding: 14px; background: #f1f3f4; border-radius: 12px; text-align: center; }
-  .cal-now { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; color: #fff; margin-bottom: 14px; }
+  .cal { margin: 0; }
+  .cal-now { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; color: #fff; margin-bottom: 16px; }
+  .cal-now .warn { display: block; font-weight: 700; font-size: 13px; margin-top: 6px; }
   .cal-now.low { background: var(--nt); } .cal-now.high { background: var(--vt); } .cal-now.expired { background: var(--exp); }
-  .cal-now .dot { width: 12px; height: 12px; border-radius: 50%; background: #fff; flex: none; box-shadow: 0 0 0 4px rgba(255,255,255,.25); }
+  .cal-now .dot { margin-top: 4px; width: 12px; height: 12px; border-radius: 50%; background: #fff; flex: none; box-shadow: 0 0 0 4px rgba(255,255,255,.25); }
   .cal-now.low .dot { animation: pulse 1.6s infinite; }
   @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(255,255,255,.05); } }
   .cal-now b { display: block; font-size: 15px; } .cal-now small { opacity: .9; }
   .cal-axis { display: flex; font-size: 10px; color: #80868b; margin: 0 0 2px; }
   .cal-axis span { width: 69px; flex: none; }
-  .cal-axis div { flex: 1; position: relative; height: 14px; margin: 0 9px 0 0; }
+  .cal-axis div { flex: 1; position: relative; height: 14px; margin: 0 53px 0 0; }
   .cal-axis i { position: absolute; transform: translateX(-50%); font-style: normal; }
   .cal-axis i:first-child { transform: none; } .cal-axis i:last-child { transform: translateX(-100%); }
   .cal-day { display: flex; gap: 0; background: #fff; border: 1px solid #e3e6e8; border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
@@ -81,19 +99,21 @@
   .cal-date span { font-size: 10px; text-transform: uppercase; letter-spacing: .3px; }
   .cal-date b { font-size: 22px; margin: 2px 0; }
   .cal-date small { font-size: 9px; opacity: .7; }
-  .cal-main { flex: 1; padding: 9px 8px 8px 10px; min-width: 0; }
-  .cal-track { position: relative; height: 12px; border-radius: 6px; background: #e8eaed; }
+  .cal-main { flex: 1; padding: 5px 8px 8px 10px; min-width: 0; }
+  .cal-row { display: flex; align-items: center; height: 20px; }
+  .cal-track { position: relative; flex: 1; height: 12px; border-radius: 6px; background: #e8eaed; }
   .cal-track b { position: absolute; top: 0; bottom: 0; background: #4CD07D; border-radius: 6px; }
   .cal-track b.active { background: var(--nt); }
   .cal-track u { position: absolute; top: 3px; bottom: 3px; width: 1px; background: rgba(0,0,0,.18); }
+  .cal-track i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255,255,255,.55); }
   .cal-track em { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: #202124; border-radius: 2px; box-shadow: 0 0 0 1.5px #fff; }
-  .cal-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; align-items: center; }
+  .cal-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; align-items: center; }
   .chip { font: 600 11px/1 system-ui, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; padding: 4px 7px;
           border-radius: 10px; background: #e6f4ea; color: #137333; }
   .chip.active { background: var(--nt); color: #fff; }
   .chip.past { background: #f1f3f4; color: #9aa0a6; text-decoration: line-through; }
   .chip.none, .chip.missing { background: #f1f3f4; color: #5f6368; }
-  .cal-sum { margin-left: auto; font-size: 10px; color: #80868b; }
+  .cal-sum { width: 44px; flex: none; text-align: right; font-size: 11px; color: #80868b; font-variant-numeric: tabular-nums; }
   .cal-foot { font-size: 12px; color: #5f6368; text-align: center; margin: 6px 0 4px; }
   .hidden { display: none !important; }
 
@@ -149,23 +169,31 @@
 
       <div id="app" class="app hidden">
         <h2>Časy nízkého tarifu (ČEZ)</h2>
-        <div>ČEZ Distribuce zveřejňuje časy NT zhruba na týden dopředu a chce při tom opsat kód z obrázku. Jednou za týden sem tedy kód opište, widget pak ukazuje NT sám.</div>
-        <label for="ean">EAN odběrného místa</label>
-        <input id="ean" inputmode="numeric" maxlength="18" placeholder="859182400…">
-        <label>Kód z obrázku</label>
-        <div class="row">
-          <canvas id="captcha" width="250" height="100" title="Klepnutím nový kód"></canvas>
-          <button class="flat" id="newCaptcha">Nový kód</button>
+        <!-- pořadí jako MainActivity: s platnými daty kalendář nahoře, jinak formulář (.setup.first) -->
+        <div id="appStatus"></div>
+        <div class="data" id="appData">
+          <div id="signalBox" class="signal hidden">
+            <span>Signál HDO (bojler / topení)</span>
+            <select id="signal"></select>
+          </div>
+          <div id="appPreview" class="cal"></div>
         </div>
-        <input id="code" maxlength="8" placeholder="opište znaky z obrázku" autocomplete="off">
-        <button class="full" id="download">Stáhnout časy NT</button>
-        <div class="msg" id="appMsg"></div>
-        <div id="signalBox" class="hidden">
-          <label for="signal">Signál HDO (např. bojler / topení)</label>
-          <select id="signal"></select>
+        <div class="setup" id="setup">
+          <h3 id="setupTitle">Stáhnout časy od ČEZ</h3>
+          <p>ČEZ Distribuce zveřejňuje časy NT zhruba na týden dopředu a chce při tom opsat kód z obrázku. Jednou za týden sem tedy kód opište, widget pak ukazuje NT sám.</p>
+          <label for="ean">EAN odběrného místa</label>
+          <input id="ean" inputmode="numeric" maxlength="18" placeholder="859182400…">
+          <div class="help">18 číslic, začíná 8591824. Najdete ho na faktuře za elektřinu.</div>
+          <label for="code">Kód z obrázku</label>
+          <div class="row">
+            <canvas id="captcha" width="250" height="100" title="Klepnutím nový kód"></canvas>
+            <button class="flat" id="newCaptcha">Nový kód</button>
+          </div>
+          <input id="code" maxlength="8" placeholder="opište znaky z obrázku" autocomplete="off">
+          <button class="full" id="download">Stáhnout časy NT</button>
+          <div class="msg" id="appMsg"></div>
         </div>
-        <div id="appPreview" class="cal"></div>
-        <button class="full hidden" id="exactBtn">Povolit přepnutí widgetu přesně na minutu</button>
+        <button class="outline hidden" id="exactBtn">Povolit přepnutí widgetu přesně na minutu</button>
       </div>
 
       <div class="navbar"><span id="navBack">◁</span><span id="navHome">○</span><span>▢</span></div>
@@ -407,6 +435,9 @@ function drawBar(cv, segs, now, low) {
   c.fillStyle = "rgba(0,0,0,0.376)";
   for (let hr = 6; hr < 24; hr += 6) { const x = w * hr / 24; c.fillRect(x - 1, top + 6, 2, bottom - top - 12); }
   const x = w * minuteOfDay(now) / DAY_MIN;
+  // uběhlá část dne vybledne (TariffBar pastFade 0.55, PorterDuff DST_OUT)
+  c.globalCompositeOperation = "destination-out"; c.fillStyle = "rgba(0,0,0,0.55)"; c.fillRect(0, 0, x, h);
+  c.globalCompositeOperation = "source-over";
   pill(x - 4, 0, x + 4, h, 4, "#000"); pill(x - 2, 2, x + 2, h - 2, 2, "#fff");
 }
 
@@ -439,7 +470,7 @@ function renderWidget(s, now) {
   // varování nahradí řádek s dnešními časy (ty jsou vidět v pruhu), aby se vešlo i do malého widgetu
   $("wToday").textContent = status.expiringSoon
     ? "⚠ Data jen do " + dayMonth(today) + " – klepněte a obnovte"
-    : "Dnes NT: " + s.describeDay(today);
+    : "Dnes NT: " + s.describeDay(today).replaceAll("–", "\u2060–\u2060"); // úsek se nezalomí uprostřed
   return $("wStatus").textContent + " · " + $("wDetail").textContent;
 }
 
@@ -510,13 +541,13 @@ function newCaptcha() {
   $("code").value = "";
 }
 
-function setMsg(t, ok) { $("appMsg").textContent = t; $("appMsg").classList.toggle("ok", !!ok); }
+function setMsg(t, tone) { $("appMsg").textContent = t; $("appMsg").className = "msg " + (tone || ""); }
 
 function download() {
   const ean = $("ean").value.replace(/\s/g, ""), code = $("code").value.trim();
   if (!/^\d{18}$/.test(ean)) return setMsg("EAN má 18 číslic a začíná 8591824… Najdete ho na faktuře nebo ve smlouvě.");
   if (!code) return setMsg("Opište kód z obrázku.");
-  $("download").disabled = true; setMsg("Stahuji časy od ČEZ…", true);
+  $("download").disabled = true; setMsg("Stahuji časy od ČEZ…", "info");
   setTimeout(() => {
     $("download").disabled = false;
     if (code.toUpperCase() !== state.captcha) { setMsg("Kód z obrázku nesouhlasí. Opište prosím nový."); newCaptcha(); return; }
@@ -525,9 +556,10 @@ function download() {
     // zvolený signál zůstane, pokud v nových datech je; jinak první (port z HdoStore.saveDownload)
     const names = signalNames(state.signals);
     if (!names.includes(state.signal)) state.signal = names[0];
-    setMsg("Staženo.", true);
+    setMsg("Staženo.", "ok");
     markScenario("fresh");
     newCaptcha(); renderSignals(); render();
+    $("app").scrollTop = 0; // nový stav a kalendář jsou nahoře
   }, 700);
 }
 
@@ -543,24 +575,32 @@ const MON = ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář
 const WD_LONG = ["neděle", "pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota"];
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+/* délka v hodinách jako HdoFormat.hours: 600 → "10 h", 630 → "10,5 h", 615 → "10,25 h" */
+const hoursText = min => String(Math.round(min / 60 * 100) / 100).replace(".", ",") + " h";
+
 function renderAppPreview(s) {
   $("exactBtn").classList.toggle("hidden", state.exact);
   const P = $("appPreview");
-  if (!s) { P.innerHTML = `<div class="cal-empty">Zatím nemáte stažené žádné časy.</div>`; return; }
-
-  const today = dayStart(state.now), nowMin = minuteOfDay(state.now);
-  let html = "";
-
-  // stav teď
+  // formulář nahoru, jen když je potřeba stahovat (jako MainActivity.showCalendar)
   const status = tariffStatus(s, state.now);
-  if (status.kind === "low" || status.kind === "high") {
+  $("appData").classList.toggle("hidden", !s); // bez dat jen formulář (MainActivity: dataSection GONE)
+  $("setup").classList.toggle("first", !(status.kind === "low" || status.kind === "high") || status.expiringSoon);
+  $("setupTitle").textContent = s ? "Obnovit časy od ČEZ" : "Stáhnout časy od ČEZ";
+  const today = dayStart(state.now), nowMin = minuteOfDay(state.now);
+  // stav teď: samostatně nahoře (HdoCalendar.renderStatus)
+  if (!s) $("appStatus").innerHTML = "";
+  else if (status.kind === "low" || status.kind === "high") {
     const low = status.kind === "low";
-    html += `<div class="cal-now ${status.kind}"><span class="dot"></span>
-      <div><b>${low ? "Teď běží nízký tarif" : "Teď běží vysoký tarif"}</b><small>${esc(status.detail)}</small></div></div>`;
+    const warn = status.expiringSoon ? `<span class="warn">⚠ Data jen do ${dayMonth(today)} – obnovte je níže</span>` : "";
+    $("appStatus").innerHTML = `<div class="cal-now ${status.kind}"><span class="dot"></span>
+      <div><b>${low ? "Teď běží nízký tarif" : "Teď běží vysoký tarif"}</b><small>${esc(status.detail)}</small>${warn}</div></div>`;
   } else {
     const title = status.kind === "missingToday" ? "Dnes chybí data" : "Data vypršela";
-    html += `<div class="cal-now expired"><span class="dot"></span><div><b>${title}</b><small>stáhněte nové časy</small></div></div>`;
+    $("appStatus").innerHTML = `<div class="cal-now expired"><span class="dot"></span><div><b>${title}</b><small>stáhněte nové časy níže</small></div></div>`;
   }
+  if (!s) { P.innerHTML = ""; return; } // bez dat je nahoře jen formulář
+
+  let html = "";
 
   // osa hodin
   html += `<div class="cal-axis"><span></span><div>${[0, 6, 12, 18, 24].map(h => `<i style="left:${h / 24 * 100}%">${h}</i>`).join("")}</div></div>`;
@@ -574,15 +614,15 @@ function renderAppPreview(s) {
       `<b class="${active(g) ? "active" : ""}" style="left:${g.start / 14.4}%;width:${g.length() / 14.4}%"></b>`).join("");
     const ticks = [6, 12, 18].map(h => `<u style="left:${h / 24 * 100}%"></u>`).join("");
     // bez dat pro den: prázdný pruh bez čáry „teď“ (jako HdoCalendar)
-    const marker = isToday && !missing ? `<em style="left:${nowMin / 14.4}%"></em>` : "";
+    const marker = isToday && !missing ? `<i style="width:${nowMin / 14.4}%"></i><em style="left:${nowMin / 14.4}%"></em>` : "";
     const chips = missing ? `<span class="chip missing">chybí data</span>` : segs.length
       ? segs.map(g => `<span class="chip ${active(g) ? "active" : ""} ${past(g) ? "past" : ""}">${g.label()}</span>`).join("")
       : `<span class="chip none">žádný NT</span>`;
     html += `<div class="cal-day ${isToday ? "today" : ""} ${isWeekend ? "weekend" : ""}">
       <div class="cal-date"><span>${isToday ? "Dnes" : WD_LONG[d.getDay()]}</span><b>${d.getDate()}.</b><small>${MON[d.getMonth()]}</small></div>
       <div class="cal-main">
-        <div class="cal-track">${bars}${ticks}${marker}</div>
-        <div class="cal-chips">${chips}${missing ? "" : `<span class="cal-sum">${Math.floor(total / 60)} h${total % 60 ? " " + (total % 60) + " min" : ""}</span>`}</div>
+        <div class="cal-row"><div class="cal-track">${bars}${ticks}${marker}</div><span class="cal-sum">${missing ? "" : hoursText(total)}</span></div>
+        <div class="cal-chips">${chips}</div>
       </div></div>`;
   }
 

@@ -41,7 +41,8 @@ The bar is today from midnight to midnight: light blocks are the low tariff, the
 
 Tap the widget to open the app: what's on now, then one card per day with its low-tariff blocks and total hours.
 
-- Today's past blocks are struck through, the running one is highlighted.
+- Today's past blocks are struck through, the running one is highlighted. The part of the day that has passed fades on the bar, in the widget and in the app.
+- With valid times the calendar is right at the top. When the times are running out or missing, the download form moves to the top and the status card says so.
 - Weekends are tinted; a day ČEZ didn't publish shows “chybí data”. If that day is today, the widget turns orange and asks for a refresh.
 - Several HDO signals (boiler, heating)? Pick the one the widget should follow.
 - Only your EAN leaves the phone, and only to ČEZ.

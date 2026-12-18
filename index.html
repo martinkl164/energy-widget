@@ -37,6 +37,8 @@ header p{font-size:18px;margin:0 0 24px;max-width:34em}
 .bar{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.25);margin:10px 0 6px}
 .bar i{position:absolute;top:0;bottom:0;border-radius:7px}
 .bar u{position:absolute;top:4px;bottom:4px;width:1px;background:rgba(0,0,0,.35)}
+.bar b{position:absolute;left:0;top:0;bottom:0;opacity:.55;border-radius:7px 0 0 7px}
+.w.low .bar b{background:var(--nt)}.w.high .bar b{background:var(--vt)}
 .bar em{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px #000}
 .w small{font-size:12px;opacity:.9}
 .icons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px;color:#fff;font-size:11px;text-align:center}
@@ -147,7 +149,8 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
       <h2 data-t="appH">Celý týden v aplikaci</h2>
       <p class="lead" data-t="appLead">Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý den s úseky nízkého tarifu a celkovým počtem hodin.</p>
       <ul>
-        <li data-t="app1">Dnešní uplynulé úseky jsou přeškrtnuté, právě běžící je zvýrazněný.</li>
+        <li data-t="app1">Dnešní uplynulé úseky jsou přeškrtnuté, právě běžící je zvýrazněný. Uplynulá část dne na liště vybledne.</li>
+        <li data-t="app4">Když časy docházejí, je nahoře formulář pro stažení a karta stavu na to upozorní.</li>
         <li data-t="app2">Víkendy jsou podbarvené; den, který ČEZ nezveřejnil, ukazuje „chybí data“. Když je to dnešek, widget zoranžoví a požádá o obnovení.</li>
         <li data-t="app3">Máte víc signálů HDO (bojler, topení)? Vyberte ten, který má widget sledovat.</li>
       </ul>
@@ -218,7 +221,8 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     aApp: "App screen with a status card and a calendar of low-tariff times for seven days",
     appH: "The whole week in the app",
     appLead: "Tap the widget to open the app: what's on now, then one card per day with its low-tariff blocks and the total hours.",
-    app1: "Today's past blocks are struck through, the running one is highlighted.",
+    app1: "Today's past blocks are struck through, the running one is highlighted. The part of the day that has passed fades on the bar.",
+    app4: "When the times are running out, the download form moves to the top and the status card says so.",
     app2: "Weekends are tinted; a day ČEZ didn't publish says “chybí data”. If that day is today, the widget turns orange and asks for a refresh.",
     app3: "Several HDO signals (boiler, heating)? Pick the one you want.",
     simH: "Try it in the browser",
@@ -276,6 +280,7 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     const seg = low ? "#fff" : "var(--nt2)";
     $("bar").innerHTML = NT.map(([a, b]) => `<i style="left:${pct(a)};width:${pct(b - a)};background:${seg}"></i>`).join("")
       + [360, 720, 1080].map(x => `<u style="left:${pct(x)}"></u>`).join("")
+      + `<b style="width:${pct(m)}"></b>` // uplynulá část dne vybledne jako ve widgetu (TariffBar pastFade)
       + `<em style="left:${pct(m)}"></em>`;
     $("t").value = m;
   }

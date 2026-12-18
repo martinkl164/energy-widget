@@ -14,12 +14,14 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 
@@ -55,8 +57,17 @@ public class MainActivity extends Activity {
     private View signalBox;
     private Spinner signalSpinner;
     private LinearLayout calendar;
+    private LinearLayout statusBox;
     private Button exactButton;
     private Button pinButton;
+    private ScrollView scroll;
+    private LinearLayout content;
+    private View dataSection;
+    private View setup;
+    private TextView setupTitle;
+
+    /** Barva zprávy pod tlačítkem „Stáhnout“. */
+    private enum Tone { INFO, OK, ERROR }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,14 +82,21 @@ public class MainActivity extends Activity {
         signalBox = findViewById(R.id.signal_box);
         signalSpinner = findViewById(R.id.signal);
         calendar = findViewById(R.id.calendar);
+        statusBox = findViewById(R.id.status);
         exactButton = findViewById(R.id.exact);
         pinButton = findViewById(R.id.pin);
+        scroll = findViewById(R.id.scroll);
+        content = findViewById(R.id.content);
+        dataSection = findViewById(R.id.data);
+        setup = findViewById(R.id.setup);
+        setupTitle = findViewById(R.id.setup_title);
 
         ean.setText(HdoStore.ean(this));
         showVersion();
 
         findViewById(R.id.new_captcha).setOnClickListener(v -> loadCaptcha());
         captchaImage.setOnClickListener(v -> loadCaptcha());
+        captchaImage.setClipToOutline(true); // zaoblené rohy obrázku; XML atribut funguje až od Androidu 12
         download.setOnClickListener(v -> downloadTimes());
         captchaCode.setOnEditorActionListener((v, actionId, e) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) { downloadTimes(); return true; }
@@ -164,8 +182,8 @@ public class MainActivity extends Activity {
                 Bitmap bmp = session.fetchCaptcha();
                 onUi(() -> { if (cezSession == session) captchaImage.setImageBitmap(bmp); });
             } catch (Exception e) {
-                onUi(() -> message.setText("Nepodařilo se načíst obrázek s kódem: "
-                        + e.getMessage() + "\nZkontrolujte internet a klepněte na „Nový kód“."));
+                onUi(() -> setMessage("Nepodařilo se načíst obrázek s kódem: "
+                        + e.getMessage() + "\nZkontrolujte internet a klepněte na „Nový kód“.", Tone.ERROR));
             }
         });
     }
@@ -174,16 +192,16 @@ public class MainActivity extends Activity {
         String eanText = ean.getText().toString().replaceAll("\\s", "");
         String code = captchaCode.getText().toString().trim();
         if (!eanText.matches("\\d{18}")) {
-            message.setText("EAN má 18 číslic a začíná 8591824… Najdete ho na faktuře nebo ve smlouvě.");
+            setMessage("EAN má 18 číslic a začíná 8591824… Najdete ho na faktuře nebo ve smlouvě.", Tone.ERROR);
             return;
         }
         if (code.isEmpty()) {
-            message.setText("Opište kód z obrázku.");
+            setMessage("Opište kód z obrázku.", Tone.ERROR);
             return;
         }
         CezApi session = cezSession;
         download.setEnabled(false);
-        message.setText("Stahuji časy od ČEZ…");
+        setMessage("Stahuji časy od ČEZ…", Tone.INFO);
         runInBackground(() -> {
             String result;
             boolean ok = false;
@@ -201,10 +219,12 @@ public class MainActivity extends Activity {
             boolean success = ok;
             onUi(() -> {
                 download.setEnabled(true);
-                message.setText(text);
+                setMessage(text, success ? Tone.OK : Tone.ERROR);
                 if (success) {
                     refreshSignalPicker();
                     onDataChanged();
+                    hideKeyboard();
+                    scroll.smoothScrollTo(0, 0); // nový stav a kalendář jsou nahoře
                 }
                 loadCaptcha(); // kód platí jen jednou
             });
@@ -239,7 +259,35 @@ public class MainActivity extends Activity {
         HdoWidget.updateAll(this);
     }
 
+    private void hideKeyboard() {
+        View focus = getCurrentFocus();
+        if (focus == null) return;
+        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(focus.getWindowToken(), 0);
+        focus.clearFocus();
+    }
+
+    private void setMessage(String text, Tone tone) {
+        message.setText(text);
+        message.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+        message.setTextColor(getColor(tone == Tone.ERROR ? R.color.error
+                : tone == Tone.OK ? R.color.text_ok : R.color.text_secondary));
+    }
+
     private void showCalendar() {
-        HdoCalendar.render(calendar, HdoStore.load(this), LocalDateTime.now());
+        HdoSchedule s = HdoStore.load(this);
+        LocalDateTime now = LocalDateTime.now();
+        TariffStatus status = TariffStatus.of(s, now);
+        HdoCalendar.renderStatus(statusBox, status, now.toLocalDate());
+        HdoCalendar.render(calendar, s, status, now);
+        dataSection.setVisibility(s == null ? View.GONE : View.VISIBLE);
+
+        // Formulář patří nahoru, jen když je potřeba stahovat; jinak je hlavní kalendář.
+        boolean needDownload = !status.hasToday() || status.expiringSoon;
+        setupTitle.setText(s == null ? "Stáhnout časy od ČEZ" : "Obnovit časy od ČEZ");
+        int setupIndex = content.indexOfChild(setup), dataIndex = content.indexOfChild(dataSection);
+        if (needDownload != setupIndex < dataIndex) {
+            content.removeView(setup);
+            content.addView(setup, content.indexOfChild(dataSection) + (needDownload ? 0 : 1));
+        }
     }
 }

@@ -72,11 +72,11 @@ with sync_playwright() as p:
     pal[0].save(out / "widget-day.gif", save_all=True, append_images=pal[1:], duration=90, loop=0,
                 optimize=True, disposal=1)
 
-    # 4) app screen scrolled to the calendar
+    # 4) app screen from the top: status card, then the calendar
     page.click('#sizes [data-size="w3"]')
     at(page, 13, 30, "fresh")
     page.evaluate("openApp()")
-    page.evaluate("document.querySelector('#appPreview').scrollIntoView({block:'start'})")
+    page.evaluate("document.getElementById('app').scrollTop = 0")
     shot(phone).save(out / "app-calendar.png", optimize=True)
 
     browser.close()

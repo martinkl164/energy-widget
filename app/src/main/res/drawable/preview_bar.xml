@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pruh dne pro náhled widgetu ve výběru widgetů (NT 00:00–06:00 a 13:00–15:00, teď 04:30,
+     uběhlá část vybledlá jako TariffBar.pastFade 0.55). Skutečný widget ho nahradí bitmapou z TariffBar.
+     Rozměry jako HdoWidget.BAR_W × BAR_H. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp" android:height="24dp"
+    android:viewportWidth="720" android:viewportHeight="48">
+    <path android:fillColor="#1DFFFFFF" android:pathData="M14,10 L135,10 L135,38 L14,38 A14,14 0 0 1 0,24 L0,24 A14,14 0 0 1 14,10 Z" />
+    <path android:fillColor="#40FFFFFF" android:pathData="M135,10 L706,10 A14,14 0 0 1 720,24 L720,24 A14,14 0 0 1 706,38 L135,38 Z" />
+    <path android:fillColor="#73FFFFFF" android:pathData="M14,10 L135,10 L135,38 L14,38 A14,14 0 0 1 0,24 L0,24 A14,14 0 0 1 14,10 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M135,10 L166,10 A14,14 0 0 1 180,24 L180,24 A14,14 0 0 1 166,38 L135,38 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M404,10 L436,10 A14,14 0 0 1 450,24 L450,24 A14,14 0 0 1 436,38 L404,38 A14,14 0 0 1 390,24 L390,24 A14,14 0 0 1 404,10 Z" />
+    <path android:fillColor="#60000000" android:pathData="M179.0,16 L181.0,16 L181.0,32 L179.0,32 Z" />
+    <path android:fillColor="#60000000" android:pathData="M359.0,16 L361.0,16 L361.0,32 L359.0,32 Z" />
+    <path android:fillColor="#60000000" android:pathData="M539.0,16 L541.0,16 L541.0,32 L539.0,32 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M133,0 L137,0 A4,4 0 0 1 141,4 L141,44 A4,4 0 0 1 137,48 L133,48 A4,4 0 0 1 129,44 L129,4 A4,4 0 0 1 133,0 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M133,2 L137,2 A2,2 0 0 1 139,4 L139,44 A2,2 0 0 1 137,46 L133,46 A2,2 0 0 1 131,44 L131,4 A2,2 0 0 1 133,2 Z" />
+</vector>

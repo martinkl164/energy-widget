@@ -2,6 +2,8 @@ package cz.hdo.widget;
 
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
 
 import java.util.List;
@@ -13,6 +15,8 @@ final class TariffBar {
     static final class Style {
         int trackColor, segmentColor, activeSegmentColor, tickColor, markerColor, markerOutlineColor;
         float trackHeight, tickWidth, tickInset, markerWidth, markerOutline, markerRadius;
+        /** Jak moc zprůhlednit uběhlou část dne před čárou „teď“ (0 = vůbec, 1 = úplně). */
+        float pastFade;
     }
 
     private TariffBar() {}
@@ -23,6 +27,9 @@ final class TariffBar {
     static void draw(Canvas canvas, float width, float height, List<Segment> segments, Integer nowMinute, Style st) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         RectF r = new RectF();
+        // vlastní vrstva, aby vyblednutí (DST_OUT) zprůhlednilo jen pruh, ne pozadí pod view; jen když se bledne
+        boolean fadePast = nowMinute != null && st.pastFade > 0;
+        int layer = fadePast ? canvas.saveLayer(0, 0, width, height, null) : -1;
         float top = (height - st.trackHeight) / 2, bottom = top + st.trackHeight, radius = st.trackHeight / 2;
 
         p.setColor(st.trackColor);
@@ -43,6 +50,14 @@ final class TariffBar {
             canvas.drawRect(x - st.tickWidth / 2, top + st.tickInset, x + st.tickWidth / 2, bottom - st.tickInset, p);
         }
 
+        if (fadePast) {
+            // uběhlou část vybledne: zprůhlední už nakreslené, takže prosvítá pozadí widgetu či karty
+            Paint fade = new Paint();
+            fade.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
+            fade.setAlpha(Math.round(255 * st.pastFade));
+            canvas.drawRect(0, 0, width * nowMinute / 1440f, height, fade);
+        }
+
         if (nowMinute != null) {
             float x = width * nowMinute / 1440f, half = st.markerWidth / 2;
             p.setColor(st.markerOutlineColor);
@@ -52,5 +67,6 @@ final class TariffBar {
             r.set(x - half, st.markerOutline, x + half, height - st.markerOutline);
             canvas.drawRoundRect(r, st.markerRadius, st.markerRadius, p);
         }
+        if (fadePast) canvas.restoreToCount(layer);
     }
 }

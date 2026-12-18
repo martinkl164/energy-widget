@@ -2,6 +2,30 @@
 
 Each release has a section `## X.Y.Z – date`. The Release workflow copies that section into the GitHub release, so write it for the people installing the app: Czech first, then English.
 
+## 1.2.0 – 2026-12-18
+
+**Co je nového**
+- Nový vzhled aplikace: nahoře je vždy karta se stavem, pod ní kalendář. Formulář pro stažení je karta s přehlednými poli a tlačítky.
+- Když časy docházejí nebo chybí, přesune se formulář nahoru a karta stavu upozorní „Data jen do …“.
+- Uplynulá část dne na liště vybledne, ve widgetu i v kalendáři.
+- Součet hodin nízkého tarifu je vedle lišty dne, takže se do obrazovky vejde víc dní.
+- Ve widgetu se řádek „Dnes NT“ už nezalomí uprostřed času.
+- Zprávy po stažení mají správnou barvu (úspěch zeleně, chyba červeně) a u EAN je nápověda, kde ho najdete.
+- Náhled ve výběru widgetů ukazuje lištu dne; na Androidu 12 a novějším má widget stejné rohy jako ostatní.
+
+Instalace: otevřete stažený soubor a klepněte na Instalovat. Nic se nemaže a stažené časy zůstanou.
+
+**What's new**
+- A new look for the app: the status card is always at the top, with the calendar below it. The download form is a card with clearer fields and buttons.
+- When the times are running out or missing, the form moves to the top and the status card warns "Data jen do …".
+- The part of the day that has passed fades on the bar, in the widget and in the calendar.
+- The day's total low-tariff hours sit next to its bar, so more days fit on the screen.
+- The widget's "Dnes NT" line no longer breaks in the middle of a time.
+- Download messages have the right colour (success green, error red), and the EAN field says where to find it.
+- The widget picker preview shows the day bar; on Android 12 and newer the widget has the same corners as other widgets.
+
+To update, open the downloaded file and tap Install. Nothing is uninstalled and the downloaded times stay.
+
 ## 1.1.0 – 2026-12-18
 
 **Co je nového**

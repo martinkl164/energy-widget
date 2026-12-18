@@ -97,9 +97,14 @@ public class HdoWidget extends AppWidgetProvider {
 
         // Varování nahradí řádek s dnešními časy (ty jsou vidět v pruhu), aby se vešlo i do malého widgetu.
         v.setTextViewText(R.id.today, status.expiringSoon
-                ? "⚠ Data jen do " + HdoFormat.dayMonth(today) + " – klepněte a obnovte"
-                : "Dnes NT: " + s.describeDay(today));
+                ? HdoFormat.dataOnlyUntil(today, "klepněte a obnovte")
+                : "Dnes NT: " + unbreakableRanges(s.describeDay(today)));
         return v;
+    }
+
+    /** "13:00–15:00" se nezalomí uprostřed: řádek se láme jen za čárkou mezi úseky. */
+    private static String unbreakableRanges(String text) {
+        return text.replace("–", "\u2060–\u2060");
     }
 
     private static TariffBar.Style barStyle(Context context, boolean low) {
@@ -117,6 +122,7 @@ public class HdoWidget extends AppWidgetProvider {
         st.markerWidth = 4;
         st.markerOutline = 2;
         st.markerRadius = 2;
+        st.pastFade = 0.55f;
         return st;
     }
 }

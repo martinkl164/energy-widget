@@ -39,7 +39,8 @@ Lišta je dnešek od půlnoci do půlnoci: světlé úseky jsou nízký tarif, �
 
 Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý den s úseky nízkého tarifu a celkovým počtem hodin.
 
-- Dnešní uplynulé úseky jsou přeškrtnuté, právě běžící je zvýrazněný.
+- Dnešní uplynulé úseky jsou přeškrtnuté, právě běžící je zvýrazněný. Uplynulá část dne na liště vybledne, ve widgetu i v aplikaci.
+- S platnými časy je kalendář hned nahoře. Když časy docházejí nebo chybí, je nahoře formulář pro stažení a karta stavu na to upozorní.
 - Víkendy jsou podbarvené; den, který ČEZ nezveřejnil, ukazuje „chybí data“. Když je to dnešek, widget zoranžoví a požádá o obnovení.
 - Máte víc signálů HDO (bojler, topení)? Vyberte ten, který má widget sledovat.
 - Z telefonu odchází jen váš EAN, a to jen na ČEZ.

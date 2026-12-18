@@ -31,7 +31,8 @@
         android:layout_width="match_parent"
         android:layout_height="20dp"
         android:layout_marginTop="8dp"
-        android:scaleType="fitXY" />
+        android:scaleType="fitXY"
+        android:src="@drawable/preview_bar" />
 
     <TextView
         android:id="@+id/today"
