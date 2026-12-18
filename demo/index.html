@@ -201,7 +201,7 @@
         <button data-sc="expired">Vypršela</button>
         <button data-sc="none">Po instalaci</button>
         <button data-sc="gap">Chybí zítřek</button>
-        <button data-sc="missing">Chybí dnešek</button>
+        <button data-sc="missingToday">Chybí dnešek</button>
       </div>
       <div style="margin-top:12px" class="seg" id="sizes">
         <span class="note" style="align-self:center">Velikost widgetu:</span>
@@ -274,12 +274,19 @@ function parseCasy(text) {
 /** datum z API (port z CezApi.parseDate): "17.12.2026", "1.2.2026", "17.12.26" nebo "2026-12-17" */
 function parseDatum(s) {
   s = s.trim();
-  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
-  if (iso) return new Date(+iso[1], iso[2] - 1, +iso[3]);
+  const bad = () => { throw new Error("Neznámý formát data: " + s); };
+  // jako Integer.parseInt: jen číslice, "17x" je chyba
+  const num = t => /^[+-]?\d+$/.test(t) ? +t : bad();
+  // jako LocalDate.of: neexistující datum (31. 2.) je chyba, ne přetečení do dalšího měsíce
+  const date = (y, m, d) => {
+    const r = new Date(y, m - 1, d);
+    return r.getFullYear() === y && r.getMonth() === m - 1 && r.getDate() === d ? r : bad();
+  };
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return date(num(s.slice(0, 4)), num(s.slice(5, 7)), num(s.slice(8, 10)));
   const p = s.split(".");
-  if (p.length < 3) throw new Error("Neznámý formát data: " + s);
-  let y = parseInt(p[2].trim().split(/\s/)[0]); if (y < 100) y += 2000;
-  return new Date(y, parseInt(p[1]) - 1, parseInt(p[0]));
+  if (p.length < 3) bad();
+  let y = num(p[2].trim().split(/\s/)[0]); if (y < 100) y += 2000;
+  return date(y, num(p[1].trim()), num(p[0].trim()));
 }
 
 /** souvislý úsek NT během dne v minutách od půlnoci: [start, end) */
@@ -368,7 +375,6 @@ function schedule() {
     if (o.signal !== state.signal) continue;
     let k;
     try { k = key(parseDatum(o.datum)); } catch { continue; } // nečitelné datum: řádek přeskočit (jako SignalRow.listFromJson)
-    if (k.includes("NaN")) continue;
     byDate.set(k, byDate.has(k) ? byDate.get(k) + "; " + o.casy : o.casy);
   }
   return byDate.size ? new Schedule(byDate) : null;
@@ -379,7 +385,7 @@ function tariffStatus(s, now) {
   const today = dayStart(now), midnight = addDays(today, 1);
   if (!s) return { kind: "none", nextRedraw: null, expiringSoon: false };
   if (!s.has(today)) return s.lastDate() > today
-    ? { kind: "missing", nextRedraw: midnight, expiringSoon: true }   // dnes chybí, další dny data jsou
+    ? { kind: "missingToday", nextRedraw: midnight, expiringSoon: true }   // dnes chybí, další dny data jsou
     : { kind: "expired", nextRedraw: null, expiringSoon: true };
   const low = s.isLow(now), next = s.nextSwitch(now);
   let detail, target;
@@ -410,7 +416,7 @@ const $ = id => document.getElementById(id);
 const NO_TODAY = {
   none: ["high", "Klepněte a stáhněte časy NT"],
   expired: ["expired", "Časy vypršely – klepněte a obnovte"],
-  missing: ["expired", "Dnes chybí časy – klepněte a obnovte"],
+  missingToday: ["expired", "Dnes chybí časy – klepněte a obnovte"],
 };
 
 function renderWidget(s, now) {
@@ -552,7 +558,7 @@ function renderAppPreview(s) {
     html += `<div class="cal-now ${status.kind}"><span class="dot"></span>
       <div><b>${low ? "Teď běží nízký tarif" : "Teď běží vysoký tarif"}</b><small>${esc(status.detail)}</small></div></div>`;
   } else {
-    const title = status.kind === "missing" ? "Dnes chybí data" : "Data vypršela";
+    const title = status.kind === "missingToday" ? "Dnes chybí data" : "Data vypršela";
     html += `<div class="cal-now expired"><span class="dot"></span><div><b>${title}</b><small>stáhněte nové časy</small></div></div>`;
   }
 
@@ -597,7 +603,9 @@ function markScenario(sc) { document.querySelectorAll("#scenarios button").forEa
 document.querySelectorAll("[data-shift]").forEach(b => b.onclick = () => setNow(new Date(state.now.getTime() + b.dataset.shift * MIN)));
 $("timeSlider").oninput = e => { const d = dayStart(state.now); setNow(new Date(d.getTime() + e.target.value * MIN)); };
 $("jumpNext").onclick = () => {
-  const s = schedule(); if (!s || !s.has(state.now)) return;
+  const s = schedule(); if (!s) return;
+  // bez dnešních dat skočit na další překreslení (u „Chybí dnešek“ půlnoc, kdy se widget vrátí)
+  if (!s.has(state.now)) { const next = tariffStatus(s, state.now).nextRedraw; if (next) setNow(next); return; }
   setNow(s.nextSwitch(state.now) || s.dataEnd(state.now));
 };
 $("play").onclick = () => {
@@ -609,7 +617,7 @@ document.querySelectorAll("#scenarios button").forEach(b => b.onclick = () => {
   const today = dayStart(state.now);
   const without = (rows, day) => rows.filter(o => key(parseDatum(o.datum)) !== key(day));
   state.signals = { fresh: fakeCez(today, 7), ending: fakeCez(addDays(today, -6), 7), expired: fakeCez(addDays(today, -8), 7), none: null,
-    gap: without(fakeCez(today, 7), addDays(today, 1)), missing: without(fakeCez(addDays(today, -1), 7), today) }[b.dataset.sc];
+    gap: without(fakeCez(today, 7), addDays(today, 1)), missingToday: without(fakeCez(addDays(today, -1), 7), today) }[b.dataset.sc];
   markScenario(b.dataset.sc); renderSignals(); render();
 });
 document.querySelectorAll("#sizes button").forEach(b => b.onclick = () => {

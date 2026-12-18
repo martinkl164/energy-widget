@@ -82,13 +82,15 @@ Obrázky do README se nahrávají ze simulátoru: `python tools/capture_images.p
 
 | Soubor | Co dělá |
 |---|---|
-| `CezApi` | stahuje CAPTCHA a časy nízkého tarifu z ČEZ |
+| `CezApi` | stahuje CAPTCHA a časy nízkého tarifu z ČEZ; čte formáty data ČEZ |
+| `SignalRow` | jeden řádek časů (signál, datum, časy), čtený z odpovědi ČEZ i z uložených dat |
 | `HdoStore` | uložené řádky, EAN a vybraný signál |
 | `HdoSchedule` | úseky nízkého tarifu po dnech: běží teď, další přepnutí, mezery v datech |
 | `TariffStatus` | jeden stav pro widget i kalendář: text, další překreslení, docházející data |
 | `TariffBar` | kreslí lištu dne (widget i kalendář) |
 | `HdoWidget`, `WidgetAlarms` | widget a jeho překreslování (přepnutí, půlnoc, čára „teď“) |
 | `HdoCalendar`, `MainActivity` | obrazovka aplikace s kalendářem |
+| `HdoFormat`, `Segment` | české texty časů a dat; jeden úsek nízkého tarifu ve dni |
 
 `demo/index.html` je ruční přepis stejné logiky do JavaScriptu a drží se v souladu s kódem v Javě.
 
