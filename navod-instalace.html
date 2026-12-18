@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Instalace widgetu HDO</title>
-<meta name="claude:search" content="Návod krok za krokem, jak na telefon Samsung Galaxy nainstalovat aplikaci HDO nízký tarif ze souboru APK a přidat si widget na plochu. Obsahuje vypnutí Automatické blokace, povolení instalace z neznámého zdroje, nastavení baterie a co dělat jednou týdně. Mobilní stránka v zelených barvách widgetu.">
+<meta name="claude:search" content="Návod krok za krokem, jak na telefon Samsung Galaxy nainstalovat aplikaci HDO nízký tarif ze souboru APK a přidat si widget na plochu. Obsahuje upozornění na rizika a vyloučení odpovědnosti, dočasné vypnutí Automatické blokace a povolení instalace z neznámého zdroje s jejich opětovným zapnutím po instalaci, nastavení baterie a co dělat jednou týdně. Mobilní stránka v zelených barvách widgetu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -39,6 +39,8 @@ ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
 .path span+span::before{content:"›";margin:0 6px 0 -2px;color:var(--mute);font-weight:400}
 .note{background:var(--card);border-left:4px solid var(--exp);border-radius:8px;padding:10px 14px;margin:8px 0;font-size:15px}
 .tip{border-left-color:var(--nt)}
+.warn{border-left-color:#C62828;font-size:15.5px}
+.warn ul{margin:6px 0 0;padding-left:20px}
 .week{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:8px 0}
 .mini{border-radius:16px;padding:12px 14px;color:#fff;font-size:14px}
 .mini b{display:block;font-size:16px}
@@ -64,12 +66,15 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
   dt{break-after:avoid}
   footer{padding-bottom:0}
 }
+.lang{margin:0 0 10px!important;font-size:14px!important}.lang a{color:#fff}
+@media print{.lang{display:none}}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
     <div>
+      <p class="lang"><b>Česky</b> · <a href="install-guide.html" lang="en">English</a></p>
       <h1>Widget HDO na Samsung</h1>
       <p>Instalace zabere asi 5 minut. Pak na ploše uvidíte, jestli teď běží nízký tarif a kdy se přepne.</p>
     </div>
@@ -82,6 +87,16 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
 </header>
 
 <main class="wrap">
+  <div class="note warn" role="note">
+    <b>Než začnete: instalací ze souboru dočasně vypínáte ochranu telefonu.</b>
+    <ul>
+      <li>Aplikace není z Obchodu Play. Abyste ji mohli nainstalovat, musíte vypnout Automatickou blokaci a povolit instalaci z neznámého zdroje. Dokud jsou vypnuté, je telefon méně chráněný před škodlivými aplikacemi.</li>
+      <li><b>Hned po instalaci obojí zase zapněte</b> (krok 6).</li>
+      <li>Instalujte jen soubor <b>hdo-widget.apk</b>, který máte přímo od autora. Nikdy neinstalujte APK, které vám poslal někdo neznámý.</li>
+      <li>Aplikace je neoficiální a poskytuje se <b>tak, jak je, bez jakékoli záruky</b>. Instalujete a používáte ji <b>na vlastní riziko</b>. Autor neodpovídá za žádnou škodu na telefonu, datech ani za náklady na elektřinu.</li>
+    </ul>
+  </div>
+
   <p class="note tip">Budete potřebovat soubor <b>hdo-widget.apk</b> a <b>EAN odběrného místa</b>: 18 číslic začínajících 8591824, najdete ho na faktuře za elektřinu nebo ve smlouvě. Názvy v telefonu se podle verze systému mohou drobně lišit.</p>
 
   <h2>Instalace</h2>
@@ -96,9 +111,9 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     </li>
     <li>
       <h3>Dočasně vypněte Automatickou blokaci</h3>
-      <p>Samsung ji má na novějších telefonech zapnutou a ta instalaci ze souboru úplně zakáže.</p>
+      <p>Samsung ji má na novějších telefonech zapnutou a ta instalaci ze souboru úplně zakáže. Je to ochrana proti škodlivým aplikacím, proto ji vypínejte jen na dobu instalace.</p>
       <div class="path"><span>Nastavení</span><span>Zabezpečení a soukromí</span><span>Automatická blokace</span><span>Vypnuto</span></div>
-      <p>Po instalaci ji můžete zase zapnout.</p>
+      <p><b>Po instalaci ji zase zapněte</b> (krok 6).</p>
     </li>
     <li>
       <h3>Otevřete soubor a povolte instalaci</h3>
@@ -107,7 +122,17 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     </li>
     <li>
       <h3>Potvrďte varování Play Protect</h3>
-      <p>Google aplikaci nezná, protože není z Obchodu Play. Klepněte na <b>Další podrobnosti</b> › <b>Přesto nainstalovat</b>. Pokud se zeptá, jestli ji poslat ke kontrole, je jedno, co zvolíte.</p>
+      <p>Google aplikaci nezná, protože není z Obchodu Play. Klepněte na <b>Další podrobnosti</b> › <b>Přesto nainstalovat</b>. Pokud se zeptá, jestli ji poslat ke kontrole, můžete ji poslat.</p>
+      <p>Samotný Play Protect <b>nevypínejte</b>, nechte ho zapnutý.</p>
+    </li>
+    <li>
+      <h3>Zapněte ochranu telefonu zase zpátky</h3>
+      <p>Aplikace je nainstalovaná a bude fungovat i se zapnutou ochranou. Vraťte obě nastavení tak, jak byla:</p>
+      <p><b>Automatická blokace</b> zpět na <b>Zapnuto</b>:</p>
+      <div class="path"><span>Nastavení</span><span>Zabezpečení a soukromí</span><span>Automatická blokace</span><span>Zapnuto</span></div>
+      <p><b>Instalace z neznámého zdroje</b> vypnout u aplikace, ze které jste soubor otevřeli (Moje soubory, Gmail, WhatsApp…):</p>
+      <div class="path"><span>Nastavení</span><span>Aplikace</span><span>⋮ vpravo nahoře</span><span>Zvláštní přístup</span><span>Instalace neznámých aplikací</span></div>
+      <p>U té aplikace přepínač <b>vypněte</b>. Soubor <b>hdo-widget.apk</b> pak můžete ze Stažených souborů smazat.</p>
     </li>
     <li>
       <h3>Stáhněte časy nízkého tarifu</h3>
@@ -139,7 +164,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
   <h2>Když něco nejde</h2>
   <dl>
     <dt>Soubor nejde otevřít nebo se nic nestane</dt>
-    <dd>Zkontrolujte, že je Automatická blokace vypnutá (krok 3).</dd>
+    <dd>Zkontrolujte, že je Automatická blokace vypnutá (krok 3). Po instalaci ji zase zapněte (krok 6).</dd>
     <dt>„Aplikace nebyla nainstalována“</dt>
     <dd>V telefonu je starší verze z jiného zdroje. Odinstalujte ji (krok 1) a zkuste to znovu.</dd>
     <dt>„Kód z obrázku nesouhlasí“</dt>
@@ -147,11 +172,11 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     <dt>„ČEZ dotaz odmítl“</dt>
     <dd>Zkontrolujte EAN (18 číslic) a opište nový kód.</dd>
     <dt>Widget se přepíná pozdě</dt>
-    <dd>Projděte kroky 7 a 8.</dd>
+    <dd>Projděte kroky 8 a 9.</dd>
     <dt>Nová verze aplikace</dt>
-    <dd>Stačí otevřít nový soubor a dát Instalovat, nic se neodinstalovává a stažené časy zůstanou. Automatická blokace musí být při instalaci vypnutá.</dd>
+    <dd>Stačí otevřít nový soubor a dát Instalovat, nic se neodinstalovává a stažené časy zůstanou. Ochranu vypněte jen na dobu instalace (kroky 3 a 4) a hned potom ji zase zapněte (krok 6).</dd>
   </dl>
 </main>
-<footer>Neoficiální aplikace, není spojena s ČEZ Distribuce. Časy bere z veřejné stránky „Časy spínání HDO“ a EAN posílá jen tam.</footer>
+<footer>Neoficiální aplikace, není spojena s ČEZ Distribuce. Časy bere z veřejné stránky „Časy spínání HDO“ a EAN posílá jen tam. Zobrazené časy jsou jen orientační, závazné jsou údaje ČEZ Distribuce.<br>Aplikace se poskytuje tak, jak je, bez jakékoli záruky. Instalace a používání jsou na vlastní riziko; autor neodpovídá za žádné škody vzniklé jejím použitím.</footer>
 </body>
 </html>

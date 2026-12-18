@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installing the HDO widget</title>
+<meta name="claude:search" content="Step-by-step guide to installing the HDO nízký tarif app on a Samsung Galaxy phone from an APK file and adding the widget to the home screen. Covers the risks and a liability disclaimer, temporarily turning off Auto Blocker and allowing an unknown source and turning both back on after the install, battery settings and the weekly refresh. Mobile page in the widget's green colours.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111416);--ink:light-dark(#1b1f22,#e8eaed);--mute:light-dark(#5f6368,#a3a9ae);
+  --nt:#1E8E4E;--nt2:#4CD07D;--vt:#3A3F44;--exp:#B85C00;--card:light-dark(#f3f6f4,#1b2124);--line:light-dark(#dfe5e1,#2c3438)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header{background:var(--nt);color:#fff;padding:28px 16px 34px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0 0 12px;font-weight:800}
+header p{margin:0;font-size:17px;opacity:.95}
+.widget{background:var(--nt);border:2px solid rgba(255,255,255,.35);border-radius:20px;padding:14px 16px;color:#fff;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+.widget b{display:block;font-size:20px;letter-spacing:.2px}
+.widget span{font-size:16px}
+.bar{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.25);margin:10px 0 8px}
+.bar i{position:absolute;top:0;bottom:0;background:#fff;border-radius:7px}
+.bar em{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px #000}
+.widget small{font-size:12px;opacity:.9}
+@media(max-width:600px){header .wrap{grid-template-columns:minmax(0,1fr)}}
+main{padding:8px 0 40px}
+h2{font-size:24px;line-height:1.2;margin:36px 0 12px}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps>li{counter-increment:s;position:relative;padding:4px 0 22px 52px;border-left:2px solid var(--line);margin-left:17px;padding-left:34px}
+.steps>li:last-child{border-left-color:transparent}
+.steps>li::before{content:counter(s);position:absolute;left:-19px;top:0;width:36px;height:36px;border-radius:50%;background:var(--nt);color:#fff;font-weight:800;display:grid;place-items:center}
+.steps h3{margin:4px 0 6px;font-size:18px;line-height:1.3}
+.steps p{margin:0 0 8px}
+.path{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0 8px}
+.path span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-weight:600;font-size:15px}
+.path span+span::before{content:"›";margin:0 6px 0 -2px;color:var(--mute);font-weight:400}
+.note{background:var(--card);border-left:4px solid var(--exp);border-radius:8px;padding:10px 14px;margin:8px 0;font-size:15px}
+.tip{border-left-color:var(--nt)}
+.warn{border-left-color:#C62828;font-size:15.5px}
+.warn ul{margin:6px 0 0;padding-left:20px}
+.week{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:8px 0}
+.mini{border-radius:16px;padding:12px 14px;color:#fff;font-size:14px}
+.mini b{display:block;font-size:16px}
+@media(max-width:480px){.week{grid-template-columns:minmax(0,1fr)}}
+dl{margin:0}dt{font-weight:700;margin-top:14px}dd{margin:2px 0 0;color:var(--mute)}
+footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center}
+@page{size:A4;margin:12mm 11mm}
+@media print{
+  :root{color-scheme:light}
+  body{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:13.5px;line-height:1.45}
+  header{border-radius:16px;padding:18px 8px 20px}
+  header .wrap{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  .widget{box-shadow:none}
+  .widget small{font-size:11px}
+  main{padding-bottom:0}
+  h2{font-size:20px;margin:18px 0 8px;break-after:avoid}
+  .steps>li{padding-bottom:8px}
+  .steps p{margin-bottom:5px}
+  .path{margin:4px 0 5px}
+  dt{margin-top:8px}
+  footer{padding:14px 16px 0}
+  .steps>li,.week,.note,dd{break-inside:avoid}
+  dt{break-after:avoid}
+  footer{padding-bottom:0}
+}
+.lang{margin:0 0 10px!important;font-size:14px!important}.lang a{color:#fff}
+.legend{color:var(--mute);font-size:14px;margin:4px 0 0}
+@media print{.lang{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <p class="lang"><a href="navod-instalace.html" lang="cs">Česky</a> · <b>English</b></p>
+      <h1>HDO widget on a Samsung</h1>
+      <p>Installing takes about 5 minutes. Then your home screen shows whether the low tariff is on right now and when it switches.</p>
+    </div>
+    <div class="widget" aria-label="Widget preview">
+      <b>NÍZKÝ TARIF</b><span>do 15:00</span>
+      <div class="bar"><i style="left:0;width:25%"></i><i style="left:54%;width:9%"></i><i style="left:83%;width:9%"></i><em style="left:58%"></em></div>
+      <small>Dnes NT: 00:00–06:00, 13:00–15:00, 20:00–22:00</small>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="note warn" role="note">
+    <b>Before you start: installing from a file means temporarily switching off your phone's protection.</b>
+    <ul>
+      <li>The app is not from Google Play. To install it you have to turn off Auto Blocker and allow installing from an unknown source. While they are off, your phone is less protected against harmful apps.</li>
+      <li><b>Turn both back on right after the installation</b> (step 6).</li>
+      <li>Install only the file <b>hdo-widget.apk</b> you got directly from the author. Never install an APK sent to you by someone you don't know.</li>
+      <li>The app is unofficial and provided <b>as is, without warranty of any kind</b>. You install and use it <b>at your own risk</b>. The author is not liable for any damage to your phone or data, or for electricity costs.</li>
+    </ul>
+  </div>
+
+  <p class="note tip">You will need the file <b>hdo-widget.apk</b> and the <b>EAN of your supply point</b>: 18 digits starting with 8591824, printed on your electricity bill or contract. The app itself is in Czech, so its button names are given in Czech with a translation. Menu names on your phone can differ slightly by system version.</p>
+
+  <h2>Installation</h2>
+  <ol class="steps">
+    <li>
+      <h3>Have an older version? Uninstall it</h3>
+      <p>Only if you installed “HDO nízký tarif” before you got this guide. Press and hold its icon and choose <b>Uninstall</b>. On a first install, skip this step.</p>
+    </li>
+    <li>
+      <h3>Get the file onto the phone</h3>
+      <p>The easiest way is to send it to yourself by e-mail or WhatsApp, or put it on Google Drive and download it on the phone. It is saved to the <b>Downloads</b> folder.</p>
+    </li>
+    <li>
+      <h3>Temporarily turn off Auto Blocker</h3>
+      <p>Newer Samsung phones have it on, and it blocks installing from a file completely. It protects you against harmful apps, so turn it off only for the installation.</p>
+      <div class="path"><span>Settings</span><span>Security and privacy</span><span>Auto Blocker</span><span>Off</span></div>
+      <p><b>Turn it back on after the installation</b> (step 6).</p>
+    </li>
+    <li>
+      <h3>Open the file and allow the installation</h3>
+      <p>Open the <b>My Files</b> app › <b>Downloads</b> and tap <b>hdo-widget.apk</b> (or open it straight from the e-mail or WhatsApp).</p>
+      <p>The phone says it isn't allowed to install apps from this source. Tap <b>Settings</b>, turn on <b>Allow from this source</b>, go back and tap <b>Install</b>.</p>
+    </li>
+    <li>
+      <h3>Confirm the Play Protect warning</h3>
+      <p>Google doesn't know the app because it is not from Google Play. Tap <b>More details</b> › <b>Install anyway</b>. If it asks whether to send the app for a scan, you can send it.</p>
+      <p><b>Don't turn off</b> Play Protect itself; leave it on.</p>
+    </li>
+    <li>
+      <h3>Turn your phone's protection back on</h3>
+      <p>The app is installed and keeps working with the protection on. Put both settings back the way they were:</p>
+      <p><b>Auto Blocker</b> back to <b>On</b>:</p>
+      <div class="path"><span>Settings</span><span>Security and privacy</span><span>Auto Blocker</span><span>On</span></div>
+      <p>Turn off <b>installing from unknown sources</b> for the app you opened the file from (My Files, Gmail, WhatsApp…):</p>
+      <div class="path"><span>Settings</span><span>Apps</span><span>⋮ top right</span><span>Special access</span><span>Install unknown apps</span></div>
+      <p>Turn that app's switch <b>off</b>. You can then delete <b>hdo-widget.apk</b> from Downloads.</p>
+    </li>
+    <li>
+      <h3>Download the low-tariff times</h3>
+      <p>Open <b>HDO nízký tarif</b>, enter your EAN, type the characters from the picture and tap <b>Stáhnout časy NT</b> (download low-tariff times). If the picture is hard to read, tap <b>Nový kód</b> (new code).</p>
+      <p>If a <b>Signál HDO</b> choice appears, you have more than one switched circuit (e.g. water heater and heating). Pick the one whose times match when your water heater or heating switches on.</p>
+    </li>
+    <li>
+      <h3>Allow switching on the minute</h3>
+      <p>If the app shows the button <b>Povolit přepnutí widgetu přesně na minutu</b> (allow the widget to switch exactly on the minute), tap it and turn the switch on. Without it the widget may switch a few minutes late.</p>
+    </li>
+    <li>
+      <h3>Don't let Samsung put the app to sleep</h3>
+      <p>Otherwise Samsung puts background apps to sleep and the widget won't switch on time.</p>
+      <div class="path"><span>Settings</span><span>Apps</span><span>HDO nízký tarif</span><span>Battery</span><span>Unrestricted</span></div>
+    </li>
+    <li>
+      <h3>Add the widget to the home screen</h3>
+      <p>In the app, tap <b>Přidat widget na plochu</b> (add widget to home screen). Or press and hold an empty spot on the home screen › <b>Widgets</b> › find <b>HDO nízký tarif</b> › <b>Add</b>. To resize it, press and hold the widget and drag its edge.</p>
+    </li>
+  </ol>
+
+  <h2>Once a week, type the code</h2>
+  <p>ČEZ publishes the times only about a week ahead, and every download asks you to type the code from a picture. The widget warns you a day before. Then tap it, type the code and download the times again.</p>
+  <div class="week">
+    <div class="mini" style="background:var(--vt)"><b>Vysoký tarif</b>NT od 20:00<br><small>⚠ Data jen do 24. 12. – klepněte a obnovte</small></div>
+    <div class="mini" style="background:var(--exp)"><b>HDO</b>Časy vypršely – klepněte a obnovte</div>
+  </div>
+  <p class="legend">Left: high tariff, low tariff from 20:00, data only until 24 Dec, tap to refresh. Right: the times have expired, tap to refresh.</p>
+
+  <h2>If something goes wrong</h2>
+  <dl>
+    <dt>The file won't open or nothing happens</dt>
+    <dd>Check that Auto Blocker is off (step 3). Turn it back on after the installation (step 6).</dd>
+    <dt>“App not installed”</dt>
+    <dd>An older version from another source is on the phone. Uninstall it (step 1) and try again.</dd>
+    <dt>„Kód z obrázku nesouhlasí“ (the code doesn't match)</dt>
+    <dd>Tap Nový kód and type the new one. A code is good for one download only.</dd>
+    <dt>„ČEZ dotaz odmítl“ (ČEZ refused the request)</dt>
+    <dd>Check the EAN (18 digits) and type a new code.</dd>
+    <dt>The widget switches late</dt>
+    <dd>Go through steps 8 and 9.</dd>
+    <dt>A new version of the app</dt>
+    <dd>Just open the new file and tap Install. Nothing is uninstalled and the downloaded times stay. Turn the protection off only for the installation (steps 3 and 4) and back on right after (step 6).</dd>
+  </dl>
+</main>
+<footer>Unofficial app, not affiliated with ČEZ Distribuce. It takes the times from their public “Časy spínání HDO” page and sends your EAN only there. The times shown are for information only; the schedule published by ČEZ Distribuce is binding.<br>The app is provided as is, without warranty of any kind. You install and use it at your own risk; the author is not liable for any damage arising from its use.</footer>
+</body>
+</html>

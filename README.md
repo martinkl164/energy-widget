@@ -1,3 +1,5 @@
+**English** · [Česky](README.cs.md)
+
 # HDO widget: see when cheap electricity is on
 
 An Android home-screen widget for ČEZ Distribuce customers with **HDO** (ripple-control dual tariff). It shows whether the **low tariff (NT)** is on right now, when it switches next, and today's whole schedule at a glance.
@@ -9,7 +11,7 @@ An Android home-screen widget for ČEZ Distribuce customers with **HDO** (ripple
 <p align="center">
   <b><a href="https://martinkl164.github.io/energy-widget/">Project page</a></b> ·
   <b><a href="https://martinkl164.github.io/energy-widget/demo/">Try the simulator</a></b> ·
-  <a href="navod-instalace.pdf">Install guide (CZ, PDF)</a>
+  <a href="install-guide.pdf">Install guide (PDF)</a>
 </p>
 
 > The app is in Czech: **NÍZKÝ TARIF** = low tariff is on, **Vysoký tarif** = high tariff, **do 14:30** = until 14:30, **NT od 20:00** = low tariff from 20:00.
@@ -53,7 +55,16 @@ The [simulator](https://martinkl164.github.io/energy-widget/demo/) runs the same
 
 ## Install
 
-Step-by-step guide for Samsung phones (Czech): [PDF](navod-instalace.pdf) · [web](https://martinkl164.github.io/energy-widget/navod-instalace.html). The APK is installed from a file, not from Google Play.
+Step-by-step guide for Samsung phones: [PDF](install-guide.pdf) · [web](https://martinkl164.github.io/energy-widget/install-guide.html). In Czech: [PDF](navod-instalace.pdf) · [web](https://martinkl164.github.io/energy-widget/navod-instalace.html). The APK is installed from a file, not from Google Play.
+
+> [!WARNING]
+> **Installing from a file means switching off some of your phone's protection.** To install the APK you have to turn off Samsung **Auto Blocker** and allow **Install unknown apps** for the app you open the file from. While they are off, your phone is less protected against harmful apps.
+>
+> - Turn them off only for the installation, and **turn both back on right after** (step 6 of the guide). The installed app keeps working with them on.
+> - Leave Google Play Protect on.
+> - Install only an APK you got directly from the author. Never install an APK from someone you don't know.
+>
+> You do this at your own risk. See [Disclaimer](#disclaimer).
 
 ## Build
 
@@ -83,6 +94,12 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 
 `demo/index.html` is a hand port of the same logic to JavaScript and is kept in sync with the Java code.
 
----
+## Disclaimer
 
-Unofficial app, not affiliated with ČEZ Distribuce. Times come from their public “Časy spínání HDO” page.
+This is an unofficial hobby project, not affiliated with or endorsed by ČEZ Distribuce. Times come from their public “Časy spínání HDO” page and are shown for information only. They can be late, wrong or missing; the binding schedule is the one published by ČEZ Distribuce.
+
+The app and this code are provided **“as is”, without warranty of any kind**, express or implied. You install and use them **at your own risk**. The author is not liable for any damage or loss arising from their use, including damage to your phone or data, security problems caused by turning off your phone's protection to install the app, or electricity costs.
+
+## License
+
+[MIT](LICENSE).

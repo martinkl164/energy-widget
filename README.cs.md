@@ -1,0 +1,103 @@
+[English](README.md) · **Česky**
+
+# Widget HDO: kdy běží levná elektřina
+
+Widget na plochu Androidu pro zákazníky ČEZ Distribuce s **HDO** (hromadné dálkové ovládání, dvoutarifní sazba). Ukazuje, jestli teď běží **nízký tarif (NT)**, kdy se příště přepne a celý dnešní rozvrh na první pohled.
+
+<p align="center">
+  <img src="docs/img/widget-day.gif" width="456" alt="Celý den na ploše: widget je během nízkého tarifu zelený a během vysokého tmavý, čára „teď“ se posouvá po liště">
+</p>
+
+<p align="center">
+  <b><a href="https://martinkl164.github.io/energy-widget/">Stránka projektu</a></b> ·
+  <b><a href="https://martinkl164.github.io/energy-widget/demo/">Vyzkoušet simulátor</a></b> ·
+  <a href="navod-instalace.pdf">Návod k instalaci (PDF)</a>
+</p>
+
+## Co umí
+
+Časy spínání se mění každý den a ČEZ je zveřejňuje jen asi týden dopředu, a to za CAPTCHA kódem. Aplikace proto vystačí s **jednou krátkou návštěvou týdně**:
+
+1. **Jednou týdně opište kód.** Zadejte EAN (z faktury za elektřinu) a znaky z obrázku. Aplikace stáhne časy vašeho signálu HDO na dalších ~7 dní.
+2. **Widget se přepíná sám.** Naplánuje si překreslení na každé přepnutí a na půlnoc, takže zezelená přesně ve chvíli, kdy začne nízký tarif, a internet k tomu nepotřebuje.
+3. **Den předtím, než data dojdou, upozorní.** Klepněte na widget, opište nový kód a je hotovo.
+
+## Widget
+
+Lišta je dnešek od půlnoci do půlnoci: světlé úseky jsou nízký tarif, černobílá čára je teď.
+
+| Běží nízký tarif | Vysoký tarif |
+|---|---|
+| <img src="docs/img/state-low.png" width="400" alt="Zelený widget: NÍZKÝ TARIF, do 14:30"> | <img src="docs/img/state-high.png" width="400" alt="Tmavý widget: Vysoký tarif, NT od 20:00"> |
+| **Data docházejí**: spodní řádek žádá o obnovení | **Vypršelo**: klepnutím stáhnete nové časy |
+| <img src="docs/img/state-ending.png" width="400" alt="Zelený widget s upozorněním Data jen do 19. 12."> | <img src="docs/img/state-expired.png" width="400" alt="Oranžový widget: Časy vypršely – klepněte a obnovte"> |
+
+## Aplikace
+
+<img src="docs/img/app-calendar.png" width="300" align="right" alt="Obrazovka aplikace: karta se stavem a kalendář časů nízkého tarifu na sedm dní">
+
+Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý den s úseky nízkého tarifu a celkovým počtem hodin.
+
+- Dnešní uplynulé úseky jsou přeškrtnuté, právě běžící je zvýrazněný.
+- Víkendy jsou podbarvené; den, který ČEZ nezveřejnil, ukazuje „chybí data“.
+- Máte víc signálů HDO (bojler, topení)? Vyberte ten, který má widget sledovat.
+- Z telefonu odchází jen váš EAN, a to jen na ČEZ.
+
+<br clear="right">
+
+## Vyzkoušejte v prohlížeči
+
+[Simulátor](https://martinkl164.github.io/energy-widget/demo/) používá stejnou logiku jako aplikace. Můžete posouvat čas nebo přehrát celý den, přepínat scénáře dat (čerstvá, končí, vypršela, chybí den) a velikosti widgetu a vyzkoušet si stažení s falešnou CAPTCHA.
+
+[![Simulátor: telefon s widgetem vedle ovládání času a scénářů](docs/img/simulator.png)](https://martinkl164.github.io/energy-widget/demo/)
+
+## Instalace
+
+Návod krok za krokem pro telefony Samsung: [PDF](navod-instalace.pdf) · [web](https://martinkl164.github.io/energy-widget/navod-instalace.html). Anglicky: [PDF](install-guide.pdf) · [web](https://martinkl164.github.io/energy-widget/install-guide.html). APK se instaluje ze souboru, ne z Obchodu Play.
+
+> [!WARNING]
+> **Instalací ze souboru vypínáte část ochrany telefonu.** Abyste mohli APK nainstalovat, musíte na Samsungu vypnout **Automatickou blokaci** a u aplikace, ze které soubor otevíráte, povolit **instalaci neznámých aplikací**. Dokud jsou vypnuté, je telefon méně chráněný před škodlivými aplikacemi.
+>
+> - Vypínejte je jen na dobu instalace a **hned potom obojí zase zapněte** (krok 6 návodu). Nainstalovaná aplikace funguje i se zapnutou ochranou.
+> - Google Play Protect nechte zapnutý.
+> - Instalujte jen APK, které máte přímo od autora. Nikdy neinstalujte APK od někoho, koho neznáte.
+>
+> Děláte to na vlastní riziko. Viz [Vyloučení odpovědnosti](#vyloučení-odpovědnosti).
+
+## Sestavení
+
+Potřebujete JDK 17+ a Android SDK (cesta v `local.properties`, který není v repozitáři).
+
+```sh
+./gradlew testDebugUnitTest assembleRelease
+```
+
+Release build se podepisuje klíčem ve složce `signing/` (`keystore.properties` + `.jks`). Ta složka **není** v repozitáři a nikdy tam nesmí být. Bez ní vznikne nepodepsaný `app-release-unsigned.apk`.
+
+Obrázky do README se nahrávají ze simulátoru: `python tools/capture_images.py .`
+
+## Kód
+
+Čistá Java, žádné závislosti, Android 8+ (minSdk 26).
+
+| Soubor | Co dělá |
+|---|---|
+| `CezApi` | stahuje CAPTCHA a časy nízkého tarifu z ČEZ |
+| `HdoStore` | uložené řádky, EAN a vybraný signál |
+| `HdoSchedule` | úseky nízkého tarifu po dnech: běží teď, další přepnutí, mezery v datech |
+| `TariffStatus` | jeden stav pro widget i kalendář: text, další překreslení, docházející data |
+| `TariffBar` | kreslí lištu dne (widget i kalendář) |
+| `HdoWidget`, `WidgetAlarms` | widget a jeho překreslování (přepnutí, půlnoc, čára „teď“) |
+| `HdoCalendar`, `MainActivity` | obrazovka aplikace s kalendářem |
+
+`demo/index.html` je ruční přepis stejné logiky do JavaScriptu a drží se v souladu s kódem v Javě.
+
+## Vyloučení odpovědnosti
+
+Jde o neoficiální hobby projekt, který není spojen s ČEZ Distribuce ani jí podporován. Časy pocházejí z její veřejné stránky „Časy spínání HDO“ a zobrazují se jen pro informaci. Mohou být opožděné, chybné nebo chybět; závazný je rozvrh zveřejněný ČEZ Distribuce.
+
+Aplikace i tento kód se poskytují **„tak, jak jsou“, bez jakékoli záruky**, výslovné či předpokládané. Instalujete a používáte je **na vlastní riziko**. Autor neodpovídá za žádnou škodu ani ztrátu vzniklou jejich použitím, včetně škody na telefonu nebo datech, bezpečnostních problémů způsobených vypnutím ochrany telefonu kvůli instalaci aplikace a nákladů na elektřinu.
+
+## Licence
+
+[MIT](LICENSE).
