@@ -70,9 +70,12 @@ public class HdoWidget extends AppWidgetProvider {
                 v.setTextViewText(R.id.detail, "Klepněte a stáhněte časy NT");
                 break;
             case EXPIRED:
+            case MISSING_TODAY:
                 v.setInt(R.id.root, "setBackgroundResource", R.drawable.bg_expired);
                 v.setTextViewText(R.id.status, "HDO");
-                v.setTextViewText(R.id.detail, "Časy vypršely – klepněte a obnovte");
+                v.setTextViewText(R.id.detail, status.kind == TariffStatus.Kind.EXPIRED
+                        ? "Časy vypršely – klepněte a obnovte"
+                        : "Dnes chybí časy – klepněte a obnovte");
                 break;
             default:
                 v.setInt(R.id.root, "setBackgroundResource", low ? R.drawable.bg_low : R.drawable.bg_high);
@@ -94,7 +97,7 @@ public class HdoWidget extends AppWidgetProvider {
 
         // Varování nahradí řádek s dnešními časy (ty jsou vidět v pruhu), aby se vešlo i do malého widgetu.
         v.setTextViewText(R.id.today, status.expiringSoon
-                ? "⚠ Data jen do " + HdoFormat.dayMonth(status.lastDate) + " – klepněte a obnovte"
+                ? "⚠ Data jen do " + HdoFormat.dayMonth(today) + " – klepněte a obnovte"
                 : "Dnes NT: " + s.describeDay(today));
         return v;
     }

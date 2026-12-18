@@ -6,30 +6,36 @@ import java.time.LocalDateTime;
 /** Stav tarifu v jednom okamžiku. Počítá se na jednom místě pro widget i aplikaci. */
 final class TariffStatus {
 
-    enum Kind { NO_DATA, EXPIRED, LOW, HIGH }
+    /** MISSING_TODAY: pro dnešek ČEZ časy nedal, ale pro některý další den ano. */
+    enum Kind { NO_DATA, EXPIRED, MISSING_TODAY, LOW, HIGH }
 
     final Kind kind;
-    /** "do 15:00", "NT od 13:00", "do půlnoci (dál chybí data)"; prázdné pro NO_DATA a EXPIRED. */
+    /** "do 15:00", "NT od 13:00", "do půlnoci (dál chybí data)"; prázdné bez dnešních dat. */
     final String detail;
-    /** Kdy widget překreslit: přepnutí tarifu nebo nejbližší půlnoc, co nastane dřív. null pro NO_DATA a EXPIRED. */
+    /**
+     * Kdy widget překreslit: přepnutí tarifu nebo nejbližší půlnoc, co nastane dřív.
+     * Pro MISSING_TODAY nejbližší půlnoc; null pro NO_DATA a EXPIRED.
+     */
     final LocalDateTime nextRedraw;
-    /** Data končí dnes nebo zítra – je čas je obnovit. */
+    /** Na zítřek data nejsou (konec stažených dat nebo chybějící den) – je čas je obnovit. */
     final boolean expiringSoon;
-    /** Poslední den stažených dat; null pro NO_DATA. */
-    final LocalDate lastDate;
 
-    private TariffStatus(Kind kind, String detail, LocalDateTime nextRedraw, boolean expiringSoon, LocalDate lastDate) {
+    private TariffStatus(Kind kind, String detail, LocalDateTime nextRedraw, boolean expiringSoon) {
         this.kind = kind;
         this.detail = detail;
         this.nextRedraw = nextRedraw;
         this.expiringSoon = expiringSoon;
-        this.lastDate = lastDate;
     }
 
     static TariffStatus of(HdoSchedule s, LocalDateTime now) {
-        if (s == null) return new TariffStatus(Kind.NO_DATA, "", null, false, null);
+        if (s == null) return new TariffStatus(Kind.NO_DATA, "", null, false);
         LocalDate today = now.toLocalDate();
-        if (!s.hasData(today)) return new TariffStatus(Kind.EXPIRED, "", null, true, s.lastDate());
+        LocalDateTime midnight = today.plusDays(1).atStartOfDay();
+        if (!s.hasData(today)) {
+            return s.lastDate().isAfter(today)
+                    ? new TariffStatus(Kind.MISSING_TODAY, "", midnight, true)
+                    : new TariffStatus(Kind.EXPIRED, "", null, true);
+        }
 
         boolean low = s.isLow(now);
         LocalDateTime next = s.nextSwitch(now);
@@ -43,10 +49,9 @@ final class TariffStatus {
             detail = (low ? "do " : "bez NT do ") + HdoFormat.when(now, end) + " (dál chybí data)";
             changeAt = end;
         }
-        LocalDateTime midnight = today.plusDays(1).atStartOfDay();
         LocalDateTime redraw = changeAt.isBefore(midnight) ? changeAt : midnight;
-        boolean expiring = !s.lastDate().isAfter(today.plusDays(1));
-        return new TariffStatus(low ? Kind.LOW : Kind.HIGH, detail, redraw, expiring, s.lastDate());
+        boolean expiring = !s.hasData(today.plusDays(1));
+        return new TariffStatus(low ? Kind.LOW : Kind.HIGH, detail, redraw, expiring);
     }
 
     boolean hasToday() {

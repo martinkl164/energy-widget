@@ -197,10 +197,11 @@
       <h3>Scénář dat</h3>
       <div class="seg" id="scenarios">
         <button data-sc="fresh" class="on">Čerstvě stažená (7 dní)</button>
-        <button data-sc="ending">Končí zítra</button>
+        <button data-sc="ending">Končí dnes</button>
         <button data-sc="expired">Vypršela</button>
         <button data-sc="none">Po instalaci</button>
-        <button data-sc="gap">Chybí den</button>
+        <button data-sc="gap">Chybí zítřek</button>
+        <button data-sc="missing">Chybí dnešek</button>
       </div>
       <div style="margin-top:12px" class="seg" id="sizes">
         <span class="note" style="align-self:center">Velikost widgetu:</span>
@@ -234,16 +235,28 @@
 </main>
 
 <script>
-/* ======================= logika (port z HdoSchedule.java) ======================= */
+/* ======================= formátování (port z HdoFormat.java) ======================= */
 const MIN = 60000, DAY_MIN = 1440;
 const WD = ["ne", "po", "út", "st", "čt", "pá", "so"];
 const pad = n => String(n).padStart(2, "0");
 const fmt = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
 const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+/** datum jako "2026-12-18" (klíč do mapy dnů) a zpět */
 const key = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const fromKey = k => { const [y, m, d] = k.split("-"); return new Date(+y, m - 1, +d); };
 const minuteOfDay = d => d.getHours() * 60 + d.getMinutes();
-const dm = d => d.getDate() + ". " + (d.getMonth() + 1) + ".";
+const dayMonth = d => d.getDate() + ". " + (d.getMonth() + 1) + ".";
+
+/* kdy nastane okamžik t z pohledu now (port z HdoFormat.when) */
+function whenText(now, t) {
+  const time = fmt(minuteOfDay(t)), today = dayStart(now), td = dayStart(t);
+  if (key(td) === key(today)) return time;
+  if (key(td) === key(addDays(today, 1))) return time === "00:00" ? "půlnoci" : "zítra " + time;
+  return WD[t.getDay()] + " " + time;
+}
+
+/* ======================= logika (port z HdoSchedule.java a Segment.java) ======================= */
 
 function parseCasy(text) {
   const day = new Uint8Array(DAY_MIN);
@@ -258,10 +271,24 @@ function parseCasy(text) {
   return day;
 }
 
+/** datum z API (port z CezApi.parseDate): "17.12.2026", "1.2.2026", "17.12.26" nebo "2026-12-17" */
 function parseDatum(s) {
-  const p = s.trim().split(".");
-  let y = parseInt(p[2]); if (y < 100) y += 2000;
+  s = s.trim();
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  if (iso) return new Date(+iso[1], iso[2] - 1, +iso[3]);
+  const p = s.split(".");
+  if (p.length < 3) throw new Error("Neznámý formát data: " + s);
+  let y = parseInt(p[2].trim().split(/\s/)[0]); if (y < 100) y += 2000;
   return new Date(y, parseInt(p[1]) - 1, parseInt(p[0]));
+}
+
+/** souvislý úsek NT během dne v minutách od půlnoci: [start, end) */
+class Segment {
+  constructor(start, end) { this.start = start; this.end = end; }
+  length() { return this.end - this.start; }
+  contains(m) { return m >= this.start && m < this.end; }
+  isOverAt(m) { return m >= this.end; }
+  label() { return fmt(this.start) + "–" + fmt(this.end); }
 }
 
 function segments(day) {
@@ -269,7 +296,7 @@ function segments(day) {
   while (i < day.length) {
     if (!day[i]) { i++; continue; }
     const s = i; while (i < day.length && day[i]) i++;
-    out.push([s, i]);
+    out.push(new Segment(s, i));
   }
   return out;
 }
@@ -277,31 +304,37 @@ function segments(day) {
 class Schedule {
   constructor(byDate) { this.days = new Map(); for (const [k, v] of byDate) this.days.set(k, parseCasy(v)); }
   has(d) { return this.days.has(key(d)); }
-  lastDate() { const ks = [...this.days.keys()].sort(); const [y, m, d] = ks[ks.length - 1].split("-"); return new Date(+y, m - 1, +d); }
+  firstDate() { return fromKey([...this.days.keys()].sort()[0]); }
+  lastDate() { const ks = [...this.days.keys()].sort(); return fromKey(ks[ks.length - 1]); }
   isLow(t) { return this.days.get(key(t))[minuteOfDay(t)] === 1; }
+  /**
+   * jako v Javě po minutách na hodinách (ne v absolutním čase). Rozdíl: přepnutí v jarní mezeře (02:00–02:59)
+   * Date posune o hodinu (02:30 → 03:30), Java vrátí 02:30 a alarm dá na 03:00 (WidgetAlarms.alarmMillis).
+   */
   nextSwitch(now) {
     const cur = this.isLow(now);
-    let t = new Date(Math.floor(now.getTime() / MIN) * MIN + MIN);
-    while (this.has(t)) {
-      if (this.isLow(t) !== cur) return t;
-      t = new Date(t.getTime() + MIN);
+    let d = dayStart(now), m = minuteOfDay(now) + 1;
+    for (;;) {
+      if (m === DAY_MIN) { d = addDays(d, 1); m = 0; }
+      const day = this.days.get(key(d));
+      if (!day) return null;
+      if ((day[m] === 1) !== cur) return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, m);
+      m++;
     }
-    return null;
   }
-  /** úseky NT [od, do) v minutách; null = pro den chybí data */
+  /** úseky NT (Segment); null = pro den chybí data */
   segments(d) { const day = this.days.get(key(d)); return day ? segments(day) : null; }
   /** první půlnoc po dnešku, pro kterou chybí data (díra nebo konec stažených dat) */
   dataEnd(now) { let d = addDays(dayStart(now), 1); while (this.has(d)) d = addDays(d, 1); return d; }
   describeDay(d) {
     const day = this.days.get(key(d));
     if (!day) return "neznámé";
-    const s = segments(day).map(([a, b]) => fmt(a) + "–" + fmt(b)).join(", ");
+    const s = segments(day).map(g => g.label()).join(", ");
     return s || "žádný NT";
   }
 }
 
 /* ======================= simulovaná data ČEZ ======================= */
-const SIGNALS = ["a1b4dp04", "a3b7dp01"];
 function fakeCez(start, days) {
   const out = [];
   for (let i = 0; i < days; i++) {
@@ -316,67 +349,78 @@ function fakeCez(start, days) {
   return out;
 }
 
-/* ======================= stav ======================= */
-const st = {
+/* ======================= stav simulátoru ======================= */
+const state = {
   now: new Date(Math.floor(Date.now() / MIN) * MIN),
   signals: null, signal: "a1b4dp04", ean: "859182400123456789",
   exact: true, playing: null, lastWidget: "", captcha: "",
 };
-st.signals = fakeCez(dayStart(st.now), 7);
+state.signals = fakeCez(dayStart(state.now), 7);
 
+/** názvy signálů v datech, abecedně (port z SignalRow.signalNames) */
+const signalNames = rows => [...new Set(rows.map(o => o.signal))].sort();
+
+/* rozvrh zvoleného signálu (port z HdoSchedule.fromRows) */
 function schedule() {
-  if (!st.signals) return null;
-  const by = new Map();
-  for (const o of st.signals) {
-    if (o.signal !== st.signal) continue;
-    const k = key(parseDatum(o.datum));
-    by.set(k, by.has(k) ? by.get(k) + "; " + o.casy : o.casy);
+  if (!state.signals) return null;
+  const byDate = new Map();
+  for (const o of state.signals) {
+    if (o.signal !== state.signal) continue;
+    let k;
+    try { k = key(parseDatum(o.datum)); } catch { continue; } // nečitelné datum: řádek přeskočit (jako SignalRow.listFromJson)
+    if (k.includes("NaN")) continue;
+    byDate.set(k, byDate.has(k) ? byDate.get(k) + "; " + o.casy : o.casy);
   }
-  return by.size ? new Schedule(by) : null;
-}
-
-/* ======================= widget (port z HdoWidget.java) ======================= */
-function whenText(now, t) {
-  const time = fmt(minuteOfDay(t)), today = dayStart(now), td = dayStart(t);
-  if (key(td) === key(today)) return time;
-  if (key(td) === key(addDays(today, 1))) return time === "00:00" ? "půlnoci" : "zítra " + time;
-  return WD[t.getDay()] + " " + time;
+  return byDate.size ? new Schedule(byDate) : null;
 }
 
 /* stav tarifu (port z TariffStatus.java): sdílí widget, panel i kalendář */
 function tariffStatus(s, now) {
-  const today = dayStart(now);
-  if (!s) return { kind: "none", nextRedraw: null };
-  if (!s.has(today)) return { kind: "expired", nextRedraw: null, expiringSoon: true, lastDate: s.lastDate() };
-  const low = s.isLow(now), next = s.nextSwitch(now), midnight = addDays(today, 1);
+  const today = dayStart(now), midnight = addDays(today, 1);
+  if (!s) return { kind: "none", nextRedraw: null, expiringSoon: false };
+  if (!s.has(today)) return s.lastDate() > today
+    ? { kind: "missing", nextRedraw: midnight, expiringSoon: true }   // dnes chybí, další dny data jsou
+    : { kind: "expired", nextRedraw: null, expiringSoon: true };
+  const low = s.isLow(now), next = s.nextSwitch(now);
   let detail, target;
   if (next) { target = next; detail = (low ? "do " : "NT od ") + whenText(now, next); }
   else { target = s.dataEnd(now); detail = (low ? "do " : "bez NT do ") + whenText(now, target) + " (dál chybí data)"; }
+  // varovat, když na zítřek data nejsou (konec dat nebo chybějící den)
   return { kind: low ? "low" : "high", detail, nextRedraw: target < midnight ? target : midnight,
-           expiringSoon: s.lastDate() <= addDays(today, 1), lastDate: s.lastDate() };
+           expiringSoon: !s.has(midnight) };
 }
+
+/* ======================= widget (port z HdoWidget.java a TariffBar.java) ======================= */
 
 function drawBar(cv, segs, now, low) {
   const c = cv.getContext("2d"), w = 720, h = 48, top = 10, bottom = h - 10, r = (bottom - top) / 2;
   c.clearRect(0, 0, w, h);
-  const rr = (x1, y1, x2, y2, rad, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x1, y1, x2 - x1, y2 - y1, Math.min(rad, (x2 - x1) / 2)); c.fill(); };
-  rr(0, top, w, bottom, r, "rgba(255,255,255,0.25)");
-  for (const [a, b] of segs) rr(w * a / DAY_MIN, top, w * b / DAY_MIN, bottom, r, low ? "#FFFFFF" : "#4CD07D");
+  const pill = (x1, y1, x2, y2, rad, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x1, y1, x2 - x1, y2 - y1, Math.min(rad, (x2 - x1) / 2)); c.fill(); };
+  pill(0, top, w, bottom, r, "rgba(255,255,255,0.25)");
+  for (const g of segs) pill(w * g.start / DAY_MIN, top, w * g.end / DAY_MIN, bottom, r, low ? "#FFFFFF" : "#4CD07D");
   c.fillStyle = "rgba(0,0,0,0.376)";
   for (let hr = 6; hr < 24; hr += 6) { const x = w * hr / 24; c.fillRect(x - 1, top + 6, 2, bottom - top - 12); }
   const x = w * minuteOfDay(now) / DAY_MIN;
-  rr(x - 4, 0, x + 4, h, 4, "#000"); rr(x - 2, 2, x + 2, h - 2, 2, "#fff");
+  pill(x - 4, 0, x + 4, h, 4, "#000"); pill(x - 2, 2, x + 2, h - 2, 2, "#fff");
 }
 
 const $ = id => document.getElementById(id);
 
+/* widget bez dnešních dat: [barva, text] */
+const NO_TODAY = {
+  none: ["high", "Klepněte a stáhněte časy NT"],
+  expired: ["expired", "Časy vypršely – klepněte a obnovte"],
+  missing: ["expired", "Dnes chybí časy – klepněte a obnovte"],
+};
+
 function renderWidget(s, now) {
   const W = $("widget"), today = dayStart(now), status = tariffStatus(s, now);
   W.classList.remove("low", "high", "expired");
-  if (status.kind === "none" || status.kind === "expired") {
-    W.classList.add(s ? "expired" : "high");
+  if (NO_TODAY[status.kind]) {
+    const [cls, text] = NO_TODAY[status.kind];
+    W.classList.add(cls);
     $("wStatus").textContent = "HDO";
-    $("wDetail").textContent = s ? "Časy vypršely – klepněte a obnovte" : "Klepněte a stáhněte časy NT";
+    $("wDetail").textContent = text;
     $("wBar").classList.add("hidden"); $("wToday").classList.add("hidden");
     return $("wStatus").textContent + " · " + $("wDetail").textContent;
   }
@@ -388,40 +432,39 @@ function renderWidget(s, now) {
   drawBar($("wBar"), s.segments(today), now, low);
   // varování nahradí řádek s dnešními časy (ty jsou vidět v pruhu), aby se vešlo i do malého widgetu
   $("wToday").textContent = status.expiringSoon
-    ? "⚠ Data jen do " + dm(status.lastDate) + " – klepněte a obnovte"
+    ? "⚠ Data jen do " + dayMonth(today) + " – klepněte a obnovte"
     : "Dnes NT: " + s.describeDay(today);
   return $("wStatus").textContent + " · " + $("wDetail").textContent;
 }
 
 /* ======================= panel ======================= */
-function fmtDT(d) { return WD[d.getDay()] + " " + dm(d) + " " + fmt(minuteOfDay(d)); }
+function fmtDT(d) { return WD[d.getDay()] + " " + dayMonth(d) + " " + fmt(minuteOfDay(d)); }
 
 function renderPanel(s, now) {
   $("clock").firstChild.textContent = fmt(minuteOfDay(now));
-  $("clockDate").textContent = WD[now.getDay()] + " " + dm(now) + now.getFullYear();
+  $("clockDate").textContent = WD[now.getDay()] + " " + dayMonth(now) + now.getFullYear();
   $("sbClock").textContent = fmt(minuteOfDay(now));
   $("timeSlider").value = minuteOfDay(now);
 
-  $("kSignal").textContent = st.signals ? st.signal : "–";
-  $("kValid").textContent = s ? WD[s.lastDate().getDay()] + " " + dm(s.lastDate()) + " včetně" : "nic nestaženo";
+  $("kSignal").textContent = state.signals ? state.signal : "–";
+  $("kValid").textContent = s ? WD[s.lastDate().getDay()] + " " + dayMonth(s.lastDate()) + " včetně" : "nic nestaženo";
   const next = tariffStatus(s, now).nextRedraw;
   $("kAlarm").textContent = next
-    ? fmtDT(next) + ":02 " + (st.exact ? "(přesný alarm)" : "(nepřesný alarm, může přijít o pár minut později)")
+    ? fmtDT(next) + ":02 " + (state.exact ? "(přesný alarm)" : "(nepřesný alarm, může přijít o pár minut později)")
       + " · čára „teď“ každých 10 min, když telefon nespí · pojistka každých 30 min"
     : "jen každých 30 min (updatePeriodMillis), widget čeká na nová data";
 
   const tb = $("table"); tb.innerHTML = "";
   if (!s) { $("tableNote").textContent = "Žádná data. Otevřete aplikaci (klepněte na widget) a stáhněte časy."; return; }
   $("tableNote").textContent = "";
-  const first = [...s.days.keys()].sort()[0].split("-");
-  for (let d = new Date(+first[0], first[1] - 1, +first[2]); d <= s.lastDate(); d = addDays(d, 1)) {
+  for (let d = s.firstDate(); d <= s.lastDate(); d = addDays(d, 1)) {
     const tr = document.createElement("tr");
     if (key(d) === key(now)) tr.className = "today";
     const bar = document.createElement("div"); bar.className = "daybar";
-    for (const [a, b] of s.segments(d) || []) {
-      const el = document.createElement("b"); el.style.left = (a / 14.4) + "%"; el.style.width = ((b - a) / 14.4) + "%"; bar.appendChild(el);
+    for (const g of s.segments(d) || []) {
+      const el = document.createElement("b"); el.style.left = (g.start / 14.4) + "%"; el.style.width = (g.length() / 14.4) + "%"; bar.appendChild(el);
     }
-    tr.innerHTML = `<td>${WD[d.getDay()]} ${dm(d)}</td><td>${s.describeDay(d)}</td><td></td>`;
+    tr.innerHTML = `<td>${WD[d.getDay()]} ${dayMonth(d)}</td><td>${s.describeDay(d)}</td><td></td>`;
     tr.lastChild.appendChild(bar);
     tb.appendChild(tr);
   }
@@ -430,23 +473,23 @@ function renderPanel(s, now) {
 function log(text) {
   const L = $("log");
   if (L.firstChild && L.firstChild.classList && L.firstChild.classList.contains("note")) L.innerHTML = "";
-  const d = document.createElement("div"); d.textContent = fmtDT(st.now) + "  →  " + text;
+  const d = document.createElement("div"); d.textContent = fmtDT(state.now) + "  →  " + text;
   L.prepend(d);
 }
 
 function render() {
   const s = schedule();
-  const w = renderWidget(s, st.now);
-  if (st.lastWidget && w !== st.lastWidget) log(w);
-  st.lastWidget = w;
-  renderPanel(s, st.now);
+  const w = renderWidget(s, state.now);
+  if (state.lastWidget && w !== state.lastWidget) log(w);
+  state.lastWidget = w;
+  renderPanel(s, state.now);
   renderAppPreview(s);
 }
 
 /* ======================= aplikace (port z MainActivity.java) ======================= */
 function newCaptcha() {
   const chars = "ABCDEFHJKLMNPRSTUVWXYZ2345678";
-  st.captcha = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  state.captcha = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
   const c = $("captcha").getContext("2d");
   c.fillStyle = "#f4f4f4"; c.fillRect(0, 0, 250, 100);
   for (let i = 0; i < 6; i++) {
@@ -454,7 +497,7 @@ function newCaptcha() {
     c.beginPath(); c.moveTo(Math.random() * 250, Math.random() * 100); c.bezierCurveTo(Math.random() * 250, Math.random() * 100, Math.random() * 250, Math.random() * 100, Math.random() * 250, Math.random() * 100); c.stroke();
   }
   c.font = "bold 46px Georgia, serif"; c.textBaseline = "middle";
-  [...st.captcha].forEach((ch, i) => {
+  [...state.captcha].forEach((ch, i) => {
     c.save(); c.translate(38 + i * 52, 52 + (Math.random() * 14 - 7)); c.rotate((Math.random() - .5) * .5);
     c.fillStyle = `hsl(${Math.random() * 360},45%,30%)`; c.fillText(ch, -14, 0); c.restore();
   });
@@ -470,10 +513,12 @@ function download() {
   $("download").disabled = true; setMsg("Stahuji časy od ČEZ…", true);
   setTimeout(() => {
     $("download").disabled = false;
-    if (code.toUpperCase() !== st.captcha) { setMsg("Kód z obrázku nesouhlasí. Opište prosím nový."); newCaptcha(); return; }
-    st.ean = ean;
-    st.signals = fakeCez(dayStart(st.now), 7);
-    if (!SIGNALS.includes(st.signal)) st.signal = SIGNALS[0];
+    if (code.toUpperCase() !== state.captcha) { setMsg("Kód z obrázku nesouhlasí. Opište prosím nový."); newCaptcha(); return; }
+    state.ean = ean;
+    state.signals = fakeCez(dayStart(state.now), 7);
+    // zvolený signál zůstane, pokud v nových datech je; jinak první (port z HdoStore.saveDownload)
+    const names = signalNames(state.signals);
+    if (!names.includes(state.signal)) state.signal = names[0];
     setMsg("Staženo.", true);
     markScenario("fresh");
     newCaptcha(); renderSignals(); render();
@@ -482,10 +527,10 @@ function download() {
 
 function renderSignals() {
   const box = $("signalBox"), sel = $("signal");
-  if (!st.signals) { box.classList.add("hidden"); return; }
-  const names = [...new Set(st.signals.map(o => o.signal))].sort();
+  if (!state.signals) { box.classList.add("hidden"); return; }
+  const names = signalNames(state.signals);
   box.classList.toggle("hidden", names.length < 2);
-  sel.innerHTML = names.map(n => `<option ${n === st.signal ? "selected" : ""}>${n}</option>`).join("");
+  sel.innerHTML = names.map(n => `<option ${n === state.signal ? "selected" : ""}>${n}</option>`).join("");
 }
 
 const MON = ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"];
@@ -493,21 +538,22 @@ const WD_LONG = ["neděle", "pondělí", "úterý", "středa", "čtvrtek", "pát
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function renderAppPreview(s) {
-  $("exactBtn").classList.toggle("hidden", st.exact);
+  $("exactBtn").classList.toggle("hidden", state.exact);
   const P = $("appPreview");
   if (!s) { P.innerHTML = `<div class="cal-empty">Zatím nemáte stažené žádné časy.</div>`; return; }
 
-  const today = dayStart(st.now), nowMin = minuteOfDay(st.now);
+  const today = dayStart(state.now), nowMin = minuteOfDay(state.now);
   let html = "";
 
   // stav teď
-  const status = tariffStatus(s, st.now);
+  const status = tariffStatus(s, state.now);
   if (status.kind === "low" || status.kind === "high") {
     const low = status.kind === "low";
     html += `<div class="cal-now ${status.kind}"><span class="dot"></span>
       <div><b>${low ? "Teď běží nízký tarif" : "Teď běží vysoký tarif"}</b><small>${esc(status.detail)}</small></div></div>`;
   } else {
-    html += `<div class="cal-now expired"><span class="dot"></span><div><b>Data vypršela</b><small>stáhněte nové časy</small></div></div>`;
+    const title = status.kind === "missing" ? "Dnes chybí data" : "Data vypršela";
+    html += `<div class="cal-now expired"><span class="dot"></span><div><b>${title}</b><small>stáhněte nové časy</small></div></div>`;
   }
 
   // osa hodin
@@ -516,18 +562,15 @@ function renderAppPreview(s) {
   for (let d = today; d <= s.lastDate(); d = addDays(d, 1)) {
     const isToday = key(d) === key(today), isWeekend = d.getDay() === 0 || d.getDay() === 6;
     const daySegs = s.segments(d), missing = daySegs === null, segs = daySegs || [];
-    const total = segs.reduce((a, [x, y]) => a + (y - x), 0);
-    const bars = segs.map(([a, b]) => {
-      const active = isToday && nowMin >= a && nowMin < b;
-      return `<b class="${active ? "active" : ""}" style="left:${a / 14.4}%;width:${(b - a) / 14.4}%"></b>`;
-    }).join("");
+    const total = segs.reduce((sum, g) => sum + g.length(), 0);
+    const active = g => isToday && g.contains(nowMin), past = g => isToday && g.isOverAt(nowMin);
+    const bars = segs.map(g =>
+      `<b class="${active(g) ? "active" : ""}" style="left:${g.start / 14.4}%;width:${g.length() / 14.4}%"></b>`).join("");
     const ticks = [6, 12, 18].map(h => `<u style="left:${h / 24 * 100}%"></u>`).join("");
-    const marker = isToday ? `<em style="left:${nowMin / 14.4}%"></em>` : "";
+    // bez dat pro den: prázdný pruh bez čáry „teď“ (jako HdoCalendar)
+    const marker = isToday && !missing ? `<em style="left:${nowMin / 14.4}%"></em>` : "";
     const chips = missing ? `<span class="chip missing">chybí data</span>` : segs.length
-      ? segs.map(([a, b]) => {
-          const active = isToday && nowMin >= a && nowMin < b, past = isToday && nowMin >= b;
-          return `<span class="chip ${active ? "active" : ""} ${past ? "past" : ""}">${fmt(a)}–${fmt(b)}</span>`;
-        }).join("")
+      ? segs.map(g => `<span class="chip ${active(g) ? "active" : ""} ${past(g) ? "past" : ""}">${g.label()}</span>`).join("")
       : `<span class="chip none">žádný NT</span>`;
     html += `<div class="cal-day ${isToday ? "today" : ""} ${isWeekend ? "weekend" : ""}">
       <div class="cal-date"><span>${isToday ? "Dnes" : WD_LONG[d.getDay()]}</span><b>${d.getDate()}.</b><small>${MON[d.getMonth()]}</small></div>
@@ -537,50 +580,52 @@ function renderAppPreview(s) {
       </div></div>`;
   }
 
-  const last = s.lastDate();
-  html += `<div class="cal-foot">Platí do ${WD_LONG[last.getDay()]} ${last.getDate()}. ${last.getMonth() + 1}. Pak sem znovu opište kód.</div>`;
+  const last = s.lastDate(), lastText = WD_LONG[last.getDay()] + " " + dayMonth(last);
+  html += `<div class="cal-foot">${status.kind === "expired"
+    ? `Data platila do ${lastText} Opište nový kód a stáhněte aktuální časy.`
+    : `Platí do ${lastText} Pak sem znovu opište kód.`}</div>`;
   P.innerHTML = html;
 }
 
-function openApp() { $("home").classList.add("hidden"); $("app").classList.remove("hidden"); $("ean").value = st.ean || ""; setMsg(""); newCaptcha(); renderSignals(); render(); }
+function openApp() { $("home").classList.add("hidden"); $("app").classList.remove("hidden"); $("ean").value = state.ean || ""; setMsg(""); newCaptcha(); renderSignals(); render(); }
 function goHome() { $("app").classList.add("hidden"); $("home").classList.remove("hidden"); }
 
 /* ======================= ovládání ======================= */
-function setNow(d) { st.now = new Date(Math.floor(d.getTime() / MIN) * MIN); render(); }
+function setNow(d) { state.now = new Date(Math.floor(d.getTime() / MIN) * MIN); render(); }
 function markScenario(sc) { document.querySelectorAll("#scenarios button").forEach(b => b.classList.toggle("on", b.dataset.sc === sc)); }
 
-document.querySelectorAll("[data-shift]").forEach(b => b.onclick = () => setNow(new Date(st.now.getTime() + b.dataset.shift * MIN)));
-$("timeSlider").oninput = e => { const d = dayStart(st.now); setNow(new Date(d.getTime() + e.target.value * MIN)); };
+document.querySelectorAll("[data-shift]").forEach(b => b.onclick = () => setNow(new Date(state.now.getTime() + b.dataset.shift * MIN)));
+$("timeSlider").oninput = e => { const d = dayStart(state.now); setNow(new Date(d.getTime() + e.target.value * MIN)); };
 $("jumpNext").onclick = () => {
-  const s = schedule(); if (!s || !s.has(st.now)) return;
-  setNow(s.nextSwitch(st.now) || s.dataEnd(st.now));
+  const s = schedule(); if (!s || !s.has(state.now)) return;
+  setNow(s.nextSwitch(state.now) || s.dataEnd(state.now));
 };
 $("play").onclick = () => {
-  if (st.playing) { clearInterval(st.playing); st.playing = null; $("play").textContent = "▶ Přehrát"; return; }
+  if (state.playing) { clearInterval(state.playing); state.playing = null; $("play").textContent = "▶ Přehrát"; return; }
   $("play").textContent = "⏸ Pauza";
-  st.playing = setInterval(() => setNow(new Date(st.now.getTime() + $("speed").value * MIN)), 120);
+  state.playing = setInterval(() => setNow(new Date(state.now.getTime() + $("speed").value * MIN)), 120);
 };
 document.querySelectorAll("#scenarios button").forEach(b => b.onclick = () => {
-  const today = dayStart(st.now);
-  st.signals = { fresh: fakeCez(today, 7), ending: fakeCez(addDays(today, -5), 7), expired: fakeCez(addDays(today, -8), 7), none: null,
-    gap: fakeCez(today, 7).filter(o => key(parseDatum(o.datum)) !== key(addDays(today, 1))) }[b.dataset.sc];
+  const today = dayStart(state.now);
+  const without = (rows, day) => rows.filter(o => key(parseDatum(o.datum)) !== key(day));
+  state.signals = { fresh: fakeCez(today, 7), ending: fakeCez(addDays(today, -6), 7), expired: fakeCez(addDays(today, -8), 7), none: null,
+    gap: without(fakeCez(today, 7), addDays(today, 1)), missing: without(fakeCez(addDays(today, -1), 7), today) }[b.dataset.sc];
   markScenario(b.dataset.sc); renderSignals(); render();
 });
 document.querySelectorAll("#sizes button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#sizes button").forEach(x => x.classList.toggle("on", x === b));
   $("widget").classList.remove("w2", "w3", "w4"); $("widget").classList.add(b.dataset.size);
 });
-$("exact").onchange = e => { st.exact = e.target.checked; render(); };
-$("exactBtn").onclick = () => { st.exact = true; $("exact").checked = true; render(); };
+$("exact").onchange = e => { state.exact = e.target.checked; render(); };
+$("exactBtn").onclick = () => { state.exact = true; $("exact").checked = true; render(); };
 $("widget").onclick = openApp; $("appIcon").onclick = openApp;
 $("navBack").onclick = goHome; $("navHome").onclick = goHome;
 $("newCaptcha").onclick = newCaptcha; $("captcha").onclick = newCaptcha;
 $("download").onclick = download;
 $("code").onkeydown = e => { if (e.key === "Enter") download(); };
-$("signal").onchange = e => { st.signal = e.target.value; render(); };
+$("signal").onchange = e => { state.signal = e.target.value; render(); };
 
 render();
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

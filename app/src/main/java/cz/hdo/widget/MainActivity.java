@@ -192,8 +192,7 @@ public class MainActivity extends Activity {
                 message.setText(text);
                 if (success) {
                     refreshSignalPicker();
-                    showCalendar();
-                    HdoWidget.updateAll(this);
+                    onDataChanged();
                 }
                 loadCaptcha(); // kód platí jen jednou
             });
@@ -214,13 +213,18 @@ public class MainActivity extends Activity {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
                 HdoStore.saveSelectedSignal(MainActivity.this, names.get(pos));
-                showCalendar();
-                HdoWidget.updateAll(MainActivity.this);
+                onDataChanged();
             }
 
             @Override
             public void onNothingSelected(AdapterView<?> parent) {}
         });
+    }
+
+    /** Po stažení nebo změně signálu: překreslit kalendář i widget. */
+    private void onDataChanged() {
+        showCalendar();
+        HdoWidget.updateAll(this);
     }
 
     private void showCalendar() {

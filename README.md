@@ -21,8 +21,8 @@ An Android home-screen widget for ČEZ Distribuce customers with **HDO** (ripple
 The switching times change every day, and ČEZ publishes them only about a week ahead, behind a CAPTCHA. So the app keeps the work to **one short visit a week**:
 
 1. **Once a week: type the code.** Enter your EAN (from the electricity bill) and the characters from the picture. The app downloads the next ~7 days for your HDO signal.
-2. **The widget switches itself.** It schedules a redraw at every switch and at midnight, so it turns green exactly when the low tariff starts, with no internet needed.
-3. **A day before the data runs out, it tells you.** Tap the widget, type a new code, done.
+2. **The widget switches itself.** It schedules a redraw at every switch and at midnight, so it turns green exactly when the low tariff starts, with no internet needed. On Android 12+ that needs the exact-alarm permission (the app shows a button for it); without it the switch can come a few minutes late.
+3. **On the last day of data, it tells you.** The same happens the day before a day ČEZ didn't publish. Tap the widget, type a new code, done.
 
 ## The widget
 
@@ -32,7 +32,7 @@ The bar is today from midnight to midnight: light blocks are the low tariff, the
 |---|---|
 | <img src="docs/img/state-low.png" width="400" alt="Green widget: NÍZKÝ TARIF, do 14:30"> | <img src="docs/img/state-high.png" width="400" alt="Dark widget: Vysoký tarif, NT od 20:00"> |
 | **Data ending**: the bottom line asks for a refresh | **Expired**: tap to download new times |
-| <img src="docs/img/state-ending.png" width="400" alt="Green widget with the warning Data jen do 19. 12."> | <img src="docs/img/state-expired.png" width="400" alt="Orange widget: Časy vypršely – klepněte a obnovte"> |
+| <img src="docs/img/state-ending.png" width="400" alt="Green widget with the warning Data jen do 18. 12."> | <img src="docs/img/state-expired.png" width="400" alt="Orange widget: Časy vypršely – klepněte a obnovte"> |
 
 ## The app
 
@@ -41,7 +41,7 @@ The bar is today from midnight to midnight: light blocks are the low tariff, the
 Tap the widget to open the app: what's on now, then one card per day with its low-tariff blocks and total hours.
 
 - Today's past blocks are struck through, the running one is highlighted.
-- Weekends are tinted; a day ČEZ didn't publish shows “chybí data”.
+- Weekends are tinted; a day ČEZ didn't publish shows “chybí data”. If that day is today, the widget turns orange and asks for a refresh.
 - Several HDO signals (boiler, heating)? Pick the one the widget should follow.
 - Only your EAN leaves the phone, and only to ČEZ.
 
@@ -49,7 +49,7 @@ Tap the widget to open the app: what's on now, then one card per day with its lo
 
 ## Try it in the browser
 
-The [simulator](https://martinkl164.github.io/energy-widget/demo/) runs the same logic as the app. You can move the time or play a whole day, switch data scenarios (fresh, ending, expired, missing day) and widget sizes, and go through the download with a fake CAPTCHA.
+The [simulator](https://martinkl164.github.io/energy-widget/demo/) runs the same logic as the app. You can move the time or play a whole day, switch data scenarios (fresh, ending today, expired, missing tomorrow, missing today) and widget sizes, and go through the download with a fake CAPTCHA.
 
 [![The simulator: a phone with the widget next to time and scenario controls](docs/img/simulator.png)](https://martinkl164.github.io/energy-widget/demo/)
 

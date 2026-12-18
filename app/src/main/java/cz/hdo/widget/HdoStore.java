@@ -61,10 +61,10 @@ public final class HdoStore {
                 .apply();
     }
 
-    /** Uložené řádky. Čte i formát starší verze (datum "17.12.2026"). */
+    /** Uložené řádky (formát z {@link #saveDownload}). Čte i datum starší verze ("17.12.2026"). */
     public static List<SignalRow> rows(Context c) {
         try {
-            return CezApi.parseRows(new JSONArray(prefs(c).getString(KEY_ROWS, "[]")));
+            return SignalRow.listFromJson(new JSONArray(prefs(c).getString(KEY_ROWS, "[]")));
         } catch (JSONException e) {
             return new ArrayList<>();
         }

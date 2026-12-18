@@ -19,8 +19,8 @@ Widget na plochu Androidu pro zákazníky ČEZ Distribuce s **HDO** (hromadné d
 Časy spínání se mění každý den a ČEZ je zveřejňuje jen asi týden dopředu, a to za CAPTCHA kódem. Aplikace proto vystačí s **jednou krátkou návštěvou týdně**:
 
 1. **Jednou týdně opište kód.** Zadejte EAN (z faktury za elektřinu) a znaky z obrázku. Aplikace stáhne časy vašeho signálu HDO na dalších ~7 dní.
-2. **Widget se přepíná sám.** Naplánuje si překreslení na každé přepnutí a na půlnoc, takže zezelená přesně ve chvíli, kdy začne nízký tarif, a internet k tomu nepotřebuje.
-3. **Den předtím, než data dojdou, upozorní.** Klepněte na widget, opište nový kód a je hotovo.
+2. **Widget se přepíná sám.** Naplánuje si překreslení na každé přepnutí a na půlnoc, takže zezelená přesně ve chvíli, kdy začne nízký tarif, a internet k tomu nepotřebuje. Na Androidu 12 a novějším k tomu potřebuje oprávnění k přesným alarmům (aplikace na něj ukáže tlačítko); bez něj se může přepnout o pár minut později.
+3. **Poslední den dat upozorní.** Stejně tak den před dnem, který ČEZ nezveřejnil. Klepněte na widget, opište nový kód a je hotovo.
 
 ## Widget
 
@@ -30,7 +30,7 @@ Lišta je dnešek od půlnoci do půlnoci: světlé úseky jsou nízký tarif, �
 |---|---|
 | <img src="docs/img/state-low.png" width="400" alt="Zelený widget: NÍZKÝ TARIF, do 14:30"> | <img src="docs/img/state-high.png" width="400" alt="Tmavý widget: Vysoký tarif, NT od 20:00"> |
 | **Data docházejí**: spodní řádek žádá o obnovení | **Vypršelo**: klepnutím stáhnete nové časy |
-| <img src="docs/img/state-ending.png" width="400" alt="Zelený widget s upozorněním Data jen do 19. 12."> | <img src="docs/img/state-expired.png" width="400" alt="Oranžový widget: Časy vypršely – klepněte a obnovte"> |
+| <img src="docs/img/state-ending.png" width="400" alt="Zelený widget s upozorněním Data jen do 18. 12."> | <img src="docs/img/state-expired.png" width="400" alt="Oranžový widget: Časy vypršely – klepněte a obnovte"> |
 
 ## Aplikace
 
@@ -39,7 +39,7 @@ Lišta je dnešek od půlnoci do půlnoci: světlé úseky jsou nízký tarif, �
 Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý den s úseky nízkého tarifu a celkovým počtem hodin.
 
 - Dnešní uplynulé úseky jsou přeškrtnuté, právě běžící je zvýrazněný.
-- Víkendy jsou podbarvené; den, který ČEZ nezveřejnil, ukazuje „chybí data“.
+- Víkendy jsou podbarvené; den, který ČEZ nezveřejnil, ukazuje „chybí data“. Když je to dnešek, widget zoranžoví a požádá o obnovení.
 - Máte víc signálů HDO (bojler, topení)? Vyberte ten, který má widget sledovat.
 - Z telefonu odchází jen váš EAN, a to jen na ČEZ.
 
@@ -47,7 +47,7 @@ Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý
 
 ## Vyzkoušejte v prohlížeči
 
-[Simulátor](https://martinkl164.github.io/energy-widget/demo/) používá stejnou logiku jako aplikace. Můžete posouvat čas nebo přehrát celý den, přepínat scénáře dat (čerstvá, končí, vypršela, chybí den) a velikosti widgetu a vyzkoušet si stažení s falešnou CAPTCHA.
+[Simulátor](https://martinkl164.github.io/energy-widget/demo/) používá stejnou logiku jako aplikace. Můžete posouvat čas nebo přehrát celý den, přepínat scénáře dat (čerstvá, končí dnes, vypršela, chybí zítřek, chybí dnešek) a velikosti widgetu a vyzkoušet si stažení s falešnou CAPTCHA.
 
 [![Simulátor: telefon s widgetem vedle ovládání času a scénářů](docs/img/simulator.png)](https://martinkl164.github.io/energy-widget/demo/)
 

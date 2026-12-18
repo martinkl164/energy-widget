@@ -59,8 +59,11 @@ final class HdoCalendar {
             root.addView(dayCard(ctx, s.segments(d), d, d.equals(today) ? nowMinute : null));
         }
 
-        TextView foot = text(ctx, "Platí do " + HdoFormat.weekdayLong(s.lastDate()) + " "
-                + HdoFormat.dayMonth(s.lastDate()) + " Pak sem znovu opište kód.", 12, SECONDARY, false);
+        String lastText = HdoFormat.weekdayLong(s.lastDate()) + " " + HdoFormat.dayMonth(s.lastDate());
+        String footText = status.kind == TariffStatus.Kind.EXPIRED
+                ? "Data platila do " + lastText + " Opište nový kód a stáhněte aktuální časy."
+                : "Platí do " + lastText + " Pak sem znovu opište kód.";
+        TextView foot = text(ctx, footText, 12, SECONDARY, false);
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(0, dp(ctx, 6), 0, dp(ctx, 4));
         root.addView(foot);
@@ -78,8 +81,10 @@ final class HdoCalendar {
             case HIGH:
                 title = "Teď běží vysoký tarif"; sub = status.detail; color = ctx.getColor(R.color.tariff_high);
                 break;
-            default:
-                title = "Data vypršela"; sub = "stáhněte nové časy"; color = ctx.getColor(R.color.tariff_expired);
+            default: // EXPIRED, MISSING_TODAY
+                title = status.kind == TariffStatus.Kind.MISSING_TODAY ? "Dnes chybí data" : "Data vypršela";
+                sub = "stáhněte nové časy";
+                color = ctx.getColor(R.color.tariff_expired);
         }
 
         LinearLayout card = new LinearLayout(ctx);
@@ -170,14 +175,15 @@ final class HdoCalendar {
         main.setOrientation(LinearLayout.VERTICAL);
         main.setPadding(dp(ctx, MAIN_PAD_LEFT_DP), dp(ctx, 5), dp(ctx, MAIN_PAD_RIGHT_DP), dp(ctx, 8));
 
+        // bez dat pro den: prázdný pruh bez čáry „teď“
+        main.addView(segments == null
+                        ? new DayBarView(ctx, Collections.emptyList(), null)
+                        : new DayBarView(ctx, segments, nowMinute),
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 20)));
         FlowLayout chips = new FlowLayout(ctx, dp(ctx, 4));
         if (segments == null) {
-            main.addView(new DayBarView(ctx, Collections.emptyList(), null),
-                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 20)));
             chips.addView(chip(ctx, "chybí data", GRAY_BG, SECONDARY, false));
         } else {
-            main.addView(new DayBarView(ctx, segments, nowMinute),
-                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 20)));
             if (segments.isEmpty()) chips.addView(chip(ctx, "žádný NT", GRAY_BG, SECONDARY, false));
             int total = 0;
             for (Segment seg : segments) {

@@ -16,7 +16,7 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 
@@ -110,7 +110,7 @@ public final class CezApi {
                 throw new CezException(code == 400 ? MSG_BAD_REQUEST : "ČEZ vrátil chybu HTTP " + code + ".");
             }
 
-            List<SignalRow> rows = parseRows(signalsArray(json));
+            List<SignalRow> rows = SignalRow.listFromJson(signalsArray(json));
             if (rows.isEmpty()) {
                 throw new CezException(errorText != null ? errorText
                         : "Pro tento EAN ČEZ nevrátil žádné časy HDO. Zkontrolujte EAN.");
@@ -133,22 +133,15 @@ public final class CezApi {
         return inner == null ? null : inner.optJSONArray("signals");
     }
 
-    /** Řádky {signal, datum, casy}; řádky s nečitelným datem přeskočí. */
-    static List<SignalRow> parseRows(JSONArray signals) {
-        List<SignalRow> rows = new ArrayList<>();
-        if (signals == null) return rows;
-        for (int i = 0; i < signals.length(); i++) {
-            JSONObject o = signals.optJSONObject(i);
-            if (o == null) continue;
-            try {
-                rows.add(new SignalRow(o.optString("signal", ""),
-                        HdoSchedule.parseDate(o.optString("datum", "")),
-                        o.optString("casy", "")));
-            } catch (RuntimeException ignored) {
-                // nečitelné datum
-            }
-        }
-        return rows;
+    /** Datum z API: "17.12.2026", "1.2.2026", "17.12.26" nebo "2026-12-17". */
+    static LocalDate parseDate(String s) {
+        s = s.trim();
+        if (s.matches("\\d{4}-\\d{2}-\\d{2}.*")) return LocalDate.parse(s.substring(0, 10));
+        String[] p = s.split("\\.");
+        if (p.length < 3) throw new IllegalArgumentException("Neznámý formát data: " + s);
+        int year = Integer.parseInt(p[2].trim().split("\\s")[0]);
+        if (year < 100) year += 2000;
+        return LocalDate.of(year, Integer.parseInt(p[1].trim()), Integer.parseInt(p[0].trim()));
     }
 
     private static HttpURLConnection open(URL url) throws IOException {

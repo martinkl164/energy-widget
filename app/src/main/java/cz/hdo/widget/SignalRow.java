@@ -1,5 +1,8 @@
 package cz.hdo.widget;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +18,32 @@ final class SignalRow {
         this.signal = signal;
         this.date = date;
         this.casy = casy;
+    }
+
+    /**
+     * Řádek {signal, datum, casy}, jak ho vrací ČEZ i jak ho ukládá {@link HdoStore}.
+     * @throws RuntimeException při nečitelném datu
+     */
+    static SignalRow fromJson(JSONObject o) {
+        return new SignalRow(o.optString("signal", ""),
+                CezApi.parseDate(o.optString("datum", "")),
+                o.optString("casy", ""));
+    }
+
+    /** Řádky z pole JSON; řádky s nečitelným datem přeskočí. */
+    static List<SignalRow> listFromJson(JSONArray array) {
+        List<SignalRow> rows = new ArrayList<>();
+        if (array == null) return rows;
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject o = array.optJSONObject(i);
+            if (o == null) continue;
+            try {
+                rows.add(fromJson(o));
+            } catch (RuntimeException ignored) {
+                // nečitelné datum
+            }
+        }
+        return rows;
     }
 
     /** Názvy signálů v datech, abecedně (např. bojler a topení mají každý svůj). */

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EAN a stažené časy nepatří do zálohy na Google Disk (Android 12+). Na starších verzích to řeší allowBackup="false". -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="." />
+    </cloud-backup>
+</data-extraction-rules>

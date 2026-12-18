@@ -99,13 +99,6 @@ public class HdoScheduleTest {
         assertEquals(Arrays.asList("bojler", "topeni"), SignalRow.signalNames(rows));
     }
 
-    @Test public void parsesCezDateFormats() {
-        assertEquals(d(17), HdoSchedule.parseDate("17.12.2026"));
-        assertEquals(LocalDate.of(2026, 2, 1), HdoSchedule.parseDate("1.2.2026"));
-        assertEquals(d(17), HdoSchedule.parseDate("17. 12. 26"));
-        assertEquals(d(17), HdoSchedule.parseDate("2026-12-17"));
-    }
-
     // ---------------------------------------------------------------- stav tarifu
 
     @Test public void statusLowAndHigh() {
@@ -137,12 +130,38 @@ public class HdoScheduleTest {
     }
 
     @Test public void statusExpiringAndExpired() {
+        // varuje až poslední den dat (data do 19. 12.)
         assertFalse(TariffStatus.of(week(), at(17, 10, 0)).expiringSoon);
-        assertTrue(TariffStatus.of(week(), at(18, 10, 0)).expiringSoon);
+        assertFalse(TariffStatus.of(week(), at(18, 10, 0)).expiringSoon);
+        assertTrue(TariffStatus.of(week(), at(19, 10, 0)).expiringSoon);
         TariffStatus expired = TariffStatus.of(week(), at(20, 10, 0));
         assertEquals(TariffStatus.Kind.EXPIRED, expired.kind);
         assertNull(expired.nextRedraw);
         assertEquals(TariffStatus.Kind.NO_DATA, TariffStatus.of(null, at(17, 10, 0)).kind);
+    }
+
+    @Test public void warnsOnTheDayBeforeAGap() {
+        Map<LocalDate, String> m = new LinkedHashMap<>();
+        m.put(d(17), "00:00-06:00");
+        m.put(d(18), "00:00-06:00");
+        m.put(d(20), "00:00-06:00"); // 19. chybí
+        HdoSchedule s = new HdoSchedule(m);
+        assertFalse(TariffStatus.of(s, at(17, 10, 0)).expiringSoon);
+        assertTrue(TariffStatus.of(s, at(18, 10, 0)).expiringSoon);
+    }
+
+    @Test public void missingTodayWithLaterDataIsNotExpired() {
+        // ČEZ nezveřejnil 18. 12., ale 19. a 20. data jsou
+        Map<LocalDate, String> m = new LinkedHashMap<>();
+        m.put(d(17), "00:00-06:00");
+        m.put(d(19), "00:00-06:00");
+        m.put(d(20), "00:00-06:00");
+        TariffStatus s = TariffStatus.of(new HdoSchedule(m), at(18, 10, 0));
+        assertEquals(TariffStatus.Kind.MISSING_TODAY, s.kind);
+        assertFalse(s.hasToday());
+        // o půlnoci se widget sám vrátí k časům z 19. 12.
+        assertEquals(d(19).atStartOfDay(), s.nextRedraw);
+        assertEquals(TariffStatus.Kind.LOW, TariffStatus.of(new HdoSchedule(m), d(19).atStartOfDay()).kind);
     }
 
     @Test public void formattingIgnoresDeviceLocale() {

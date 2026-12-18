@@ -111,8 +111,8 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     <p class="lead">ČEZ publishes the switching times about a week ahead and asks for a CAPTCHA on every lookup. The app keeps that to one short visit a week.</p>
     <ol class="steps">
       <li><h3>Once a week: type the code</h3><p>Enter your EAN (from the electricity bill) and the characters from the picture. The app downloads the next ~7 days for your HDO signal.</p></li>
-      <li><h3>The widget switches itself</h3><p>It schedules a redraw at every switch and at midnight, so it turns green exactly when the low tariff starts, with no internet needed.</p></li>
-      <li><h3>A day before the data ends, it tells you</h3><p>The widget warns “Data jen do …”. Tap it, type a new code, done. Nothing is sent anywhere except to ČEZ.</p></li>
+      <li><h3>The widget switches itself</h3><p>It schedules a redraw at every switch and at midnight, so it turns green exactly when the low tariff starts, with no internet needed. On Android 12+ that needs the exact-alarm permission (the app shows a button for it); without it the switch can come a few minutes late.</p></li>
+      <li><h3>On the last day of data, it tells you</h3><p>The widget warns “Data jen do …”, also the day before a day ČEZ didn't publish. Tap it, type a new code, done. Nothing is sent anywhere except to ČEZ.</p></li>
     </ol>
   </section>
 
@@ -122,7 +122,7 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     <div class="states">
       <figure><img src="docs/img/state-low.png" alt="Green widget: NÍZKÝ TARIF, do 14:30, with today's bar"><figcaption><b>Low tariff on</b>: until when it lasts.</figcaption></figure>
       <figure><img src="docs/img/state-high.png" alt="Dark widget: Vysoký tarif, NT od 20:00"><figcaption><b>High tariff</b>: when the low tariff starts next.</figcaption></figure>
-      <figure><img src="docs/img/state-ending.png" alt="Green widget with warning: Data jen do 19. 12."><figcaption><b>Data ending</b>: the bottom line asks for a refresh.</figcaption></figure>
+      <figure><img src="docs/img/state-ending.png" alt="Green widget with warning: Data jen do 18. 12."><figcaption><b>Data ending</b>: the bottom line asks for a refresh.</figcaption></figure>
       <figure><img src="docs/img/state-expired.png" alt="Orange widget: Časy vypršely – klepněte a obnovte"><figcaption><b>Expired</b>: tap to download new times.</figcaption></figure>
     </div>
   </section>
