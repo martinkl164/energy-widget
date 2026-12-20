@@ -10,13 +10,19 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Data uložená v telefonu: EAN, stažené řádky od ČEZ a zvolený signál HDO. */
+/**
+ * Data uložená v telefonu: EAN, stažené řádky od ČEZ, zvolený signál HDO a poslední známá verze.
+ * Aktualizace APK přes starou verzi soubor „hdo“ zachová: existující klíče ani jejich formát
+ * proto neměnit, nové jen přidávat s výchozí hodnotou.
+ */
 public final class HdoStore {
 
     private static final String PREFS = "hdo";
     private static final String KEY_EAN = "ean";
     private static final String KEY_ROWS = "signals_json";
     private static final String KEY_SELECTED_SIGNAL = "signal";
+    private static final String KEY_LATEST_VERSION = "latest_version";
+    private static final String KEY_UPDATE_CHECKED_AT = "update_checked_at";
 
     private HdoStore() {}
 
@@ -73,5 +79,22 @@ public final class HdoStore {
     /** Rozvrh pro zvolený signál; null, pokud ještě nic není stažené. */
     public static HdoSchedule load(Context c) {
         return HdoSchedule.fromRows(rows(c), selectedSignal(c));
+    }
+
+    /** Nejnovější vydaná verze z poslední úspěšné kontroly; "" pokud ještě nebyla. */
+    public static String latestVersion(Context c) {
+        return prefs(c).getString(KEY_LATEST_VERSION, "");
+    }
+
+    /** Kdy naposledy proběhla úspěšná kontrola verze (ms); 0 pokud nikdy. */
+    public static long updateCheckedAt(Context c) {
+        return prefs(c).getLong(KEY_UPDATE_CHECKED_AT, 0);
+    }
+
+    public static void saveLatestVersion(Context c, String version, long checkedAtMs) {
+        prefs(c).edit()
+                .putString(KEY_LATEST_VERSION, version)
+                .putLong(KEY_UPDATE_CHECKED_AT, checkedAtMs)
+                .apply();
     }
 }

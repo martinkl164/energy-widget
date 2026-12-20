@@ -23,6 +23,47 @@
             android:textSize="24sp"
             android:textStyle="bold" />
 
+        <!-- Nová verze na GitHubu; ukazuje MainActivity, jen když je nainstalovaná starší. -->
+        <LinearLayout
+            android:id="@+id/update_banner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/update_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/update_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="16dp"
+                android:lineSpacingExtra="2dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/update_download"
+                style="@style/ButtonPrimary"
+                android:text="Stáhnout novou verzi" />
+
+            <Button
+                android:id="@+id/update_notes"
+                style="@style/ButtonSecondary"
+                android:layout_marginTop="8dp"
+                android:text="Co je nového" />
+        </LinearLayout>
+
         <LinearLayout
             android:id="@+id/status"
             android:layout_width="match_parent"
@@ -195,5 +236,16 @@
             android:gravity="center_horizontal"
             android:textColor="#757575"
             android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/project_link"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:background="?android:attr/selectableItemBackground"
+            android:text="Stránka projektu a návod"
+            android:textColor="@color/text_ok"
+            android:textSize="14sp" />
     </LinearLayout>
 </ScrollView>
