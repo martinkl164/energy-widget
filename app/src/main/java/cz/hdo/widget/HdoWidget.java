@@ -148,21 +148,20 @@ public class HdoWidget extends AppWidgetProvider {
     // ------------------------------------------------------------------ Ciferník
 
     private static void renderDial(Context context, RemoteViews v, WidgetModel m, Pictures pictures) {
+        // launcher znovu použije tytéž views (stejný layout): každou hodnotu nastavit vždy
         v.setImageViewBitmap(R.id.dial, m.dayBar ? pictures.dial : pictures.emptyDial);
-        if (m.dayBar) v.setContentDescription(R.id.dial, pictures.description);
+        v.setContentDescription(R.id.dial, m.dayBar ? pictures.description : null);
         v.setTextViewText(R.id.dial_label, m.ringLabel);
         v.setTextViewTextSize(R.id.dial_label, TypedValue.COMPLEX_UNIT_SP, m.ringLabelSp);
         v.setTextViewText(R.id.dial_time, m.ringTime);
         v.setTextViewText(R.id.detail, m.headline);
         v.setTextViewTextSize(R.id.detail, TypedValue.COMPLEX_UNIT_SP, m.headlineSp);
-        if (m.headlineWarning) v.setTextColor(R.id.detail, context.getColor(R.color.dial_warn));
+        v.setTextColor(R.id.detail, context.getColor(m.headlineWarning ? R.color.dial_warn : R.color.dial_text));
 
         if (m.arrangement == WidgetModel.Arrangement.SMALL) {
             // 2×2 nemá štítek: tarif říká barva popisku v kruhu
-            if (m.tone == WidgetModel.Tone.LOW || m.tone == WidgetModel.Tone.HIGH) {
-                v.setTextColor(R.id.dial_label, context.getColor(
-                        m.tone == WidgetModel.Tone.LOW ? R.color.dial_low : R.color.dial_high_label));
-            }
+            v.setTextColor(R.id.dial_label, context.getColor(m.tone == WidgetModel.Tone.LOW ? R.color.dial_low
+                    : m.tone == WidgetModel.Tone.HIGH ? R.color.dial_high_label : R.color.dial_muted));
             return;
         }
         v.setInt(R.id.chip, "setBackgroundResource", m.tone == WidgetModel.Tone.LOW ? R.drawable.chip_low
@@ -188,10 +187,9 @@ public class HdoWidget extends AppWidgetProvider {
     // ------------------------------------------------------------------ Odpočet
 
     private static void renderCountdown(Context context, RemoteViews v, WidgetModel m, Pictures pictures) {
-        if (m.arrangement == WidgetModel.Arrangement.SMALL) {
-            int p = dp(context, 12);
-            v.setViewPadding(R.id.root, p, p, p, p);
-        }
+        // 2×2 a 3×2 sdílí layout: po změně velikosti musí odsazení vrátit zpět
+        int side = dp(context, m.arrangement == WidgetModel.Arrangement.SMALL ? 12 : 16), top = dp(context, 12);
+        v.setViewPadding(R.id.root, side, top, side, top);
         int chipBackground, chipText;
         switch (m.tone) {
             case LOW: chipBackground = R.drawable.chip_low_light; chipText = R.color.text_ok; break;
