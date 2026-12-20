@@ -17,6 +17,8 @@ final class TariffBar {
         float trackHeight, tickWidth, tickInset, markerWidth, markerOutline, markerRadius;
         /** Jak moc zprůhlednit uběhlou část dne před čárou „teď“ (0 = vůbec, 1 = úplně). */
         float pastFade;
+        /** Nejmenší šířka úseku NT, aby byl vidět i krátký (0 = skutečná délka). */
+        float minSegmentWidth;
     }
 
     private TariffBar() {}
@@ -39,7 +41,8 @@ final class TariffBar {
         for (Segment seg : segments) {
             boolean active = nowMinute != null && seg.contains(nowMinute);
             p.setColor(active ? st.activeSegmentColor : st.segmentColor);
-            r.set(width * seg.start / 1440f, top, width * seg.end / 1440f, bottom);
+            float x1 = width * seg.start / 1440f;
+            r.set(x1, top, Math.max(width * seg.end / 1440f, Math.min(x1 + st.minSegmentWidth, width)), bottom);
             float rr = Math.min(radius, r.width() / 2);
             canvas.drawRoundRect(r, rr, rr, p);
         }

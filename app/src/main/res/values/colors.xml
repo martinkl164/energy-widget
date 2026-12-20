@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Barvy stavů tarifu. Stejné hodnoty používá demo/index.html. -->
-    <color name="tariff_low">#1E8E4E</color>
+    <!-- tariff_low: bílý text na ní má kontrast 4,97:1 (dřív #1E8E4E jen 4,17:1). -->
+    <color name="tariff_low">#1A8048</color>
     <color name="tariff_high">#3A3F44</color>
     <color name="tariff_expired">#B85C00</color>
     <color name="tariff_low_light">#4CD07D</color>
@@ -11,6 +12,16 @@
     <color name="text">#202124</color>
     <color name="text_secondary">#5F6368</color>
     <color name="error">#B00020</color>
-    <!-- Zelený text na bílé (kontrast ≥ 4,5:1; tariff_low má jen ~4,2:1). -->
+    <!-- Zelený text na bílé (kontrast ≥ 4,5:1, výraznější než tariff_low). -->
     <color name="text_ok">#137333</color>
+    <!-- Widget „Ciferník“: tmavá plocha (92 % krytí), text. Stejné hodnoty používá demo/index.html. -->
+    <color name="dial_surface">#EB121417</color>
+    <color name="dial_text">#E8EAED</color>
+    <color name="dial_muted">#9AA0A6</color>
+    <!-- Widget „Odpočet“: varování na bílé (kontrast ≥ 4,5:1). -->
+    <color name="countdown_warn">#9A4D00</color>
+    <!-- Ciferník: popisek „NT do“ / „VT do“ v kruhu 2×2 a varování pod ním. -->
+    <color name="dial_low">#4CD07D</color>
+    <color name="dial_high_label">#BDC1C6</color>
+    <color name="dial_warn">#F5A962</color>
 </resources>

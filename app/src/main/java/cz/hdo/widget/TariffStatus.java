@@ -19,22 +19,29 @@ final class TariffStatus {
     final LocalDateTime nextRedraw;
     /** Na zítřek data nejsou (konec stažených dat nebo chybějící den) – je čas je obnovit. */
     final boolean expiringSoon;
+    /** LOW/HIGH: kdy se tarif přepne, nebo kdy dojdou data (viz {@link #switches}); jinak null. */
+    final LocalDateTime changeAt;
+    /** changeAt je přepnutí tarifu (false: konec dat, tarif se do té doby nemění). */
+    final boolean switches;
 
-    private TariffStatus(Kind kind, String detail, LocalDateTime nextRedraw, boolean expiringSoon) {
+    private TariffStatus(Kind kind, String detail, LocalDateTime nextRedraw, boolean expiringSoon,
+                         LocalDateTime changeAt, boolean switches) {
         this.kind = kind;
         this.detail = detail;
         this.nextRedraw = nextRedraw;
         this.expiringSoon = expiringSoon;
+        this.changeAt = changeAt;
+        this.switches = switches;
     }
 
     static TariffStatus of(HdoSchedule s, LocalDateTime now) {
-        if (s == null) return new TariffStatus(Kind.NO_DATA, "", null, false);
+        if (s == null) return new TariffStatus(Kind.NO_DATA, "", null, false, null, false);
         LocalDate today = now.toLocalDate();
         LocalDateTime midnight = today.plusDays(1).atStartOfDay();
         if (!s.hasData(today)) {
             return s.lastDate().isAfter(today)
-                    ? new TariffStatus(Kind.MISSING_TODAY, "", midnight, true)
-                    : new TariffStatus(Kind.EXPIRED, "", null, true);
+                    ? new TariffStatus(Kind.MISSING_TODAY, "", midnight, true, null, false)
+                    : new TariffStatus(Kind.EXPIRED, "", null, true, null, false);
         }
 
         boolean low = s.isLow(now);
@@ -51,7 +58,7 @@ final class TariffStatus {
         }
         LocalDateTime redraw = changeAt.isBefore(midnight) ? changeAt : midnight;
         boolean expiring = !s.hasData(today.plusDays(1));
-        return new TariffStatus(low ? Kind.LOW : Kind.HIGH, detail, redraw, expiring);
+        return new TariffStatus(low ? Kind.LOW : Kind.HIGH, detail, redraw, expiring, changeAt, next != null);
     }
 
     boolean hasToday() {

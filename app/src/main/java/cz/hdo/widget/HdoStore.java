@@ -11,7 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Data uložená v telefonu: EAN, stažené řádky od ČEZ, zvolený signál HDO a poslední známá verze.
+ * Data uložená v telefonu: EAN, stažené řádky od ČEZ, zvolený signál HDO, vzhled widgetu
+ * a poslední známá verze.
  * Aktualizace APK přes starou verzi soubor „hdo“ zachová: existující klíče ani jejich formát
  * proto neměnit, nové jen přidávat s výchozí hodnotou.
  */
@@ -23,6 +24,7 @@ public final class HdoStore {
     private static final String KEY_SELECTED_SIGNAL = "signal";
     private static final String KEY_LATEST_VERSION = "latest_version";
     private static final String KEY_UPDATE_CHECKED_AT = "update_checked_at";
+    private static final String KEY_WIDGET_STYLE = "widget_style";
 
     private HdoStore() {}
 
@@ -41,6 +43,15 @@ public final class HdoStore {
 
     public static void saveSelectedSignal(Context c, String signal) {
         prefs(c).edit().putString(KEY_SELECTED_SIGNAL, signal).apply();
+    }
+
+    /** Vzhled widgetu zvolený v nabídce aplikace; bez volby původní {@link WidgetStyle#CLASSIC}. */
+    static WidgetStyle widgetStyle(Context c) {
+        return WidgetStyle.fromKey(prefs(c).getString(KEY_WIDGET_STYLE, ""));
+    }
+
+    static void saveWidgetStyle(Context c, WidgetStyle style) {
+        prefs(c).edit().putString(KEY_WIDGET_STYLE, style.key).apply();
     }
 
     /** Uloží nově stažená data. Zvolený signál zůstane, pokud v nich je; jinak se vybere první. */
