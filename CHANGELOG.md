@@ -2,6 +2,20 @@
 
 Each release has a section `## X.Y.Z – date`. The Release workflow copies that section into the GitHub release, so write it for the people installing the app: Czech first, then English.
 
+## 1.3.0 – 2026-12-20
+
+**Co je nového**
+- Když vyjde nová verze, aplikace to při otevření ukáže a nabídne stažení.
+- Dole v aplikaci je odkaz na stránku projektu s návodem.
+
+Instalace: otevřete stažený soubor a klepněte na Instalovat. Nic se nemaže a stažené časy zůstanou.
+
+**What's new**
+- When a new version is out, the app says so when opened and offers the download.
+- The bottom of the app links to the project page with the install guide.
+
+To update, open the downloaded file and tap Install. Nothing is uninstalled and the downloaded times stay.
+
 ## 1.2.0 – 2026-12-18
 
 **Co je nového**

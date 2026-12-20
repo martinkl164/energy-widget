@@ -3,6 +3,7 @@ package cz.hdo.widget;
 import android.app.Activity;
 import android.app.AlarmManager;
 import android.appwidget.AppWidgetManager;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -24,7 +25,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -35,7 +38,7 @@ public class MainActivity extends Activity {
 
     private static final long CALENDAR_REFRESH_MS = 30_000;
 
-    /** Síťové dotazy na ČEZ, jeden po druhém mimo hlavní vlákno. */
+    /** Síťové dotazy (ČEZ, kontrola verze), jeden po druhém mimo hlavní vlákno. */
     private final ExecutorService network = Executors.newSingleThreadExecutor();
     /** Relace s ČEZ k právě zobrazenému obrázku s kódem (kód platí jen v ní). */
     private CezApi cezSession;
@@ -65,6 +68,9 @@ public class MainActivity extends Activity {
     private View dataSection;
     private View setup;
     private TextView setupTitle;
+    private View updateBanner;
+    /** Kontrola verze právě běží (jen na hlavním vlákně), ať se po rychlém návratu nespustí dvakrát. */
+    private boolean updateCheckRunning;
 
     /** Barva zprávy pod tlačítkem „Stáhnout“. */
     private enum Tone { INFO, OK, ERROR }
@@ -90,9 +96,15 @@ public class MainActivity extends Activity {
         dataSection = findViewById(R.id.data);
         setup = findViewById(R.id.setup);
         setupTitle = findViewById(R.id.setup_title);
+        updateBanner = findViewById(R.id.update_banner);
 
         ean.setText(HdoStore.ean(this));
         showVersion();
+        showUpdateBanner(); // z uložené kontroly, tedy hned a i bez internetu
+
+        findViewById(R.id.project_link).setOnClickListener(v -> openLink(UpdateCheck.PROJECT_URL));
+        findViewById(R.id.update_download).setOnClickListener(v -> openLink(UpdateCheck.APK_URL));
+        findViewById(R.id.update_notes).setOnClickListener(v -> openLink(UpdateCheck.LATEST_URL));
 
         findViewById(R.id.new_captcha).setOnClickListener(v -> loadCaptcha());
         captchaImage.setOnClickListener(v -> loadCaptcha());
@@ -116,15 +128,68 @@ public class MainActivity extends Activity {
         loadCaptcha();
     }
 
+    /** Nainstalovaná verze (např. „1.3.0“, místní sestavení „0.0.0-dev“); "" pokud nejde zjistit. */
+    private String versionName() {
+        try {
+            String name = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            return name == null ? "" : name;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return "";
+        }
+    }
+
     /** Verze aplikace dole na obrazovce, ať jde porovnat s posledním vydáním. */
     private void showVersion() {
-        String name;
+        String name = versionName();
+        if (name.isEmpty()) return;
+        ((TextView) findViewById(R.id.version)).setText("Verze " + name);
+    }
+
+    /** Otevře odkaz v prohlížeči; když žádný není, jen to krátce oznámí. */
+    private void openLink(String url) {
         try {
-            name = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "Odkaz nejde otevřít, chybí prohlížeč.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Karta „Je tu nová verze“, jen když je uložená poslední verze novější než nainstalovaná. */
+    private void showUpdateBanner() {
+        String latest = HdoStore.latestVersion(this);
+        String current = versionName();
+        if (!UpdateCheck.isNewer(latest, current)) {
+            updateBanner.setVisibility(View.GONE);
             return;
         }
-        ((TextView) findViewById(R.id.version)).setText("Verze " + name);
+        ((TextView) findViewById(R.id.update_title)).setText("Je tu nová verze " + latest);
+        ((TextView) findViewById(R.id.update_text)).setText("Máte verzi " + current
+                + ". Stáhněte novou a otevřete soubor. Aplikace se aktualizuje"
+                + " a nastavení i stažené časy zůstanou.");
+        updateBanner.setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * Nejvýš jednou za den se zeptá GitHubu na poslední vydání. Uloží jen úspěšný výsledek,
+     * takže po chybě to zkusí při dalším otevření. Chybu nikdy neukazuje.
+     */
+    private void checkForUpdate() {
+        long now = System.currentTimeMillis();
+        if (updateCheckRunning || !UpdateCheck.shouldCheck(HdoStore.updateCheckedAt(this), now)) return;
+        updateCheckRunning = true;
+        runInBackground(() -> {
+            String latest;
+            try {
+                latest = UpdateCheck.fetchLatestVersion();
+            } catch (IOException | RuntimeException e) {
+                latest = null; // bez internetu nebo GitHub nedostupný: nic neukazovat
+            }
+            if (latest != null) HdoStore.saveLatestVersion(this, latest, now);
+            onUi(() -> {
+                updateCheckRunning = false;
+                showUpdateBanner();
+            });
+        });
     }
 
     @Override
@@ -141,6 +206,7 @@ public class MainActivity extends Activity {
 
         HdoWidget.updateAll(this); // např. po udělení oprávnění k přesným alarmům
         calendarTicker.post(calendarTick); // posouvat čáru „teď“ v kalendáři
+        checkForUpdate();
     }
 
     @Override
