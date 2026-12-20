@@ -61,6 +61,35 @@ android {
     }
 }
 
+// CHANGELOG.md z kořene repozitáře jde do APK jako asset, ať aplikace ukáže „Co je nového“
+// přesně z toho, z čeho vzniká vydání na GitHubu (viz Changelog.java).
+abstract class CopyChangelog extends DefaultTask {
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getChangelog()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @TaskAction
+    void copy() {
+        def out = outputDir.get().asFile
+        out.mkdirs()
+        java.nio.file.Files.copy(changelog.get().asFile.toPath(), new File(out, 'CHANGELOG.md').toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+
+def copyChangelog = tasks.register('copyChangelog', CopyChangelog) {
+    changelog = rootProject.layout.projectDirectory.file('CHANGELOG.md')
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(copyChangelog) { it.outputDir }
+    }
+}
+
 dependencies {
     testImplementation 'junit:junit:4.13.2'
 }

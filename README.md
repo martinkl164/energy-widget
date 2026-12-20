@@ -94,7 +94,7 @@ Release build se podepisuje klíčem ve složce `signing/` (`keystore.properties
 
 Verze má tvar `X.Y.Z`, každá část 0–99. Verze se nebere ze souboru, ale z vydání: `versionName` je `X.Y.Z` a `versionCode` je `X*10000 + Y*100 + Z`. Každá vyšší verze se tak nainstaluje přes předchozí.
 
-1. Do [CHANGELOG.md](CHANGELOG.md) přidejte sekci `## X.Y.Z – datum` (nejdřív česky, pak anglicky) a pushněte ji do `main`.
+1. Do [CHANGELOG.md](CHANGELOG.md) přidejte sekci `## X.Y.Z – datum` (nejdřív česky, pak anglicky) a pushněte ji do `main`. Změny průběžně zapsané pod `## Další verze (nevydáno)` do ní přesuňte. Dokud v souboru zůstane sekce bez verze, workflow vydání odmítne. Odrážky z changelogu ukazuje i aplikace (⋮ → Co je nového) a stránka projektu.
 2. Na GitHubu otevřete **Actions › Release › Run workflow**, napište verzi (např. `1.2.0`) a spusťte.
 3. Workflow ověří, že je verze vyšší než poslední tag a že je v changelogu. Pak spustí testy, sestaví a podepíše APK a ověří, že je podepsané klíčem HDO. Nakonec vytvoří tag `vX.Y.Z` a vydání se soubory `hdo-widget-X.Y.Z.apk` a `hdo-widget.apk`. Odkazy ke stažení vedou vždy na nejnovější vydání.
 4. Dejte vědět kamarádům. Aplikace ukazuje svou verzi dole na obrazovce.

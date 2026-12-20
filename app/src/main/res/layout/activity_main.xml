@@ -257,6 +257,17 @@
             android:textSize="13sp" />
 
         <TextView
+            android:id="@+id/changes_link"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:background="?android:attr/selectableItemBackground"
+            android:text="Co je nového"
+            android:textColor="@color/text_ok"
+            android:textSize="14sp" />
+
+        <TextView
             android:id="@+id/project_link"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

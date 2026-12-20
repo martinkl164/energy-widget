@@ -69,6 +69,15 @@ figcaption b{color:var(--ink)}
 .sim img{width:100%;height:auto;display:block}
 .warn{background:var(--card);border-left:4px solid #C62828;border-radius:12px;padding:16px 20px}
 .warn p{margin:0 0 8px}.warn ul{margin:0;padding-left:20px}.warn li{margin:4px 0}
+.rel{background:var(--card);border-radius:18px;padding:4px 20px;margin-bottom:12px}
+.rel summary{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;min-height:48px;padding:12px 0;cursor:pointer;font-size:18px;font-weight:700}
+.rel summary{list-style:none}.rel summary::-webkit-details-marker{display:none}
+.rel summary::before{content:"▸";color:var(--nt);display:inline-block;width:1em;transition:transform .2s}
+.rel[open] summary::before{transform:rotate(90deg)}
+@media(prefers-reduced-motion:reduce){.rel summary::before{transition:none}}
+.rel summary small{font-size:14px;font-weight:400;color:var(--mute)}
+.rel summary:focus-visible{outline:3px solid var(--nt);outline-offset:2px;border-radius:6px}
+.rel ul{margin:0 0 16px;padding-left:22px}.rel li{margin:6px 0}.rel li::marker{color:var(--nt)}.rel ul ul{margin:4px 0 0}
 footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center}
 @media(max-width:820px){header .wrap.hero,.app{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.states{grid-template-columns:minmax(0,1fr)}}
@@ -163,6 +172,13 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     <a class="sim" href="demo/"><img src="docs/img/simulator.png" alt="Simulátor: telefon s widgetem vedle ovládání času a scénářů" data-ta="alt:aSim" loading="lazy"></a>
   </section>
 
+  <section id="changes">
+    <h2 data-t="chH">Co je nového</h2>
+    <p class="lead" data-t="chLead">Změny v posledních verzích. V aplikaci je najdete v nabídce ⋮ → Co je nového.</p>
+    <div id="changes-list" aria-live="polite"></div>
+    <p><a href="https://github.com/martinkl164/energy-widget/releases" data-t="chAll">Všechny verze na GitHubu</a></p>
+  </section>
+
   <section id="install">
     <h2 data-t="instH">Než začnete instalovat</h2>
     <div class="warn" role="note">
@@ -236,9 +252,14 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     w4: "The app is unofficial and provided <b>as is, without warranty</b>. You install and use it <b>at your own risk</b>; the author is not liable for any damage to your phone or data, or for electricity costs.",
     dl: "Download hdo-widget.apk",
     dlNote: "Always the newest version · <a href=\"https://github.com/martinkl164/energy-widget/releases\">all versions and changes</a> · Android 8+<br>The app tells you itself when a new version is out.",
+    chH: "What's new",
+    chLead: "Changes in the latest versions. In the app they are under the ⋮ menu → Co je nového.",
+    chAll: "All versions on GitHub",
+    chVersion: "Version", chFail: "The release notes could not be loaded here.",
     foot: "Unofficial app, not affiliated with ČEZ Distribuce. Times come from their public “Časy spínání HDO” page and are for information only. Plain Java, no dependencies, Android 8+.<br>Provided “as is”, without warranty of any kind. You install and use it at your own risk; the author is not liable for any damage arising from its use."
   };
-  const CS = { title: document.title, pause: "Pozastavit", play: "Přehrát" };
+  const CS = { title: document.title, pause: "Pozastavit", play: "Přehrát",
+    chVersion: "Verze", chFail: "Poznámky k verzím se tu nepodařilo načíst." };
   let lang = "cs";
   const tr = k => (lang === "en" ? EN : CS)[k];
 
@@ -258,9 +279,64 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     }));
     document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
     $("play").setAttribute("aria-label", timer ? tr("pause") : tr("play"));
+    renderChanges();
   }
 
   const $ = id => document.getElementById(id);
+
+  // "Co je nového" from CHANGELOG.md, served next to this page. The same rules as the app
+  // (Changelog.java): only "## X.Y.Z – YYYY-MM-DD" sections, only the bullets under
+  // "**Co je nového**" (cs) or "**What's new**" (en). null = not loaded yet, [] = failed.
+  let changes = null;
+  function parseChanges(md, en) {
+    const out = [];
+    let rel = null, inLang = false;
+    for (const raw of md.split(/\r?\n/)) {
+      const line = raw.replace(/\s+$/, "");
+      if (line.startsWith("## ")) {
+        const h = line.match(/^## (\d+\.\d+(?:\.\d+)?) [–-] (\d{4})-(\d{2})-(\d{2})$/);
+        rel = h ? { version: h[1], date: [+h[4], +h[3], h[2]], items: [] } : null;
+        if (rel) out.push(rel);
+        inLang = false;
+        continue;
+      }
+      if (!rel) continue;
+      if (line === "**Co je nového**") { inLang = !en; continue; }
+      if (line === "**What's new**") { inLang = en; continue; }
+      if (!inLang) continue;
+      const b = line.match(/^( *)- (.+)$/);
+      if (b) rel.items.push({ level: b[1].length >= 2 ? 1 : 0, text: b[2].trim() });
+      else if (/^\s+\S/.test(line) && rel.items.length) rel.items[rel.items.length - 1].text += " " + line.trim();
+    }
+    return out.filter(r => r.items.length);
+  }
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  function itemsHtml(items) {
+    let html = "<ul>", open = false;
+    items.forEach((it, i) => {
+      if (it.level > 0 && !open) { html = html.replace(/<\/li>$/, "") + "<ul>"; open = true; }
+      if (it.level === 0 && open) { html += "</ul></li>"; open = false; }
+      html += "<li>" + inline(it.text) + "</li>";
+    });
+    return html + (open ? "</ul></li>" : "") + "</ul>";
+  }
+  function renderChanges() {
+    const box = $("changes-list");
+    if (changes === null) return;
+    if (!changes.md) { box.innerHTML = "<p>" + esc(tr("chFail")) + "</p>"; return; }
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    box.innerHTML = parseChanges(changes.md, lang === "en").slice(0, 4).map((r, i) => {
+      const [d, m, y] = r.date;
+      const date = lang === "en" ? d + " " + MONTHS[m - 1] + " " + y : d + ". " + m + ". " + y;
+      return `<details class="rel"${i === 0 ? " open" : ""}><summary>${tr("chVersion")} ${esc(r.version)}`
+        + ` <small>${date}</small></summary>${itemsHtml(r.items)}</details>`;
+    }).join("");
+  }
+  fetch("CHANGELOG.md", { cache: "no-cache" })
+    .then(r => r.ok ? r.text() : Promise.reject(r.status))
+    .then(md => { changes = { md }; }, () => { changes = {}; })
+    .then(renderChanges);
 
   // one sample day (the same as the screenshots): low tariff in these minute ranges
   const NT = [[0, 330], [720, 870], [1200, 1320]];

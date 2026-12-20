@@ -96,7 +96,7 @@ Release builds are signed with the key in `signing/` (`keystore.properties` + `.
 
 Versions are `X.Y.Z`, each part 0–99. The version comes from the release, not from a file: `versionName` is `X.Y.Z` and `versionCode` is `X*10000 + Y*100 + Z`, so every higher version installs over the previous one.
 
-1. Add a section `## X.Y.Z – date` to [CHANGELOG.md](CHANGELOG.md), Czech first, then English, and push it to `main`.
+1. Add a section `## X.Y.Z – date` to [CHANGELOG.md](CHANGELOG.md), Czech first, then English, and push it to `main`. Move anything collected under `## Další verze (nevydáno)` into it: the Release workflow refuses while a section without a version is left. The changelog bullets also appear in the app (⋮ → Co je nového) and on the project page.
 2. On GitHub go to **Actions › Release › Run workflow**, type the version (e.g. `1.2.0`) and run it.
 3. The workflow checks that the version is higher than the last tag and that the changelog has it, runs the tests, builds and signs the APK, and checks that it is signed with the HDO key. It then creates tag `vX.Y.Z` and publishes the release with `hdo-widget-X.Y.Z.apk` and `hdo-widget.apk`. The download links always point to the newest release.
 4. Tell your friends. The app shows its version at the bottom of its screen.
