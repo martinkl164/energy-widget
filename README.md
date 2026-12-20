@@ -55,7 +55,7 @@ Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý
 
 ## Instalace
 
-**Stažení:** [hdo-widget.apk](https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk) (vždy nejnovější verze, Android 8+). Všechny verze a co se v nich změnilo najdete v [Releases](https://github.com/martinkl164/energy-widget/releases). Aplikace sama ukáže, když vyjde nová verze.
+**Stažení:** [hdo-widget.apk](https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk) (vždy nejnovější verze, Android 8+). Všechny verze a co se v nich změnilo najdete v [Releases](https://github.com/martinkl164/energy-widget/releases). Aplikace sama ukáže, když vyjde nová verze. Chybu nebo nápad pošlete odkazem dole v aplikaci, nebo e-mailem na support@hopsell.app.
 
 Návod krok za krokem pro telefony Samsung: [PDF](navod-instalace.pdf) · [web](https://martinkl164.github.io/energy-widget/navod-instalace.html). Anglicky: [PDF](install-guide.pdf) · [web](https://martinkl164.github.io/energy-widget/install-guide.html). APK se instaluje ze souboru, ne z Obchodu Play.
 

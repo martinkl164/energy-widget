@@ -247,5 +247,16 @@
             android:text="Stránka projektu a návod"
             android:textColor="@color/text_ok"
             android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/feedback_link"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:background="?android:attr/selectableItemBackground"
+            android:text="Poslat chybu nebo nápad e-mailem"
+            android:textColor="@color/text_ok"
+            android:textSize="14sp" />
     </LinearLayout>
 </ScrollView>

@@ -7,12 +7,14 @@ Each release has a section `## X.Y.Z – date`. The Release workflow copies that
 **Co je nového**
 - Když vyjde nová verze, aplikace to při otevření ukáže a nabídne stažení.
 - Dole v aplikaci je odkaz na stránku projektu s návodem.
+- Chybu nebo nápad pošlete odkazem dole v aplikaci. Otevře se e-mail s vyplněnou verzí aplikace a telefonem, stačí dopsat zprávu.
 
 Instalace: otevřete stažený soubor a klepněte na Instalovat. Nic se nemaže a stažené časy zůstanou.
 
 **What's new**
 - When a new version is out, the app says so when opened and offers the download.
 - The bottom of the app links to the project page with the install guide.
+- Send a bug or an idea from the link at the bottom of the app. It opens an email with the app version and phone filled in; just add your message.
 
 To update, open the downloaded file and tap Install. Nothing is uninstalled and the downloaded times stay.
 
