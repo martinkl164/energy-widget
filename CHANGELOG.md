@@ -19,6 +19,10 @@ Před vydáním přejmenujte nadpis na `## X.Y.Z – datum`.
 - Když časy chybí nebo vypršely, widget řekne, co se stalo, a pod tím, co udělat („Časy vypršely – Klepněte a obnovte“). Barevný přidá i kontext: do kdy časy platily, nebo odkdy zase jsou.
 - **Ciferník** ve velikosti 4×2 má větší text vedle kruhu.
 - Tmavší zelená a šedá: texty ve widgetu jsou lépe čitelné (kontrast podle WCAG AA). Zelená se změnila i v aplikaci.
+- Widget pozná svou skutečnou velikost: na Androidu 12 a novějším si spouštěč vybere rozložení, které se vejde, i po změně velikosti nebo otočení. Widget 3×2 tak nedostane stísněné rozložení pro 2×2 a 4×2 má větší text.
+- Všechny tři vzhledy říkají totéž stejnými slovy: když časy chybí nebo vypršely, každý vzhled řekne, do kdy platily, odkdy zase jsou, nebo že ke stažení stačí EAN z vyúčtování.
+- Když data končí, Odpočet a Ciferník to řeknou jen jednou.
+- Simulátor na webu ukazuje widget přesně jako telefon: stejné velikosti, texty a zaokrouhlení zbývajícího času.
 
 **What's new**
 - Two new widget looks. Switch them in the app under the ⋮ menu → Vzhled widgetu:
@@ -33,6 +37,10 @@ Před vydáním přejmenujte nadpis na `## X.Y.Z – datum`.
 - When the times are missing or have expired, the widget says what happened and, below it, what to do ("Časy vypršely – Klepněte a obnovte"). Barevný also says until when the times were valid, or from when they start again.
 - **Ciferník** at 4×2 has larger text next to the ring.
 - Darker green and grey make the widget text easier to read (WCAG AA contrast). The green changed in the app too.
+- The widget knows its real size: on Android 12 and newer the launcher picks the arrangement that fits, also after a resize or a rotation. A 3×2 widget no longer gets the cramped 2×2 arrangement, and 4×2 gets the larger text.
+- All three looks say the same thing in the same words: when the times are missing or have expired, every look says until when they were valid, from when they start again, or that the EAN from your bill is all you need to download them.
+- When the data is running out, Odpočet and Ciferník say so only once.
+- The web simulator shows the widget exactly as the phone does: the same sizes, texts and rounding of the time left.
 
 ## 1.3.0 – 2026-12-20
 

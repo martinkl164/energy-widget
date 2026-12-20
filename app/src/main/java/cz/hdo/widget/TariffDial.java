@@ -1,6 +1,7 @@
 package cz.hdo.widget;
 
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
@@ -11,10 +12,12 @@ import java.util.List;
 /** 24h ciferník pro widget „Ciferník“: půlnoc nahoře, úseky NT na kruhu, tečka „teď“. Text uprostřed jsou TextView. */
 final class TariffDial {
 
-    static final int TRACK = 0xFF33383E;
-    static final int SEGMENT = 0xFF4CD07D;
-    /** Barva plochy widgetu kolem tečky „teď“. */
-    static final int SURFACE = 0xFF121417;
+    /** Barvy kruhu (z barev aplikace). */
+    static final class Colors {
+        int track, segment, dot;
+        /** Obrys tečky „teď“ v barvě plochy widgetu. */
+        int dotOutline;
+    }
 
     private TariffDial() {}
 
@@ -22,7 +25,7 @@ final class TariffDial {
      * @param segments úseky NT dne, nebo null (bez dat: jen prázdný kruh)
      * @param nowMinute minuta dne pro tečku „teď“ a vyblednutí uběhlé části, nebo null
      */
-    static void draw(Canvas canvas, float size, List<Segment> segments, Integer nowMinute) {
+    static void draw(Canvas canvas, float size, List<Segment> segments, Integer nowMinute, Colors colors) {
         float c = size / 2, r = size * 0.40f, width = size * 0.115f;
         RectF oval = new RectF(c - r, c - r, c + r, c + r);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -31,17 +34,17 @@ final class TariffDial {
         p.setStrokeCap(Paint.Cap.BUTT);
 
         int layer = canvas.saveLayer(0, 0, size, size, null);
-        p.setColor(TRACK);
+        p.setColor(colors.track);
         canvas.drawArc(oval, 0, 360, false, p);
         if (segments != null) {
-            p.setColor(SEGMENT);
+            p.setColor(colors.segment);
             for (Segment g : segments) canvas.drawArc(oval, angle(g.start), sweep(g.end - g.start), false, p);
         }
         // rysky po 6 h jako mezery v kruhu, uběhlá část vybledne (prosvítá plocha widgetu)
         Paint cut = new Paint(p);
         cut.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
         cut.setStrokeWidth(width + 2);
-        cut.setColor(0xFF000000);
+        cut.setColor(Color.BLACK); // maska: záleží jen na krytí
         for (int h = 0; h < 24; h += 6) canvas.drawArc(oval, angle(h * 60 - 4), sweep(8), false, cut);
         if (nowMinute != null) {
             cut.setAlpha(Math.round(255 * 0.55f));
@@ -53,11 +56,11 @@ final class TariffDial {
             double a = Math.toRadians(angle(nowMinute));
             float x = c + r * (float) Math.cos(a), y = c + r * (float) Math.sin(a);
             Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
-            dot.setColor(0xFFFFFFFF);
+            dot.setColor(colors.dot);
             canvas.drawCircle(x, y, width * 0.62f, dot);
             dot.setStyle(Paint.Style.STROKE);
             dot.setStrokeWidth(size * 0.018f);
-            dot.setColor(SURFACE);
+            dot.setColor(colors.dotOutline);
             canvas.drawCircle(x, y, width * 0.62f, dot);
         }
     }

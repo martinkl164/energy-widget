@@ -24,4 +24,21 @@
     <color name="dial_low">#4CD07D</color>
     <color name="dial_high_label">#BDC1C6</color>
     <color name="dial_warn">#F5A962</color>
+    <!-- Ciferník: kruh (dráha, úseky NT, tečka „teď“ s obrysem v barvě plochy) a popisek „další“ / „zítra“. -->
+    <color name="dial_track">#33383E</color>
+    <color name="dial_segment">#4CD07D</color>
+    <color name="dial_dot">#FFFFFF</color>
+    <color name="dial_dot_outline">#121417</color>
+    <color name="dial_list_heading">#80868B</color>
+    <!-- Barevný: pruh dne na barevné kartě. Úseky NT jsou bílé při NT, tariff_low_light při VT. -->
+    <color name="classic_bar_track">#40FFFFFF</color>
+    <color name="classic_bar_segment_low">#FFFFFF</color>
+    <color name="classic_bar_tick">#60000000</color>
+    <color name="classic_bar_marker">#FFFFFF</color>
+    <color name="classic_bar_marker_outline">#000000</color>
+    <!-- Odpočet: pruh dne na světlé kartě; rysky po 6 h jsou mezery v barvě karty. -->
+    <color name="countdown_bar_track">#E8EAED</color>
+    <color name="countdown_bar_tick">#FFFFFF</color>
+    <color name="countdown_bar_marker">#202124</color>
+    <color name="countdown_bar_marker_outline">#FFFFFF</color>
 </resources>

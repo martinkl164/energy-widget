@@ -27,13 +27,25 @@ The switching times change every day, and ČEZ publishes them only about a week 
 
 ## The widget
 
-The bar is today from midnight to midnight: light blocks are the low tariff, the black-and-white line is now.
+The widget has three looks. Pick one in the app under the ⋮ menu → Vzhled widgetu; the choice applies to every widget on the home screen.
+
+<p align="center">
+  <img src="docs/img/looks.png" width="840" alt="The three widget looks in low tariff: Barevný (a green card with the day bar), Ciferník (a dark card with a 24-hour ring showing 14:30) and Odpočet (a light card with a big “ještě 1 h”)">
+</p>
+
+- **Barevný** (coloured): the whole card in the tariff's colour, the day bar and the next low-tariff periods (the original look).
+- **Ciferník** (dial): a dark card with the day as a ring and the next switch time in the middle, plus the time left and the next periods.
+- **Odpočet** (countdown): a light card with a big time-left figure, the switch time under it and the day bar with an hour scale.
+
+Each look has an arrangement for 2×2, 3×2 and 4×2. On Android 12 and newer the launcher picks the one that fits the widget, also after a resize or a rotation.
+
+Barevný is shown below. The bar is today from midnight to midnight: light blocks are the low tariff, the black-and-white line is now.
 
 | Low tariff on | High tariff |
 |---|---|
-| <img src="docs/img/state-low.png" width="400" alt="Green widget: NÍZKÝ TARIF, do 14:30"> | <img src="docs/img/state-high.png" width="400" alt="Dark widget: Vysoký tarif, NT od 20:00"> |
+| <img src="docs/img/state-low.png" width="400" alt="Green widget: NÍZKÝ TARIF, do 14:30"> | <img src="docs/img/state-high.png" width="400" alt="Dark widget: Vysoký tarif, NT 20:00–22:00"> |
 | **Data ending**: the bottom line asks for a refresh | **Expired**: tap to download new times |
-| <img src="docs/img/state-ending.png" width="400" alt="Green widget with the warning Data jen do 18. 12."> | <img src="docs/img/state-expired.png" width="400" alt="Orange widget: Časy vypršely – klepněte a obnovte"> |
+| <img src="docs/img/state-ending.png" width="400" alt="Green widget with the warning Data jen do 18. 12."> | <img src="docs/img/state-expired.png" width="400" alt="Orange widget: Časy vypršely, Klepněte a obnovte, Platily do 16. 12."> |
 
 ## The app
 
@@ -51,7 +63,7 @@ Tap the widget to open the app: what's on now, then one card per day with its lo
 
 ## Try it in the browser
 
-The [simulator](https://martinkl164.github.io/energy-widget/demo/) runs the same logic as the app. You can move the time or play a whole day, switch data scenarios (fresh, ending today, expired, missing tomorrow, missing today) and widget sizes, and go through the download with a fake CAPTCHA.
+The [simulator](https://martinkl164.github.io/energy-widget/demo/) runs the same logic as the app. You can move the time or play a whole day, switch data scenarios (fresh, ending today, expired, missing tomorrow, missing today, a day with many switches), widget looks and sizes, and go through the download with a fake CAPTCHA.
 
 [![The simulator: a phone with the widget next to time and scenario controls](docs/img/simulator.png)](https://martinkl164.github.io/energy-widget/demo/)
 
@@ -114,11 +126,15 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 |---|---|
 | `CezApi` | downloads the CAPTCHA and the low-tariff times from ČEZ; reads ČEZ's date formats |
 | `SignalRow` | one row of times (signal, date, times), read from ČEZ's answer and from the saved data |
-| `HdoStore` | saved rows, EAN and the chosen signal |
+| `HdoStore` | saved rows, EAN, the chosen signal and the widget look |
 | `HdoSchedule` | low-tariff blocks per day: is it on now, next switch, gaps in the data |
 | `TariffStatus` | one status for the widget and the calendar: text, next redraw, data ending |
 | `TariffBar` | draws the day bar (widget and calendar) |
-| `HdoWidget`, `WidgetAlarms` | the widget and its redraws (switches, midnight, the line for now) |
+| `WidgetStyle` | the widget looks (Barevný, Ciferník, Odpočet) and their saved keys |
+| `WidgetModel` | what the widget shows: the arrangement for its size, texts, visibility and text sizes for each look; no Android, unit-tested |
+| `UpcomingPeriods` | the upcoming low-tariff periods ("Další NT: …, +5 další") |
+| `TariffDial` | draws the 24-hour ring of the Ciferník look |
+| `HdoWidget`, `WidgetAlarms` | copies the model onto the widget and schedules redraws (switches, midnight, the line for now; every minute for Ciferník and Odpočet) |
 | `HdoCalendar`, `MainActivity` | the app screen with the calendar |
 | `HdoFormat`, `Segment` | Czech time and date texts; one low-tariff block of a day |
 

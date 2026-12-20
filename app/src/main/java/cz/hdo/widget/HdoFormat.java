@@ -54,7 +54,7 @@ final class HdoFormat {
     }
 
     /** "13:00–15:00" se nezalomí uprostřed: řádek se láme jen mezi úseky. */
-    static String unbreakable(String ranges) {
+    static String unbreakableRanges(String ranges) {
         return ranges.replace("–", "\u2060–\u2060");
     }
 

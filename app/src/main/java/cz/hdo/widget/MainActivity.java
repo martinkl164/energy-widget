@@ -224,15 +224,16 @@ public class MainActivity extends Activity {
         Menu menu = popup.getMenu();
         menu.add(Menu.NONE, Menu.NONE, 0, "Vzhled widgetu").setEnabled(false);
         WidgetStyle current = HdoStore.widgetStyle(this);
-        WidgetStyle[] styles = WidgetStyle.values();
-        for (int i = 0; i < styles.length; i++) {
-            MenuItem item = menu.add(1, i, i + 1, styles[i].title + " – " + styles[i].description);
-            item.setChecked(styles[i] == current);
+        int order = 1;
+        for (WidgetStyle look : WidgetStyle.values()) {
+            MenuItem item = menu.add(R.id.menu_looks, look.menuId, order++, look.title + " – " + look.description);
+            item.setChecked(look == current);
         }
-        menu.setGroupCheckable(1, true, true);
+        menu.setGroupCheckable(R.id.menu_looks, true, true);
         popup.setOnMenuItemClickListener(item -> {
-            if (item.getGroupId() != 1) return false;
-            HdoStore.saveWidgetStyle(this, styles[item.getItemId()]);
+            WidgetStyle chosen = WidgetStyle.fromMenuId(item.getItemId());
+            if (chosen == null) return false;
+            HdoStore.saveWidgetStyle(this, chosen);
             HdoWidget.updateAll(this);
             return true;
         });

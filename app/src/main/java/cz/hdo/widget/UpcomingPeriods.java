@@ -59,7 +59,7 @@ final class UpcomingPeriods {
         int shown = Math.min(max, segments.size());
         for (int i = 0; i < shown; i++) {
             if (i > 0) b.append(separator);
-            b.append(HdoFormat.unbreakable(segments.get(i).label()));
+            b.append(HdoFormat.unbreakableRanges(segments.get(i).label()));
         }
         if (segments.size() > shown) b.append(separator).append('+').append(segments.size() - shown).append("\u00A0další"); // „+5 další“ se nezalomí
         return b.toString();
