@@ -1,10 +1,29 @@
 # Changelog
 
-Each release has a section `## X.Y.Z – date`. The Release workflow copies that section into the GitHub release, so write it for the people installing the app: Czech first, then English.
+Each release has a section `## X.Y.Z – date`. Write it for the people installing the app: `**Co je nového**` with Czech bullets first, then `**What's new**` with the same bullets in English.
 
-## Další verze (nevydáno)
+The notes appear in three places:
+- the GitHub release: the Release workflow copies the whole section;
+- the app: ⋮ → Co je nového lists the Czech bullets of every release (the APK carries this file);
+- the project page: the section Co je nového / What's new lists the bullets in the chosen language.
 
-Před vydáním přejmenujte nadpis na `## X.Y.Z – datum`.
+Changes not released yet go under `## Další verze (nevydáno)` at the top. Before a release rename it to `## X.Y.Z – date`: the Release workflow refuses to run while a section without a version is left.
+
+## 1.4.0 – 2026-12-21
+
+**Co je nového**
+- V aplikaci najdete změny všech verzí: nabídka ⋮ → Co je nového, nebo odkaz dole na obrazovce. Funguje i bez internetu.
+- Stránka projektu ukazuje změny v posledních verzích, česky i anglicky.
+
+Instalace: otevřete stažený soubor a klepněte na Instalovat. Nic se nemaže a stažené časy zůstanou.
+
+**What's new**
+- The app lists the changes in every version: ⋮ menu → Co je nového, or the link at the bottom of the screen. It works offline.
+- The project page shows the changes in the latest versions, in Czech and English.
+
+To update, open the downloaded file and tap Install. Nothing is uninstalled and the downloaded times stay.
+
+## 1.3.0 – 2026-12-20
 
 **Co je nového**
 - Dva nové vzhledy widgetu. Přepnete je v aplikaci v nabídce ⋮ → Vzhled widgetu:
@@ -23,6 +42,11 @@ Před vydáním přejmenujte nadpis na `## X.Y.Z – datum`.
 - Všechny tři vzhledy říkají totéž stejnými slovy: když časy chybí nebo vypršely, každý vzhled řekne, do kdy platily, odkdy zase jsou, nebo že ke stažení stačí EAN z vyúčtování.
 - Když data končí, Odpočet a Ciferník to řeknou jen jednou.
 - Simulátor na webu ukazuje widget přesně jako telefon: stejné velikosti, texty a zaokrouhlení zbývajícího času.
+- Když vyjde nová verze, aplikace to při otevření ukáže a nabídne stažení.
+- Dole v aplikaci je odkaz na stránku projektu s návodem.
+- Chybu nebo nápad pošlete odkazem dole v aplikaci. Otevře se e-mail s vyplněnou verzí aplikace a telefonem, stačí dopsat zprávu.
+
+Instalace: otevřete stažený soubor a klepněte na Instalovat. Nic se nemaže a stažené časy zůstanou.
 
 **What's new**
 - Two new widget looks. Switch them in the app under the ⋮ menu → Vzhled widgetu:
@@ -41,17 +65,6 @@ Před vydáním přejmenujte nadpis na `## X.Y.Z – datum`.
 - All three looks say the same thing in the same words: when the times are missing or have expired, every look says until when they were valid, from when they start again, or that the EAN from your bill is all you need to download them.
 - When the data is running out, Odpočet and Ciferník say so only once.
 - The web simulator shows the widget exactly as the phone does: the same sizes, texts and rounding of the time left.
-
-## 1.3.0 – 2026-12-20
-
-**Co je nového**
-- Když vyjde nová verze, aplikace to při otevření ukáže a nabídne stažení.
-- Dole v aplikaci je odkaz na stránku projektu s návodem.
-- Chybu nebo nápad pošlete odkazem dole v aplikaci. Otevře se e-mail s vyplněnou verzí aplikace a telefonem, stačí dopsat zprávu.
-
-Instalace: otevřete stažený soubor a klepněte na Instalovat. Nic se nemaže a stažené časy zůstanou.
-
-**What's new**
 - When a new version is out, the app says so when opened and offers the download.
 - The bottom of the app links to the project page with the install guide.
 - Send a bug or an idea from the link at the bottom of the app. It opens an email with the app version and phone filled in; just add your message.

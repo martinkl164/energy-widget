@@ -1,7 +1,8 @@
 name: Release
 
 # Actions › Release › Run workflow › type the version (e.g. 1.2.0).
-# Needs a CHANGELOG.md section "## 1.2.0" and the secrets in the "release" environment.
+# Needs a CHANGELOG.md section "## 1.2.0", no section left without a version
+# (e.g. "## Další verze (nevydáno)"), and the secrets in the "release" environment.
 on:
   workflow_dispatch:
     inputs:
@@ -51,6 +52,10 @@ jobs:
               echo "::error::Version $VERSION is not higher than the last release $last."
               exit 1
             fi
+          fi
+          if unreleased=$(grep -n '^## [^0-9]' CHANGELOG.md); then
+            echo "::error::CHANGELOG.md still has a section without a version: $unreleased. Rename it to '## $VERSION – date' (or merge it into that section) and push."
+            exit 1
           fi
           awk -v v="$VERSION" '
             $0 == "## " v || index($0, "## " v " ") == 1 || index($0, "## [" v "]") == 1 { found = 1; next }

@@ -27,6 +27,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ChangelogActivity"
+            android:exported="false"
+            android:label="Co je nového" />
+
         <receiver
             android:name=".HdoWidget"
             android:exported="true"

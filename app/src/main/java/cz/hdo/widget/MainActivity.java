@@ -107,6 +107,7 @@ public class MainActivity extends Activity {
 
         findViewById(R.id.project_link).setOnClickListener(v -> openLink(UpdateCheck.PROJECT_URL));
         findViewById(R.id.feedback_link).setOnClickListener(v -> sendFeedback());
+        findViewById(R.id.changes_link).setOnClickListener(v -> showChanges());
         findViewById(R.id.update_download).setOnClickListener(v -> openLink(UpdateCheck.APK_URL));
         findViewById(R.id.update_notes).setOnClickListener(v -> openLink(UpdateCheck.LATEST_URL));
 
@@ -218,7 +219,12 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Nabídka ⋮: volba vzhledu widgetu. Změna se projeví hned na všech widgetech. */
+    /** „Co je nového“ ze CHANGELOG.md v APK, bez internetu. */
+    private void showChanges() {
+        startActivity(new Intent(this, ChangelogActivity.class));
+    }
+
+    /** Nabídka ⋮: volba vzhledu widgetu a „Co je nového“. Změna se projeví hned na všech widgetech. */
     private void showMenu(View anchor) {
         PopupMenu popup = new PopupMenu(this, anchor);
         Menu menu = popup.getMenu();
@@ -230,7 +236,12 @@ public class MainActivity extends Activity {
             item.setChecked(look == current);
         }
         menu.setGroupCheckable(R.id.menu_looks, true, true);
+        menu.add(Menu.NONE, R.id.menu_changes, order, "Co je nového");
         popup.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.menu_changes) {
+                showChanges();
+                return true;
+            }
             WidgetStyle chosen = WidgetStyle.fromMenuId(item.getItemId());
             if (chosen == null) return false;
             HdoStore.saveWidgetStyle(this, chosen);

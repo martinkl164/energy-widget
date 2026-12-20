@@ -5,4 +5,6 @@
     <item name="look_classic" type="id" />
     <item name="look_dial" type="id" />
     <item name="look_countdown" type="id" />
+    <!-- Nabídka ⋮: „Co je nového“ (ChangelogActivity). -->
+    <item name="menu_changes" type="id" />
 </resources>
