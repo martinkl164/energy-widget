@@ -17,9 +17,9 @@ public final class UpdateCheck {
     static final long CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000;
 
     /** Verze X.Y.Z, každá část 0–99, stejně jako v app/build.gradle. */
-    private static final String VERSION = "(0|[1-9]\\d?)\\.(0|[1-9]\\d?)\\.(0|[1-9]\\d?)";
-    private static final Pattern VERSION_EXACT = Pattern.compile("^" + VERSION + "$");
-    private static final Pattern TAG_IN_LOCATION = Pattern.compile("/releases/tag/v(" + VERSION + ")$");
+    private static final String VERSION_PATTERN = "(0|[1-9]\\d?)\\.(0|[1-9]\\d?)\\.(0|[1-9]\\d?)";
+    private static final Pattern VERSION_EXACT = Pattern.compile("^" + VERSION_PATTERN + "$");
+    private static final Pattern TAG_IN_LOCATION = Pattern.compile("/releases/tag/v(" + VERSION_PATTERN + ")$");
 
     private static final int TIMEOUT_MS = 10_000;
 
@@ -34,8 +34,8 @@ public final class UpdateCheck {
 
     /** True, jen když jsou obě verze přesně X.Y.Z a latest je vyšší (1.10.0 > 1.9.0). */
     static boolean isNewer(String latest, String current) {
-        long l = versionCode(latest), c = versionCode(current);
-        return l >= 0 && c >= 0 && l > c;
+        long latestCode = versionCode(latest), currentCode = versionCode(current);
+        return latestCode >= 0 && currentCode >= 0 && latestCode > currentCode;
     }
 
     /** X*10000 + Y*100 + Z jako versionCode v build.gradle; -1 pro cokoli jiného (např. 0.0.0-dev). */

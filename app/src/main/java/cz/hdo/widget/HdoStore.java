@@ -91,6 +91,7 @@ public final class HdoStore {
         return prefs(c).getLong(KEY_UPDATE_CHECKED_AT, 0);
     }
 
+    /** Uloží výsledek úspěšné kontroly verze; po neúspěšné se nevolá, ať se to příště zkusí znovu. */
     public static void saveLatestVersion(Context c, String version, long checkedAtMs) {
         prefs(c).edit()
                 .putString(KEY_LATEST_VERSION, version)
