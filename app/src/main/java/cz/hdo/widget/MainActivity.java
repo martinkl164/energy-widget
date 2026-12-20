@@ -103,6 +103,7 @@ public class MainActivity extends Activity {
         showUpdateBanner(); // z uložené kontroly, tedy hned a i bez internetu
 
         findViewById(R.id.project_link).setOnClickListener(v -> openLink(UpdateCheck.PROJECT_URL));
+        findViewById(R.id.feedback_link).setOnClickListener(v -> sendFeedback());
         findViewById(R.id.update_download).setOnClickListener(v -> openLink(UpdateCheck.APK_URL));
         findViewById(R.id.update_notes).setOnClickListener(v -> openLink(UpdateCheck.LATEST_URL));
 
@@ -151,6 +152,27 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (ActivityNotFoundException e) {
             Toast.makeText(this, "Odkaz nejde otevřít, chybí prohlížeč.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /**
+     * Otevře e-mail autorovi s předmětem a údaji o telefonu. Adresa je v mailto: i v extras,
+     * protože některé e-mailové aplikace čtou jen jedno z toho.
+     */
+    private void sendFeedback() {
+        String subject = Feedback.subject(versionName());
+        String body = Feedback.body(versionName(),
+                Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")",
+                Build.MANUFACTURER + " " + Build.MODEL);
+        Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse(Feedback.mailto(subject, body)))
+                .putExtra(Intent.EXTRA_EMAIL, new String[] {Feedback.EMAIL})
+                .putExtra(Intent.EXTRA_SUBJECT, subject)
+                .putExtra(Intent.EXTRA_TEXT, body);
+        try {
+            startActivity(mail);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "Chybí e-mailová aplikace. Napište na " + Feedback.EMAIL,
+                    Toast.LENGTH_LONG).show();
         }
     }
 
