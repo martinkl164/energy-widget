@@ -33,6 +33,16 @@
         <item name="android:stateListAnimator">@null</item>
     </style>
 
+    <!-- Popisky osy hodin ve widgetu „Odpočet“. -->
+    <style name="WidgetAxis">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <!-- kontrast 4,65:1 na bílé -->
+        <item name="android:textColor">#70757A</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
     <style name="ButtonSecondary" parent="ButtonPrimary">
         <item name="android:background">@drawable/bg_button_outline</item>
         <item name="android:textColor">@color/text_ok</item>

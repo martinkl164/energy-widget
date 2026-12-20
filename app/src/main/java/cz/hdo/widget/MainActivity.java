@@ -13,6 +13,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -22,6 +24,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -123,6 +126,7 @@ public class MainActivity extends Activity {
         });
         pinButton.setOnClickListener(v -> AppWidgetManager.getInstance(this)
                 .requestPinAppWidget(new ComponentName(this, HdoWidget.class), null, null));
+        findViewById(R.id.menu).setOnClickListener(this::showMenu);
 
         refreshSignalPicker();
         showCalendar();
@@ -212,6 +216,28 @@ public class MainActivity extends Activity {
                 showUpdateBanner();
             });
         });
+    }
+
+    /** Nabídka ⋮: volba vzhledu widgetu. Změna se projeví hned na všech widgetech. */
+    private void showMenu(View anchor) {
+        PopupMenu popup = new PopupMenu(this, anchor);
+        Menu menu = popup.getMenu();
+        menu.add(Menu.NONE, Menu.NONE, 0, "Vzhled widgetu").setEnabled(false);
+        WidgetStyle current = HdoStore.widgetStyle(this);
+        int order = 1;
+        for (WidgetStyle look : WidgetStyle.values()) {
+            MenuItem item = menu.add(R.id.menu_looks, look.menuId, order++, look.title + " – " + look.description);
+            item.setChecked(look == current);
+        }
+        menu.setGroupCheckable(R.id.menu_looks, true, true);
+        popup.setOnMenuItemClickListener(item -> {
+            WidgetStyle chosen = WidgetStyle.fromMenuId(item.getItemId());
+            if (chosen == null) return false;
+            HdoStore.saveWidgetStyle(this, chosen);
+            HdoWidget.updateAll(this);
+            return true;
+        });
+        popup.show();
     }
 
     @Override

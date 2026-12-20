@@ -41,6 +41,23 @@ final class HdoFormat {
         return d.getDayOfMonth() + ". " + d.getMonthValue() + ".";
     }
 
+    /** "16.\u00A012." – datum se nezalomí mezi dnem a měsícem. */
+    static String unbreakableDate(LocalDate d) {
+        return dayMonth(d).replace(". ", ".\u00A0");
+    }
+
+    /** Zbývající čas: 45 → "45 min", 135 → "2 h 15 min", 180 → "3 h". */
+    static String remaining(long minutes) {
+        long m = Math.max(0, minutes), h = m / 60, r = m % 60;
+        if (h == 0) return r + " min";
+        return r == 0 ? h + " h" : h + " h " + r + " min";
+    }
+
+    /** "13:00–15:00" se nezalomí uprostřed: řádek se láme jen mezi úseky. */
+    static String unbreakableRanges(String ranges) {
+        return ranges.replace("–", "\u2060–\u2060");
+    }
+
     static String weekdayLong(LocalDate d) {
         return WEEKDAY_LONG[d.getDayOfWeek().getValue() - 1];
     }

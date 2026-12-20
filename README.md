@@ -25,13 +25,25 @@ Widget na plochu Androidu pro zákazníky ČEZ Distribuce s **HDO** (hromadné d
 
 ## Widget
 
-Lišta je dnešek od půlnoci do půlnoci: světlé úseky jsou nízký tarif, černobílá čára je teď.
+Widget má tři vzhledy. Vyberete je v aplikaci v nabídce ⋮ → Vzhled widgetu; volba platí pro všechny widgety na ploše.
+
+<p align="center">
+  <img src="docs/img/looks.png" width="840" alt="Tři vzhledy widgetu při nízkém tarifu: Barevný (zelená karta s lištou dne), Ciferník (tmavá karta s 24h kruhem a časem 14:30) a Odpočet (světlá karta s velkým „ještě 1 h“)">
+</p>
+
+- **Barevný**: celá karta v barvě tarifu, lišta dne a další úseky NT (původní vzhled).
+- **Ciferník**: tmavá karta, celý den jako kruh s časem dalšího přepnutí, vedle zbývající čas a další úseky.
+- **Odpočet**: světlá karta, velký zbývající čas, pod ním čas přepnutí a lišta dne s hodinami.
+
+Každý vzhled má rozložení pro 2×2, 3×2 a 4×2. Na Androidu 12 a novějším si spouštěč sám vybere to, které se do widgetu vejde, i po změně velikosti nebo otočení.
+
+Níže je Barevný. Lišta je dnešek od půlnoci do půlnoci: světlé úseky jsou nízký tarif, černobílá čára je teď.
 
 | Běží nízký tarif | Vysoký tarif |
 |---|---|
-| <img src="docs/img/state-low.png" width="400" alt="Zelený widget: NÍZKÝ TARIF, do 14:30"> | <img src="docs/img/state-high.png" width="400" alt="Tmavý widget: Vysoký tarif, NT od 20:00"> |
+| <img src="docs/img/state-low.png" width="400" alt="Zelený widget: NÍZKÝ TARIF, do 14:30"> | <img src="docs/img/state-high.png" width="400" alt="Tmavý widget: Vysoký tarif, NT 20:00–22:00"> |
 | **Data docházejí**: spodní řádek žádá o obnovení | **Vypršelo**: klepnutím stáhnete nové časy |
-| <img src="docs/img/state-ending.png" width="400" alt="Zelený widget s upozorněním Data jen do 18. 12."> | <img src="docs/img/state-expired.png" width="400" alt="Oranžový widget: Časy vypršely – klepněte a obnovte"> |
+| <img src="docs/img/state-ending.png" width="400" alt="Zelený widget s upozorněním Data jen do 18. 12."> | <img src="docs/img/state-expired.png" width="400" alt="Oranžový widget: Časy vypršely, Klepněte a obnovte, Platily do 16. 12."> |
 
 ## Aplikace
 
@@ -49,7 +61,7 @@ Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý
 
 ## Vyzkoušejte v prohlížeči
 
-[Simulátor](https://martinkl164.github.io/energy-widget/demo/) používá stejnou logiku jako aplikace. Můžete posouvat čas nebo přehrát celý den, přepínat scénáře dat (čerstvá, končí dnes, vypršela, chybí zítřek, chybí dnešek) a velikosti widgetu a vyzkoušet si stažení s falešnou CAPTCHA.
+[Simulátor](https://martinkl164.github.io/energy-widget/demo/) používá stejnou logiku jako aplikace. Můžete posouvat čas nebo přehrát celý den, přepínat scénáře dat (čerstvá, končí dnes, vypršela, chybí zítřek, chybí dnešek, den s mnoha přepnutími), vzhledy a velikosti widgetu a vyzkoušet si stažení s falešnou CAPTCHA.
 
 [![Simulátor: telefon s widgetem vedle ovládání času a scénářů](docs/img/simulator.png)](https://martinkl164.github.io/energy-widget/demo/)
 
@@ -112,11 +124,15 @@ Obrázky do README se nahrávají ze simulátoru: `python tools/capture_images.p
 |---|---|
 | `CezApi` | stahuje CAPTCHA a časy nízkého tarifu z ČEZ; čte formáty data ČEZ |
 | `SignalRow` | jeden řádek časů (signál, datum, časy), čtený z odpovědi ČEZ i z uložených dat |
-| `HdoStore` | uložené řádky, EAN a vybraný signál |
+| `HdoStore` | uložené řádky, EAN, vybraný signál a vzhled widgetu |
 | `HdoSchedule` | úseky nízkého tarifu po dnech: běží teď, další přepnutí, mezery v datech |
 | `TariffStatus` | jeden stav pro widget i kalendář: text, další překreslení, docházející data |
 | `TariffBar` | kreslí lištu dne (widget i kalendář) |
-| `HdoWidget`, `WidgetAlarms` | widget a jeho překreslování (přepnutí, půlnoc, čára „teď“) |
+| `WidgetStyle` | vzhledy widgetu (Barevný, Ciferník, Odpočet) a jejich uložené klíče |
+| `WidgetModel` | co widget ukáže: rozložení podle velikosti, texty, viditelnost a velikosti písma pro každý vzhled; bez Androidu, testuje se |
+| `UpcomingPeriods` | nadcházející úseky NT („Další NT: …, +5 další“) |
+| `TariffDial` | kreslí 24h kruh vzhledu Ciferník |
+| `HdoWidget`, `WidgetAlarms` | přenese model do widgetu a plánuje překreslení (přepnutí, půlnoc, čára „teď“; Ciferník a Odpočet každou minutu) |
 | `HdoCalendar`, `MainActivity` | obrazovka aplikace s kalendářem |
 | `HdoFormat`, `Segment` | české texty časů a dat; jeden úsek nízkého tarifu ve dni |
 

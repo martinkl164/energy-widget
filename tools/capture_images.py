@@ -72,7 +72,27 @@ with sync_playwright() as p:
     pal[0].save(out / "widget-day.gif", save_all=True, append_images=pal[1:], duration=90, loop=0,
                 optimize=True, disposal=1)
 
-    # 4) app screen from the top: status card, then the calendar
+    # 4) the three looks side by side (3×2), each with transparent corners
+    page.click('#sizes [data-size="w3"]')
+    cards = []
+    for look, el in (("classic", "#widget"), ("dial", "#widgetB"), ("countdown", "#widgetC")):
+        page.evaluate(f"setLook('{look}')")
+        at(page, 13, 30, "fresh")
+        img = shot(page.locator(el)).convert("RGBA")
+        mask = Image.new("L", img.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, img.width - 1, img.height - 1), radius=40, fill=255)
+        img.putalpha(mask)
+        cards.append(img)
+    page.evaluate("setLook('classic')")
+    gap = 32
+    looks = Image.new("RGBA", (sum(c.width for c in cards) + gap * (len(cards) - 1), max(c.height for c in cards)), (0, 0, 0, 0))
+    x = 0
+    for c in cards:
+        looks.paste(c, (x, 0), c)
+        x += c.width + gap
+    looks.save(out / "looks.png", optimize=True)
+
+    # 5) app screen from the top: status card, then the calendar
     page.click('#sizes [data-size="w3"]')
     at(page, 13, 30, "fresh")
     page.evaluate("openApp()")

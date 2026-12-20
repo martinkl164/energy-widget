@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Interaktivní simulátor Android widgetu, který ukazuje nízký tarif HDO, a jeho aplikace s kalendářem časů. Posouváte simulovaný čas, přepínáte scénáře dat a velikost widgetu a zkoušíte stažení časů s ukázkovým kódem z obrázku. Vypadá jako telefon s plochou vedle ovládacího panelu.">
 <style>
   :root {
-    --nt: #1E8E4E; --vt: #3A3F44; --exp: #B85C00;
+    --nt: #1A8048; --vt: #3A3F44; --exp: #B85C00;
     --bg: #15171a; --panel: #1f2226; --line: #2e3237; --text: #e8eaed; --muted: #9aa0a6; --accent: #4CD07D;
   }
   * { box-sizing: border-box; }
@@ -39,11 +39,74 @@
   .widget.w3 { width: 270px; } .widget.w4 { width: 328px; } .widget.w2 { width: 172px; }
   .widget.low { background: var(--nt); } .widget.high { background: var(--vt); } .widget.expired { background: var(--exp); }
   .widget .status { font-size: 20px; font-weight: 700; line-height: 1.3; }
-  .widget .detail { font-size: 16px; line-height: 1.3; }
+  .widget .detail { font-size: 19px; font-weight: 600; line-height: 1.3; }
   .widget canvas { width: 100%; height: 20px; margin-top: 8px; display: block; }
-  .widget .today { font-size: 12px; margin-top: 4px; color: rgba(255,255,255,.87); white-space: pre-line;
-                   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .widget .today { font-size: 12px; margin-top: 4px; color: #fff; white-space: pre-line;
+                   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .widget:active { filter: brightness(1.1); }
+
+  /* ===== další vzhledy widgetu (WidgetStyle): v aplikaci ⋮ → Vzhled widgetu, v panelu nebo ?look=classic|dial|countdown ===== */
+  /* Ciferník: tmavá plocha, 24h kruh s úseky NT, vpravo zbývající čas a dnešní úseky */
+  .wb { height: 150px; border-radius: 20px; padding: 14px; background: rgba(18,20,23,.92); color: #E8EAED;
+        border: 1px solid rgba(255,255,255,.08); display: flex; gap: 12px; align-items: center; cursor: pointer; user-select: none; }
+  .wb.w3 { width: 270px; } .wb.w4 { width: 328px; } .wb.w2 { width: 172px; }
+  .wb.small { flex-direction: column; justify-content: center; gap: 2px; padding: 8px; }
+  .wb canvas { width: 104px; height: 104px; flex: none; } .wb.small canvas { width: 96px; height: 96px; }
+  .wb-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .wb.small .wb-side { flex: none; align-items: center; text-align: center; }
+  .wb-chip { align-self: flex-start; font: 700 11px/1 system-ui, "Segoe UI", Roboto, sans-serif; letter-spacing: .4px; padding: 5px 8px;
+             border-radius: 10px; text-transform: uppercase; white-space: nowrap; }
+  .wb-chip.low { background: #1A8048; color: #fff; } .wb-chip.high { background: #3A3F44; color: #E8EAED; }
+  .wb-chip.expired { background: #B85C00; color: #fff; }
+  .wb-detail { font-size: 15px; font-weight: 600; line-height: 1.25; }
+  .wb-ranges { font-size: 12px; line-height: 1.45; color: #9AA0A6; font-variant-numeric: tabular-nums;
+               display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .wb-ranges b { color: #4CD07D; } .wb-ranges s { color: #6b7177; } .wb-ranges small { color: #80868B; }
+  .wb.small .wb-chip { display: none; }
+  .wb.small .wb-detail { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* Odpočet: světlá plocha; štítek (při NT vpravo další úsek), velký zbývající čas, pod ním čas přepnutí, pruh dne s osou */
+  .wc { height: 150px; border-radius: 20px; padding: 12px 16px; background: #fff; color: #202124; display: flex; flex-direction: column;
+        justify-content: center; cursor: pointer; user-select: none; }
+  .wc.w3 { width: 270px; } .wc.w4 { width: 328px; } .wc.w2 { width: 172px; } .wc.small { padding: 12px; }
+  .wc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .wc-chip { font: 700 11px/1 system-ui, "Segoe UI", Roboto, sans-serif; letter-spacing: .4px; padding: 5px 8px; border-radius: 10px;
+             text-transform: uppercase; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+  .wc-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .wc-chip.low { background: #E6F4EA; color: #137333; } .wc-chip.high { background: #F1F3F4; color: #3C4043; }
+  .wc-chip.expired { background: #FEF0E1; color: #9A4D00; }
+  .wc-next { flex: 1; min-width: 0; text-align: right; font-size: 12px; color: #5F6368; font-variant-numeric: tabular-nums;
+             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wc-big { font-size: 30px; font-weight: 700; line-height: 1.15; margin: 6px 0 0; font-variant-numeric: tabular-nums; letter-spacing: -.5px;
+            white-space: nowrap; overflow: hidden; } /* jeden řádek bez „…“ jako maxLines="1" */
+  .wc-at { font-size: 13px; color: #5F6368; margin-bottom: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wc-big small { font-weight: 500; color: #5F6368; letter-spacing: 0; margin-right: 4px; }
+  .wc canvas { width: 100%; height: 14px; display: block; }
+  .wc-axis i { font-style: normal; }
+  .wc-axis { display: flex; justify-content: space-between; font-size: 10px; color: #70757A; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .wc-warn { font-size: 12px; color: #9A4D00; margin-top: 4px; line-height: 1.3;
+             display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .wc-warn.muted { color: #5F6368; }
+
+  /* menu ⋮ v aplikaci: volba vzhledu widgetu */
+  .app-head { display: flex; align-items: flex-start; gap: 8px; order: -3; margin: 0 0 16px; }
+  .app-head h2 { flex: 1; margin: 0 !important; }
+  .app .menu-btn { width: 44px; height: 44px; flex: none; border-radius: 22px; background: transparent; color: #202124;
+                   font-size: 22px; padding: 0; margin: -8px -10px 0 0; }
+  .app .menu-btn:hover { background: #f1f3f4; }
+  .menu { position: absolute; top: 74px; right: 14px; width: 250px; background: #fff; color: #202124; border-radius: 12px; padding: 6px 0;
+          box-shadow: 0 8px 28px rgba(0,0,0,.28); z-index: 5; }
+  .menu h4 { margin: 6px 16px 4px; font-size: 12px; color: #5F6368; font-weight: 600; }
+  .menu button { display: flex; width: 100%; gap: 12px; align-items: center; min-height: 52px; padding: 6px 16px; border: 0; background: none;
+                 font: inherit; text-align: left; cursor: pointer; color: inherit; }
+  .menu button:hover { background: #f1f3f4; }
+  .menu .sw { width: 36px; height: 24px; border-radius: 6px; flex: none; border: 1px solid #dadce0; }
+  .menu .sw.classic { background: #1A8048; } .menu .sw.dial { background: radial-gradient(circle, #121417 40%, #4CD07D 42% 58%, #121417 60%); }
+  .menu .sw.countdown { background: linear-gradient(#fff 55%, #1A8048 55% 75%, #fff 75%); }
+  .menu b { display: block; font-size: 14px; } .menu small { color: #5F6368; font-size: 12px; }
+  .menu .radio { margin-left: auto; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #9AA0A6; flex: none; }
+  .menu .on .radio { border-color: #1A8048; box-shadow: inset 0 0 0 3px #fff; background: #1A8048; }
+
 
   /* ---------- obrazovka aplikace (podle res/layout/activity_main.xml) ---------- */
   .app { flex: 1; background: #fafafa; color: #202124; overflow-y: auto; padding: 20px; }
@@ -58,10 +121,10 @@
   .app label { display: block; font-weight: 700; margin: 14px 0 6px; }
   .app input { width: 100%; height: 44px; font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; padding: 0 12px;
                border: 1px solid #9aa0a6; border-radius: 8px; background: #fff; outline: none; }
-  .app input:focus { border: 2px solid #1E8E4E; padding: 0 11px; }
+  .app input:focus { border: 2px solid #1A8048; padding: 0 11px; }
   .app select { flex: 1; height: 40px; font: inherit; border: 0; border-bottom: 1px solid #9aa0a6; background: transparent; }
   .app button { font: inherit; font-weight: 700; border: 0; border-radius: 22px; height: 44px;
-                background: #1E8E4E; color: #fff; padding: 0 16px; cursor: pointer; }
+                background: #1A8048; color: #fff; padding: 0 16px; cursor: pointer; }
   .app button:disabled { background: #bdc1c6; }
   .app button.full { width: 100%; margin-top: 16px; }
   .app button.flat, .app button.outline { background: #fff; color: #137333; border: 1px solid #9aa0a6; }
@@ -159,6 +222,24 @@
           <canvas id="wBar" width="720" height="48"></canvas>
           <div class="today" id="wToday"></div>
         </div>
+        <!-- vzhled „Ciferník“ (res/layout/widget_dial.xml, 2×2: widget_dial_small.xml) -->
+        <div id="widgetB" class="wb w3 hidden" title="Klepnutím otevřete aplikaci">
+          <canvas id="bDial" width="240" height="240"></canvas>
+          <div class="wb-side">
+            <span class="wb-chip" id="bChip"></span>
+            <div class="wb-detail" id="bDetail"></div>
+            <div class="wb-ranges" id="bRanges"></div>
+          </div>
+        </div>
+        <!-- vzhled „Odpočet“ (res/layout/widget_countdown.xml) -->
+        <div id="widgetC" class="wc w3 hidden" title="Klepnutím otevřete aplikaci">
+          <div class="wc-top"><span class="wc-chip" id="cChip"></span><span class="wc-next" id="cNext"></span></div>
+          <div class="wc-big" id="cBig"></div>
+          <div class="wc-at" id="cAt"></div>
+          <canvas id="cGrid" width="720" height="42"></canvas>
+          <div class="wc-axis" id="cAxis"><i>0</i><i>6</i><i>12</i><i>18</i><i>24</i></div>
+          <div class="wc-warn" id="cWarn"></div>
+        </div>
         <div class="icons">
           <div class="icon"><i style="background:#4285f4">✉</i>Pošta</div>
           <div class="icon"><i style="background:#fbbc04">☀</i>Počasí</div>
@@ -168,7 +249,8 @@
       </div>
 
       <div id="app" class="app hidden">
-        <h2>Časy nízkého tarifu (ČEZ)</h2>
+        <div class="app-head"><h2>Časy nízkého tarifu (ČEZ)</h2>
+          <button class="menu-btn" id="menuBtn" aria-label="Nabídka" aria-haspopup="menu" title="Nabídka">⋮</button></div>
         <!-- pořadí jako MainActivity: s platnými daty kalendář nahoře, jinak formulář (.setup.first) -->
         <div id="appStatus"></div>
         <div class="data" id="appData">
@@ -196,6 +278,7 @@
         <button class="outline hidden" id="exactBtn">Povolit přepnutí widgetu přesně na minutu</button>
       </div>
 
+      <div class="menu hidden" id="menu" role="menu"><h4>Vzhled widgetu</h4><div id="menuItems"></div></div>
       <div class="navbar"><span id="navBack">◁</span><span id="navHome">○</span><span>▢</span></div>
     </div>
   </section>
@@ -230,12 +313,19 @@
         <button data-sc="none">Po instalaci</button>
         <button data-sc="gap">Chybí zítřek</button>
         <button data-sc="missingToday">Chybí dnešek</button>
+        <button data-sc="busy">Hodně přepnutí</button>
       </div>
       <div style="margin-top:12px" class="seg" id="sizes">
         <span class="note" style="align-self:center">Velikost widgetu:</span>
         <button data-size="w2">2×2</button>
         <button data-size="w3" class="on">3×2</button>
         <button data-size="w4">4×2</button>
+      </div>
+      <div style="margin-top:12px" class="seg" id="styles">
+        <span class="note" style="align-self:center">Vzhled (v aplikaci ⋮):</span>
+        <button data-v="classic">Barevný</button>
+        <button data-v="dial">Ciferník</button>
+        <button data-v="countdown">Odpočet</button>
       </div>
       <label class="chk" style="margin-top:12px"><input type="checkbox" id="exact" checked> Oprávnění k přesným alarmům (SCHEDULE_EXACT_ALARM)</label>
     </div>
@@ -384,6 +474,19 @@ function fakeCez(start, days) {
   return out;
 }
 
+/** den s mnoha krátkými úseky NT (např. signál pro tepelné čerpadlo), oba signály stejné */
+function busyCez(start, days) {
+  const out = [];
+  for (let i = 0; i < days; i++) {
+    const d = addDays(start, i), sh = d.getDate() % 2 ? 0 : 15;
+    const datum = d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear();
+    const casy = `00:00-02:00; 03:${pad(sh)}-04:30; 06:${pad(15 + sh)}-07:15; 09:00-09:45; 11:30-12:30; 14:00-14:${pad(20 + sh)}; ` +
+                 `15:30-16:15; 17:00-18:00; 19:${pad(sh)}-19:45; 20:30-21:15; 22:30-24:00`;
+    for (const signal of ["a1b4dp04", "a3b7dp01"]) out.push({ signal, den: WD[d.getDay()], datum, casy });
+  }
+  return out;
+}
+
 /* ======================= stav simulátoru ======================= */
 const state = {
   now: new Date(Math.floor(Date.now() / MIN) * MIN),
@@ -421,7 +524,7 @@ function tariffStatus(s, now) {
   else { target = s.dataEnd(now); detail = (low ? "do " : "bez NT do ") + whenText(now, target) + " (dál chybí data)"; }
   // varovat, když na zítřek data nejsou (konec dat nebo chybějící den)
   return { kind: low ? "low" : "high", detail, nextRedraw: target < midnight ? target : midnight,
-           expiringSoon: !s.has(midnight) };
+           expiringSoon: !s.has(midnight), target, hasNext: !!next }; // target = TariffStatus.changeAt, hasNext = .switches
 }
 
 /* ======================= widget (port z HdoWidget.java a TariffBar.java) ======================= */
@@ -431,7 +534,7 @@ function drawBar(cv, segs, now, low) {
   c.clearRect(0, 0, w, h);
   const pill = (x1, y1, x2, y2, rad, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x1, y1, x2 - x1, y2 - y1, Math.min(rad, (x2 - x1) / 2)); c.fill(); };
   pill(0, top, w, bottom, r, "rgba(255,255,255,0.25)");
-  for (const g of segs) pill(w * g.start / DAY_MIN, top, w * g.end / DAY_MIN, bottom, r, low ? "#FFFFFF" : "#4CD07D");
+  for (const g of segs) { const x1 = w * g.start / DAY_MIN; pill(x1, top, Math.max(w * g.end / DAY_MIN, Math.min(x1 + 6, w)), bottom, r, low ? "#FFFFFF" : "#4CD07D"); }
   c.fillStyle = "rgba(0,0,0,0.376)";
   for (let hr = 6; hr < 24; hr += 6) { const x = w * hr / 24; c.fillRect(x - 1, top + 6, 2, bottom - top - 12); }
   const x = w * minuteOfDay(now) / DAY_MIN;
@@ -443,35 +546,268 @@ function drawBar(cv, segs, now, low) {
 
 const $ = id => document.getElementById(id);
 
-/* widget bez dnešních dat: [barva, text] */
-const NO_TODAY = {
-  none: ["high", "Klepněte a stáhněte časy NT"],
-  expired: ["expired", "Časy vypršely – klepněte a obnovte"],
-  missingToday: ["expired", "Dnes chybí časy – klepněte a obnovte"],
-};
+/* ======================= model widgetu (port z WidgetModel.java) ======================= */
+/* Co widget ukáže: rozložení podle šířky, texty, viditelnost, velikosti písma. Vykreslení jen přenese model. */
+const LOOKS = [
+  { k: "classic", name: "Barevný", desc: "barva podle tarifu", el: "widget" },
+  { k: "dial", name: "Ciferník", desc: "tmavý, 24h kruh", el: "widgetB" },
+  { k: "countdown", name: "Odpočet", desc: "světlý, zbývající čas", el: "widgetC" },
+];
+let look = new URLSearchParams(location.search).get("look");
+if (!LOOKS.some(v => v.k === look)) look = "classic";
 
-function renderWidget(s, now) {
-  const W = $("widget"), today = dayStart(now), status = tariffStatus(s, now);
-  W.classList.remove("low", "high", "expired");
-  if (NO_TODAY[status.kind]) {
-    const [cls, text] = NO_TODAY[status.kind];
-    W.classList.add(cls);
-    $("wStatus").textContent = "HDO";
-    $("wDetail").textContent = text;
-    $("wBar").classList.add("hidden"); $("wToday").classList.add("hidden");
-    return $("wStatus").textContent + " · " + $("wDetail").textContent;
+/** šířky (dp), od kterých se rozložení vzhledu vejde (WidgetModel.minWidthDp) */
+const MIN_WIDTH = { classic: { medium: 210, wide: Infinity }, dial: { medium: 270, wide: 315 }, countdown: { medium: 265, wide: Infinity } };
+/** "small" (2×2), "medium" (3×2), "wide" (4×2); neznámá šířka je 3×2 (WidgetModel.arrangement) */
+function arrangement(k, widthDp) {
+  if (!(widthDp > 0)) return "medium";
+  return widthDp >= MIN_WIDTH[k].wide ? "wide" : widthDp >= MIN_WIDTH[k].medium ? "medium" : "small";
+}
+
+/* bez dnešních dat: co se stalo, co udělat, kontext; společné všem vzhledům (WidgetModel.NoToday) */
+const NO_TODAY = {
+  none: { title: "Bez časů NT", action: "Klepněte a stáhněte je" },
+  expired: { title: "Časy vypršely", action: "Klepněte a\u00A0obnovte" },
+  missingToday: { title: "Dnes chybí časy", chip: "Chybí časy", action: "Klepněte a\u00A0obnovte" }, // „Dnes chybí časy“ se do štítku nevejde
+};
+const unbreakDate = d => dayMonth(d).replace(". ", ".\u00A0");
+function noTodayContext(kind, s, today) {
+  if (kind === "none") return "Stačí EAN z vyúčtování";
+  if (kind === "expired") return "Platily do " + unbreakDate(s.lastDate());
+  for (let d = addDays(today, 1), i = 0; i < 30; i++, d = addDays(d, 1)) if (s.has(d)) return "Další jsou až od " + unbreakDate(d);
+  return null;
+}
+const lowerFirst = t => t[0].toLowerCase() + t.slice(1);
+const dataOnlyUntil = today => "⚠ Data jen do " + dayMonth(today) + " – klepněte a obnovte";
+
+/** zbývající čas od minuty na hodinách, zaokrouhleno dolů: "45 min", "2 h 15 min", "3 h" */
+function leftText(now, t) {
+  const m = Math.max(0, Math.floor((t - Math.floor(now / MIN) * MIN) / MIN)), h = Math.floor(m / 60), r = m % 60;
+  return h ? h + " h" + (r ? " " + r + " min" : "") : r + " min";
+}
+const isMidnightAfter = (t, today) => +t === +addDays(today, 1);
+/** nad časem v kruhu: "do", "do zítra", "do so" */
+function dialLabel(st, now) {
+  const today = dayStart(now), day = dayStart(st.target);
+  if (key(day) === key(today) || isMidnightAfter(st.target, today)) return "do";
+  if (key(day) === key(addDays(today, 1))) return "do zítra";
+  return "do " + WD[st.target.getDay()];
+}
+/** čas v kruhu; dnešní půlnoc jako "24:00" */
+const dialTime = (st, now) => isMidnightAfter(st.target, dayStart(now)) ? "24:00" : fmt(minuteOfDay(st.target));
+
+function widgetModel(k, arr, s, now) {
+  const m = { look: k, arrangement: arr }, st = tariffStatus(s, now), today = dayStart(now), small = arr === "small";
+  const nt = NO_TODAY[st.kind], low = st.kind === "low", u = nt ? null : upcoming(s, now);
+  if (k === "classic") {
+    if (nt) return Object.assign(m, { tone: st.kind === "none" ? "neutral" : "warning", title: nt.title, headline: nt.action,
+                                      headlineSp: 16, list: noTodayContext(st.kind, s, today), gapAboveList: true });
+    // čas přepnutí je půlka odpovědi: větší a polotučně
+    Object.assign(m, { tone: st.kind, title: low ? "NÍZKÝ TARIF" : "Vysoký tarif", headline: st.detail, headlineSp: 19,
+                       headlineStrong: true, dayBar: true });
+    if (st.expiringSoon) {
+      // varování nahradí řádek s úseky (celý den je vidět v pruhu); „(dál chybí data)“ už říká ono
+      m.warning = dataOnlyUntil(today);
+      if (!st.hasNext) m.headline = "do " + whenText(now, st.target);
+    } else if (!low && u.segs.length) {
+      // ve VT říká nejbližší NT řádek pod nadpisem, dole jsou jen úseky po něm
+      m.headline = classicNextNt(u, small); m.list = classicAfterNext(u, small);
+    } else {
+      m.list = classicUpcoming(u, small);
+    }
+    return m;
   }
-  const low = status.kind === "low";
-  W.classList.add(status.kind);
-  $("wStatus").textContent = low ? "NÍZKÝ TARIF" : "Vysoký tarif";
-  $("wDetail").textContent = status.detail;
-  $("wBar").classList.remove("hidden"); $("wToday").classList.remove("hidden");
-  drawBar($("wBar"), s.segments(today), now, low);
-  // varování nahradí řádek s dnešními časy (ty jsou vidět v pruhu), aby se vešlo i do malého widgetu
-  $("wToday").textContent = status.expiringSoon
-    ? "⚠ Data jen do " + dayMonth(today) + " – klepněte a obnovte"
-    : "Dnes NT: " + s.describeDay(today).replaceAll("–", "\u2060–\u2060"); // úsek se nezalomí uprostřed
-  return $("wStatus").textContent + " · " + $("wDetail").textContent;
+  if (k === "dial") {
+    // 4×2: větší text vyplní místo vedle kruhu
+    Object.assign(m, { ringLabelSp: small ? 11 : 10, headlineSp: small ? 13 : arr === "wide" ? 20 : 15, listSp: arr === "wide" ? 13 : 12 });
+    if (nt) {
+      Object.assign(m, { ringLabel: "HDO", ringTime: "–", tone: "warning" });
+      // 2×2 nemá štítek: co se stalo i co udělat v jedné větě
+      if (small) m.headline = nt.title + " – " + lowerFirst(nt.action);
+      else Object.assign(m, { title: nt.chip || nt.title, headline: nt.action, list: noTodayContext(st.kind, s, today) });
+      return m;
+    }
+    Object.assign(m, { tone: st.kind, dayBar: true, ringTime: dialTime(st, now), headline: "ještě " + leftText(now, st.target) });
+    if (small) {
+      // 2×2 nemá štítek: tarif říká popisek v kruhu, varování nahradí zbývající čas (čas je v kruhu)
+      m.ringLabel = (low ? "NT " : "VT ") + (st.hasNext ? dialLabel(st, now) : "do");
+      if (m.ringLabel.length > 6) m.ringLabelSp = 9;
+      if (st.expiringSoon) { m.headline = "⚠ Data jen do " + unbreakDate(today); m.headlineWarning = true; }
+      return m;
+    }
+    // stav říká jen štítek; po posledním přepnutí v datech kruh ukáže konec dat jako „do 24:00“ a varování to vysvětlí
+    Object.assign(m, { title: low ? "Nízký tarif" : "Vysoký tarif", ringLabel: st.hasNext ? dialLabel(st, now) : "do" });
+    if (u.segs.length) { m.listHeading = u.tomorrow ? "zítra" : "další"; m.list = upcomingText(u, st.expiringSoon ? 1 : 2, "\n"); }
+    if (st.expiringSoon) m.warning = "⚠ Data jen do " + unbreakDate(today);
+    return m;
+  }
+  Object.assign(m, { headlineSp: small ? 22 : 30, subSp: small ? 12 : 13 });
+  if (nt) return Object.assign(m, { tone: "warning", title: nt.chip || nt.title,
+                                    headline: st.kind === "none" ? "Stáhněte časy" : "Obnovte časy", list: noTodayContext(st.kind, s, today) });
+  // stav říká jen štítek; zbytek je pro oba tarify stejný: „ještě 2 h“ a pod tím „do 13:00“
+  Object.assign(m, { tone: st.kind, title: low ? "Nízký tarif" : "Vysoký tarif", headlinePrefix: "ještě", headlinePrefixSp: small ? 13 : 15,
+                     headline: leftText(now, st.target), sub: st.hasNext ? "do " + whenText(now, st.target) : null,
+                     dayBar: true, axis: !small && !st.expiringSoon });
+  if (st.expiringSoon) m.warning = dataOnlyUntil(today);
+  // roh jen při NT (ve VT míří odpočet na další NT), ne při docházejících datech (přednost má varování), ne na 2×2
+  if (low && !small && !st.expiringSoon && u.segs.length) m.corner = (u.tomorrow ? "zítra NT " : "další NT ") + unbreak(u.segs[0].label());
+  return m;
+}
+
+/* ======================= vykreslení (port z HdoWidget.java) ======================= */
+const toneClass = t => ({ low: "low", high: "high", neutral: "high", warning: "expired" })[t];
+const show = (el, text) => { el.classList.toggle("hidden", text == null); el.textContent = text ?? ""; };
+
+/* Barevný (res/layout/widget.xml) */
+function renderClassic(m, s, now) {
+  const W = $("widget"), d = $("wDetail");
+  W.classList.remove("low", "high", "expired"); W.classList.add(toneClass(m.tone));
+  $("wStatus").textContent = m.title;
+  d.textContent = m.headline; d.style.fontSize = m.headlineSp + "px"; d.style.fontWeight = m.headlineStrong ? 600 : 400;
+  $("wBar").classList.toggle("hidden", !m.dayBar);
+  if (m.dayBar) drawBar($("wBar"), s.segments(dayStart(now)), now, m.tone === "low");
+  // varování nahradí řádek s úseky; kontext bez dat má odstup od výzvy
+  show($("wToday"), m.warning || m.list); $("wToday").style.marginTop = m.gapAboveList ? "10px" : "";
+  return m.title + " · " + m.headline;
+}
+
+/* Ciferník: 24 h kolem dokola, půlnoc nahoře (TariffDial.java); popisek a čas uprostřed jako TextView v rozložení */
+function drawDial(cv, segs, nowMin, label, time, labelColor, labelSp, timeSp, sizeDp) {
+  const c = cv.getContext("2d"), S = cv.width, px = S / sizeDp, cx = S / 2, cy = S / 2, R = S * 0.40, lw = S * 0.115;
+  c.clearRect(0, 0, S, S);
+  const ang = m => -Math.PI / 2 + m / DAY_MIN * 2 * Math.PI;
+  const arc = (a, b, col, w = lw) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(cx, cy, R, ang(a), ang(b)); c.stroke(); };
+  c.lineCap = "butt";
+  arc(0, DAY_MIN, "#33383E");
+  for (const g of segs || []) arc(g.start, g.end, "#4CD07D");
+  // rysky po 6 h jako mezery v kruhu
+  c.globalCompositeOperation = "destination-out";
+  for (let h = 0; h < 24; h += 6) arc(h * 60 - 4, h * 60 + 4, "#000", lw + 2);
+  if (nowMin != null) arc(0, nowMin, "rgba(0,0,0,0.55)", lw + 2); // uběhlá část vybledne
+  c.globalCompositeOperation = "source-over";
+  if (nowMin != null) {
+    const a = ang(nowMin), x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+    c.beginPath(); c.arc(x, y, lw * 0.62, 0, 2 * Math.PI); c.fillStyle = "#FFFFFF"; c.fill();
+    c.lineWidth = S * 0.018; c.strokeStyle = "#121417"; c.stroke();
+  }
+  c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillStyle = labelColor; c.font = `700 ${labelSp * px}px system-ui, "Segoe UI", Roboto, sans-serif`;
+  c.fillText(label, cx, cy - S * 0.125);
+  c.fillStyle = "#fff"; c.font = `700 ${timeSp * px}px system-ui, "Segoe UI", Roboto, sans-serif`;
+  c.fillText(time, cx, cy + S * 0.04);
+}
+
+/* Ciferník (res/layout/widget_dial.xml, 2×2: widget_dial_small.xml) */
+function renderDial(m, s, now) {
+  const small = m.arrangement === "small", detail = $("bDetail"), chip = $("bChip");
+  const tariff = m.tone === "low" || m.tone === "high";
+  // 2×2 nemá štítek: tarif říká barva popisku v kruhu
+  const labelColor = small && tariff ? (m.tone === "low" ? "#4CD07D" : "#BDC1C6") : "#9AA0A6";
+  drawDial($("bDial"), m.dayBar ? s.segments(dayStart(now)) : null, m.dayBar ? minuteOfDay(now) : null,
+           m.ringLabel, m.ringTime, labelColor, m.ringLabelSp, small ? 18 : 20, small ? 96 : 104);
+  detail.textContent = m.headline; detail.style.fontSize = m.headlineSp + "px"; detail.style.color = m.headlineWarning ? "#F5A962" : "";
+  chip.className = "wb-chip " + toneClass(m.tone); chip.textContent = m.title || "";
+  // pod sebou: „další“ / „zítra“, úseky, varování
+  const parts = [];
+  if (m.listHeading) parts.push(`<small>${m.listHeading}</small>`);
+  if (m.list) parts.push(esc(m.list).replaceAll("\n", "<br>"));
+  if (m.warning) parts.push(`<span style="color:#F5A962">${esc(m.warning)}</span>`);
+  $("bRanges").innerHTML = parts.join("<br>"); $("bRanges").style.fontSize = m.listSp + "px";
+  $("bRanges").classList.toggle("hidden", small || !parts.length);
+}
+
+/* Odpočet: souvislý pruh dne (ne hodinové buňky: mezery mezi nimi rozsekaly krátké úseky na šum) */
+function drawGrid(cv, segs, nowMin) {
+  const c = cv.getContext("2d"), w = cv.width, h = cv.height, X = m => w * m / DAY_MIN;
+  c.clearRect(0, 0, w, h);
+  c.save(); c.beginPath(); c.roundRect(0, 0, w, h, h / 2); c.clip();
+  c.fillStyle = "#E8EAED"; c.fillRect(0, 0, w, h);
+  c.fillStyle = "#1A8048";
+  for (const g of segs) c.fillRect(X(g.start), 0, Math.max(X(g.end) - X(g.start), 4), h); // i 15 min úsek je vidět
+  c.restore();
+  // rysky po 6 h jako úzké mezery, ať je vidět, kde je osa 6 / 12 / 18
+  c.globalCompositeOperation = "destination-out"; c.fillStyle = "#000";
+  for (let hr = 6; hr < 24; hr += 6) c.fillRect(X(hr * 60) - 1.5, 0, 3, h);
+  c.globalCompositeOperation = "source-over";
+  // uběhlá část vybledne, čára „teď“
+  const nx = X(nowMin);
+  c.globalCompositeOperation = "destination-out"; c.fillStyle = "rgba(0,0,0,0.6)"; c.fillRect(0, 0, nx, h);
+  c.globalCompositeOperation = "source-over";
+  c.fillStyle = "#fff"; c.fillRect(nx - 5, 0, 10, h);
+  c.fillStyle = "#202124"; c.fillRect(nx - 2.5, 0, 5, h);
+}
+
+/* Odpočet (res/layout/widget_countdown.xml) */
+function renderCountdown(m, s, now) {
+  const chip = $("cChip"), big = $("cBig");
+  chip.className = "wc-chip " + toneClass(m.tone); chip.textContent = m.title;
+  show($("cNext"), m.corner);
+  big.innerHTML = (m.headlinePrefix ? `<small style="font-size:${m.headlinePrefixSp}px">${m.headlinePrefix}</small>` : "") + esc(m.headline);
+  big.style.fontSize = m.headlineSp + "px";
+  // bez řádku „do …“ drží odstup nad pruhem velký čas
+  big.style.marginBottom = m.sub == null && m.dayBar ? "8px" : "";
+  show($("cAt"), m.sub); $("cAt").style.fontSize = m.subSp + "px";
+  $("cGrid").classList.toggle("hidden", !m.dayBar);
+  if (m.dayBar) drawGrid($("cGrid"), s.segments(dayStart(now)), minuteOfDay(now));
+  $("cAxis").classList.toggle("hidden", !m.axis);
+  // varování oranžově, kontext bez dat šedě
+  show($("cWarn"), m.warning || m.list); $("cWarn").className = "wc-warn" + (m.warning ? "" : " muted") + (m.warning || m.list ? "" : " hidden");
+}
+
+/** vykreslí všechny vzhledy v rozložení podle jejich šířky; vrátí shrnutí Barevného pro záznam */
+function renderWidgets(s, now) {
+  let summary;
+  for (const v of LOOKS) {
+    const el = $(v.el), arr = arrangement(v.k, parseFloat(getComputedStyle(el).width));
+    el.classList.toggle("small", arr === "small"); el.classList.toggle("wide", arr === "wide");
+    const m = widgetModel(v.k, arr, s, now);
+    if (v.k === "classic") summary = renderClassic(m, s, now);
+    else if (v.k === "dial") renderDial(m, s, now);
+    else renderCountdown(m, s, now);
+  }
+  return summary;
+}
+
+function applyLook() {
+  for (const v of LOOKS) $(v.el).classList.toggle("hidden", v.k !== look);
+  document.querySelectorAll("#styles button").forEach(b => b.classList.toggle("on", b.dataset.v === look));
+  $("menuItems").innerHTML = LOOKS.map(x => `<button role="menuitemradio" aria-checked="${x.k === look}" class="${x.k === look ? "on" : ""}" data-v="${x.k}">
+    <span class="sw ${x.k}"></span><span><b>${x.name}</b><small>${x.desc}</small></span><span class="radio"></span></button>`).join("");
+  $("menuItems").querySelectorAll("button").forEach(b => b.onclick = () => { setLook(b.dataset.v); $("menu").classList.add("hidden"); });
+}
+function setLook(k) {
+  look = k;
+  try { const u = new URL(location.href); u.searchParams.set("look", k); history.replaceState(null, "", u); } catch {}
+  applyLook(); render();
+}
+
+/** úseky NT, které teprve začnou: zbytek dneška, jinak zítřek (port z UpcomingPeriods) */
+function upcoming(s, now) {
+  const nowMin = minuteOfDay(now), later = s.segments(dayStart(now)).filter(g => g.start > nowMin);
+  if (later.length) return { tomorrow: false, segs: later };
+  const next = s.segments(addDays(dayStart(now), 1));
+  return { tomorrow: !!next, segs: next || [] };
+}
+/** "11:30–12:30, 14:00–14:35, +5 další" (UpcomingPeriods.text); úsek se nezalomí uprostřed */
+function upcomingText(u, max, sep) {
+  const shown = u.segs.slice(0, max).map(g => unbreak(g.label()));
+  if (u.segs.length > max) shown.push("+" + (u.segs.length - max) + "\u00A0další"); // „+5 další“ se nezalomí
+  return shown.join(sep);
+}
+/** řádek pod pruhem v Barevném; 2×2 jen dva úseky, ať se „+N“ vejde do 2 řádků */
+function classicUpcoming(u, small) {
+  if (!u.segs.length) return "Dnes už žádný NT";
+  return (u.tomorrow ? "Zítra NT: " : "Další NT: ") + upcomingText(u, small ? 2 : 3, ", ");
+}
+const unbreak = label => label.replace("–", "\u2060–\u2060");
+/** ve VT pod nadpisem: "NT 20:00–22:00"; 2×2 zítra jen "NT zítra", jinak by se zalomil */
+const classicNextNt = (u, small) => small && u.tomorrow ? "NT zítra" : "NT " + (u.tomorrow ? "zítra " : "") + unbreak(u.segs[0].label());
+/** ve VT dole jen úseky po tom nejbližším; 2×2 zítra všechny */
+function classicAfterNext(u, small) {
+  if (small && u.tomorrow) return upcomingText(u, 2, ", ");
+  const rest = { tomorrow: u.tomorrow, segs: u.segs.slice(1) };
+  if (!rest.segs.length) return u.tomorrow ? "Zítra už žádný další NT" : "Pak už dnes žádný NT";
+  return "Pak NT: " + upcomingText(rest, small ? 1 : 2, ", ");
 }
 
 /* ======================= panel ======================= */
@@ -488,7 +824,7 @@ function renderPanel(s, now) {
   const next = tariffStatus(s, now).nextRedraw;
   $("kAlarm").textContent = next
     ? fmtDT(next) + ":02 " + (state.exact ? "(přesný alarm)" : "(nepřesný alarm, může přijít o pár minut později)")
-      + " · čára „teď“ každých 10 min, když telefon nespí · pojistka každých 30 min"
+      + (look === "classic" ? " · čára „teď“ každých 10 min" : " · odpočet a čára „teď“ každou minutu") + ", když telefon nespí · pojistka každých 30 min"
     : "jen každých 30 min (updatePeriodMillis), widget čeká na nová data";
 
   const tb = $("table"); tb.innerHTML = "";
@@ -516,7 +852,7 @@ function log(text) {
 
 function render() {
   const s = schedule();
-  const w = renderWidget(s, state.now);
+  const w = renderWidgets(s, state.now);
   if (state.lastWidget && w !== state.lastWidget) log(w);
   state.lastWidget = w;
   renderPanel(s, state.now);
@@ -657,16 +993,23 @@ document.querySelectorAll("#scenarios button").forEach(b => b.onclick = () => {
   const today = dayStart(state.now);
   const without = (rows, day) => rows.filter(o => key(parseDatum(o.datum)) !== key(day));
   state.signals = { fresh: fakeCez(today, 7), ending: fakeCez(addDays(today, -6), 7), expired: fakeCez(addDays(today, -8), 7), none: null,
-    gap: without(fakeCez(today, 7), addDays(today, 1)), missingToday: without(fakeCez(addDays(today, -1), 7), today) }[b.dataset.sc];
+    gap: without(fakeCez(today, 7), addDays(today, 1)), missingToday: without(fakeCez(addDays(today, -1), 7), today),
+    busy: busyCez(today, 7) }[b.dataset.sc];
   markScenario(b.dataset.sc); renderSignals(); render();
 });
 document.querySelectorAll("#sizes button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#sizes button").forEach(x => x.classList.toggle("on", x === b));
-  $("widget").classList.remove("w2", "w3", "w4"); $("widget").classList.add(b.dataset.size);
+  for (const id of ["widget", "widgetB", "widgetC"]) { $(id).classList.remove("w2", "w3", "w4"); $(id).classList.add(b.dataset.size); }
+  render();
 });
 $("exact").onchange = e => { state.exact = e.target.checked; render(); };
 $("exactBtn").onclick = () => { state.exact = true; $("exact").checked = true; render(); };
 $("widget").onclick = openApp; $("appIcon").onclick = openApp;
+$("widgetB").onclick = openApp; $("widgetC").onclick = openApp;
+$("menuBtn").onclick = e => { e.stopPropagation(); $("menu").classList.toggle("hidden"); };
+document.addEventListener("click", e => { if (!$("menu").contains(e.target)) $("menu").classList.add("hidden"); });
+document.querySelectorAll("#styles button").forEach(b => b.onclick = () => setLook(b.dataset.v));
+applyLook();
 $("navBack").onclick = goHome; $("navHome").onclick = goHome;
 $("newCaptcha").onclick = newCaptcha; $("captcha").onclick = newCaptcha;
 $("download").onclick = download;

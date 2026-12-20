@@ -42,6 +42,6 @@
         android:maxLines="2"
         android:ellipsize="end"
         android:text="Dnes NT: 00:00–06:00, 13:00–15:00"
-        android:textColor="#DDFFFFFF"
+        android:textColor="#FFFFFF"
         android:textSize="12sp" />
 </LinearLayout>

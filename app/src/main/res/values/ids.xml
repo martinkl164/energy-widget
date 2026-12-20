@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nabídka ⋮: skupina a položky vzhledů widgetu (WidgetStyle.menuId). -->
+    <item name="menu_looks" type="id" />
+    <item name="look_classic" type="id" />
+    <item name="look_dial" type="id" />
+    <item name="look_countdown" type="id" />
+</resources>

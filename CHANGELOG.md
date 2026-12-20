@@ -2,6 +2,46 @@
 
 Each release has a section `## X.Y.Z – date`. The Release workflow copies that section into the GitHub release, so write it for the people installing the app: Czech first, then English.
 
+## Další verze (nevydáno)
+
+Před vydáním přejmenujte nadpis na `## X.Y.Z – datum`.
+
+**Co je nového**
+- Dva nové vzhledy widgetu. Přepnete je v aplikaci v nabídce ⋮ → Vzhled widgetu:
+  - **Ciferník**: tmavý, celý den jako kruh, uprostřed čas dalšího přepnutí, vedle zbývající čas a další úseky NT.
+  - **Odpočet**: světlý, velký zbývající čas („ještě 1 h 25 min“) a lišta dne s hodinami.
+  - Původní vzhled zůstává jako **Barevný** a je nastavený, dokud nevyberete jiný.
+- Widget ukazuje jen nadcházející úseky NT („Další NT: …, +5 další“), ne celý den. Vejde se tak i den s mnoha přepnutími; celý den je vidět na liště.
+- I velmi krátký úsek NT (např. 15 minut) je na liště vidět.
+- **Barevný** při vysokém tarifu řekne nejbližší NT jednou, pod nadpisem („NT 20:00–22:00“), a dole jen to, co přijde po něm („Pak NT: …“). Čas je větší a tučnější.
+- **Odpočet** při nízkém tarifu ukazuje vpravo nahoře další úsek NT; čas přepnutí je pod velkým odpočtem.
+- Malý widget (2×2) je přehlednější: Ciferník píše v kruhu „NT do“ nebo „VT do“ a upozorní, když data končí, Odpočet má víc místa a nic se neořízne.
+- Když časy chybí nebo vypršely, widget řekne, co se stalo, a pod tím, co udělat („Časy vypršely – Klepněte a obnovte“). Barevný přidá i kontext: do kdy časy platily, nebo odkdy zase jsou.
+- **Ciferník** ve velikosti 4×2 má větší text vedle kruhu.
+- Tmavší zelená a šedá: texty ve widgetu jsou lépe čitelné (kontrast podle WCAG AA). Zelená se změnila i v aplikaci.
+- Widget pozná svou skutečnou velikost: na Androidu 12 a novějším si spouštěč vybere rozložení, které se vejde, i po změně velikosti nebo otočení. Widget 3×2 tak nedostane stísněné rozložení pro 2×2 a 4×2 má větší text.
+- Všechny tři vzhledy říkají totéž stejnými slovy: když časy chybí nebo vypršely, každý vzhled řekne, do kdy platily, odkdy zase jsou, nebo že ke stažení stačí EAN z vyúčtování.
+- Když data končí, Odpočet a Ciferník to řeknou jen jednou.
+- Simulátor na webu ukazuje widget přesně jako telefon: stejné velikosti, texty a zaokrouhlení zbývajícího času.
+
+**What's new**
+- Two new widget looks. Switch them in the app under the ⋮ menu → Vzhled widgetu:
+  - **Ciferník** (dial): dark, the whole day as a ring with the next switch time in the middle, plus the time left and the next low-tariff periods.
+  - **Odpočet** (countdown): light, a big time-left figure ("ještě 1 h 25 min") and the day bar with an hour scale.
+  - The original look stays as **Barevný** (coloured) and is used until you pick another one.
+- The widget lists only the upcoming low-tariff periods ("Další NT: …, +5 další"), not the whole day, so busy days with many switches fit. The bar still shows the whole day.
+- Even a very short low-tariff period (e.g. 15 minutes) is visible on the bar.
+- In high tariff, **Barevný** names the next low-tariff period once, under the title ("NT 20:00–22:00"), and below lists only what comes after it ("Pak NT: …"). The time is larger and bolder.
+- In low tariff, **Odpočet** shows the next low-tariff period in the top corner; the switch time now sits under the big countdown.
+- The small widget (2×2) is clearer: Ciferník says "NT do" or "VT do" inside the ring and warns when the data is running out; Odpočet has more room and nothing is cut off.
+- When the times are missing or have expired, the widget says what happened and, below it, what to do ("Časy vypršely – Klepněte a obnovte"). Barevný also says until when the times were valid, or from when they start again.
+- **Ciferník** at 4×2 has larger text next to the ring.
+- Darker green and grey make the widget text easier to read (WCAG AA contrast). The green changed in the app too.
+- The widget knows its real size: on Android 12 and newer the launcher picks the arrangement that fits, also after a resize or a rotation. A 3×2 widget no longer gets the cramped 2×2 arrangement, and 4×2 gets the larger text.
+- All three looks say the same thing in the same words: when the times are missing or have expired, every look says until when they were valid, from when they start again, or that the EAN from your bill is all you need to download them.
+- When the data is running out, Odpočet and Ciferník say so only once.
+- The web simulator shows the widget exactly as the phone does: the same sizes, texts and rounding of the time left.
+
 ## 1.3.0 – 2026-12-20
 
 **Co je nového**
