@@ -104,6 +104,18 @@ public class WidgetTextsTest {
         assertEquals("Klepněte a stáhněte časy", HdoWidget.dialNoTodayAction(TariffStatus.Kind.NO_DATA));
     }
 
+    @Test public void noDataAddsContextLine() {
+        Map<LocalDate, String> m = new LinkedHashMap<>();
+        m.put(d(16), "00:00-06:00");
+        m.put(d(21), "00:00-06:00");
+        HdoSchedule s = new HdoSchedule(m);
+        assertEquals("Platily do 21. 12.", plain(HdoWidget.classicNoTodayContext(TariffStatus.Kind.EXPIRED, s, d(23))));
+        // datum se nezalomí mezi dnem a měsícem
+        assertEquals("Platily do 21.\u00A012.", HdoWidget.classicNoTodayContext(TariffStatus.Kind.EXPIRED, s, d(23)));
+        assertEquals("Další jsou až od 21. 12.", plain(HdoWidget.classicNoTodayContext(TariffStatus.Kind.MISSING_TODAY, s, d(18))));
+        assertEquals("Stačí EAN z vyúčtování", HdoWidget.classicNoTodayContext(TariffStatus.Kind.NO_DATA, s, d(18)));
+    }
+
     @Test public void countdownCornerShowsNextLowPeriod() {
         HdoSchedule s = busy();
         assertEquals("další NT 14:00–14:35", plain(HdoWidget.countdownNext(UpcomingPeriods.of(s, at(20, 12, 0)))));

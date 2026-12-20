@@ -16,7 +16,8 @@ Před vydáním přejmenujte nadpis na `## X.Y.Z – datum`.
 - **Barevný** při vysokém tarifu řekne nejbližší NT jednou, pod nadpisem („NT 20:00–22:00“), a dole jen to, co přijde po něm („Pak NT: …“). Čas je větší a tučnější.
 - **Odpočet** při nízkém tarifu ukazuje vpravo nahoře další úsek NT; čas přepnutí je pod velkým odpočtem.
 - Malý widget (2×2) je přehlednější: Ciferník píše v kruhu „NT do“ nebo „VT do“ a upozorní, když data končí, Odpočet má víc místa a nic se neořízne.
-- Když časy chybí nebo vypršely, widget řekne, co se stalo, a pod tím, co udělat („Časy vypršely – Klepněte a obnovte“).
+- Když časy chybí nebo vypršely, widget řekne, co se stalo, a pod tím, co udělat („Časy vypršely – Klepněte a obnovte“). Barevný přidá i kontext: do kdy časy platily, nebo odkdy zase jsou.
+- **Ciferník** ve velikosti 4×2 má větší text vedle kruhu.
 - Tmavší zelená a šedá: texty ve widgetu jsou lépe čitelné (kontrast podle WCAG AA). Zelená se změnila i v aplikaci.
 
 **What's new**
@@ -29,7 +30,8 @@ Před vydáním přejmenujte nadpis na `## X.Y.Z – datum`.
 - In high tariff, **Barevný** names the next low-tariff period once, under the title ("NT 20:00–22:00"), and below lists only what comes after it ("Pak NT: …"). The time is larger and bolder.
 - In low tariff, **Odpočet** shows the next low-tariff period in the top corner; the switch time now sits under the big countdown.
 - The small widget (2×2) is clearer: Ciferník says "NT do" or "VT do" inside the ring and warns when the data is running out; Odpočet has more room and nothing is cut off.
-- When the times are missing or have expired, the widget says what happened and, below it, what to do ("Časy vypršely – Klepněte a obnovte").
+- When the times are missing or have expired, the widget says what happened and, below it, what to do ("Časy vypršely – Klepněte a obnovte"). Barevný also says until when the times were valid, or from when they start again.
+- **Ciferník** at 4×2 has larger text next to the ring.
 - Darker green and grey make the widget text easier to read (WCAG AA contrast). The green changed in the app too.
 
 ## 1.3.0 – 2026-12-20

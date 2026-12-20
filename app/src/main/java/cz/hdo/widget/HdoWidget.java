@@ -33,6 +33,8 @@ public class HdoWidget extends AppWidgetProvider {
     private static final int DIAL_PX = 360;
     /** Šířka widgetu v dp, pod kterou je to 2×2. */
     private static final int NARROW_DP = 200;
+    /** Od této šířky (4×2) má Ciferník vedle kruhu místo na větší text. */
+    private static final int WIDE_DP = 300;
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
@@ -89,6 +91,11 @@ public class HdoWidget extends AppWidgetProvider {
             case DIAL:
                 v = new RemoteViews(context.getPackageName(), narrow ? R.layout.widget_dial_small : R.layout.widget_dial);
                 renderDial(context, v, narrow, s, status, now);
+                if (widthDp >= WIDE_DP) {
+                    // 4×2: větší text vyplní místo vedle kruhu
+                    v.setTextViewTextSize(R.id.detail, TypedValue.COMPLEX_UNIT_SP, 20);
+                    v.setTextViewTextSize(R.id.ranges, TypedValue.COMPLEX_UNIT_SP, 13);
+                }
                 break;
             case COUNTDOWN:
                 v = new RemoteViews(context.getPackageName(), R.layout.widget_countdown);
@@ -116,11 +123,16 @@ public class HdoWidget extends AppWidgetProvider {
             v.setTextViewText(R.id.status, classicNoTodayTitle(status.kind));
             v.setTextViewText(R.id.detail, classicNoTodayAction(status.kind));
             v.setViewVisibility(R.id.bar, View.GONE);
-            v.setViewVisibility(R.id.today, View.GONE);
+            // pod tím kontext: do kdy časy platily, odkdy zase jsou, co ke stažení stačí
+            String hint = classicNoTodayContext(status.kind, s, now.toLocalDate());
+            v.setViewVisibility(R.id.today, hint.isEmpty() ? View.GONE : View.VISIBLE);
+            v.setTextViewText(R.id.today, hint);
+            v.setViewPadding(R.id.today, 0, dp(context, 6), 0, 0);
             return;
         }
 
         LocalDate today = now.toLocalDate();
+        v.setViewPadding(R.id.today, 0, 0, 0, 0);
         UpcomingPeriods next = UpcomingPeriods.of(s, now);
         v.setInt(R.id.root, "setBackgroundResource", low ? R.drawable.bg_low : R.drawable.bg_high);
         v.setTextViewText(R.id.status, low ? "NÍZKÝ TARIF" : "Vysoký tarif");
@@ -187,6 +199,25 @@ public class HdoWidget extends AppWidgetProvider {
 
     static String classicNoTodayAction(TariffStatus.Kind kind) {
         return kind == TariffStatus.Kind.NO_DATA ? "Klepněte a stáhněte je" : "Klepněte a\u00A0obnovte";
+    }
+
+    /** Třetí řádek bez dat: "Platily do 16. 12.", "Další jsou až od 21. 12.", "Stačí EAN z vyúčtování". */
+    static String classicNoTodayContext(TariffStatus.Kind kind, HdoSchedule s, LocalDate today) {
+        switch (kind) {
+            case NO_DATA:
+                return "Stačí EAN z vyúčtování";
+            case EXPIRED:
+                return "Platily do " + HdoFormat.unbreakableDate(s.lastDate());
+            default:
+                for (LocalDate d = today.plusDays(1); !d.isAfter(today.plusDays(30)); d = d.plusDays(1)) {
+                    if (s.hasData(d)) return "Další jsou až od " + HdoFormat.unbreakableDate(d);
+                }
+                return "";
+        }
+    }
+
+    private static int dp(Context context, int dp) {
+        return Math.round(dp * context.getResources().getDisplayMetrics().density);
     }
 
     private static TariffBar.Style classicBarStyle(Context context, boolean low) {

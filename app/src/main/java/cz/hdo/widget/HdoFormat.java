@@ -41,6 +41,11 @@ final class HdoFormat {
         return d.getDayOfMonth() + ". " + d.getMonthValue() + ".";
     }
 
+    /** "16.\u00A012." – datum se nezalomí mezi dnem a měsícem. */
+    static String unbreakableDate(LocalDate d) {
+        return dayMonth(d).replace(". ", ".\u00A0");
+    }
+
     /** Zbývající čas: 45 → "45 min", 135 → "2 h 15 min", 180 → "3 h". */
     static String remaining(long minutes) {
         long m = Math.max(0, minutes), h = m / 60, r = m % 60;
