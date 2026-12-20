@@ -9,6 +9,14 @@ The notes appear in three places:
 
 Changes not released yet go under `## Další verze (nevydáno)` at the top. Before a release rename it to `## X.Y.Z – date`: the Release workflow refuses to run while a section without a version is left.
 
+## Další verze (nevydáno)
+
+**Co je nového**
+- Co je nového v aplikaci: odrážky jsou zase pod sebou, už neujíždějí každá o kus víc doprava.
+
+**What's new**
+- Co je nového in the app: the bullets line up again instead of each one moving further to the right.
+
 ## 1.4.0 – 2026-12-21
 
 **Co je nového**

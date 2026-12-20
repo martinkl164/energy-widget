@@ -96,20 +96,32 @@ public class ChangelogActivity extends Activity {
         return card;
     }
 
-    /** Odrážky s tečkou v barvě aplikace; vnořené jsou odsazené. Tučné úseky z **…**. */
+    /**
+     * Odrážky s tečkou v barvě aplikace; vnořené jsou odsazené. Tučné úseky z **…**.
+     *
+     * <p>Odstavcové spany až po složení celého textu: SPAN_PARAGRAPH, který končí na konci
+     * SpannableStringBuilderu, se při dalším append() natáhne přes další odrážky a jejich
+     * odsazení se pak sčítá (každá odrážka o krok víc vpravo).
+     */
     private CharSequence bullets(List<Changelog.Item> items) {
         SpannableStringBuilder sb = new SpannableStringBuilder();
-        int color = getColor(R.color.tariff_low);
+        int[] starts = new int[items.size() + 1];
         for (int i = 0; i < items.size(); i++) {
             Changelog.Item item = items.get(i);
-            int start = sb.length();
+            starts[i] = sb.length();
             sb.append(item.text);
             for (int[] r : item.bold) {
-                sb.setSpan(new StyleSpan(Typeface.BOLD), start + r[0], start + r[1],
+                sb.setSpan(new StyleSpan(Typeface.BOLD), starts[i] + r[0], starts[i] + r[1],
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             if (i < items.size() - 1) sb.append('\n');
-            int end = sb.length();
+        }
+        starts[items.size()] = sb.length();
+
+        int color = getColor(R.color.tariff_low);
+        for (int i = 0; i < items.size(); i++) {
+            Changelog.Item item = items.get(i);
+            int start = starts[i], end = starts[i + 1];
             if (item.level > 0) {
                 sb.setSpan(new LeadingMarginSpan.Standard(dp(16)), start, end, Spanned.SPAN_PARAGRAPH);
             }
