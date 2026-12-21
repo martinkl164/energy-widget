@@ -76,16 +76,11 @@ final class TariffStatus {
 
         boolean low = s.isLow(now);
         LocalDateTime next = s.nextSwitch(now);
-        String detail;
-        LocalDateTime changeAt;
-        if (next != null) {
-            changeAt = next;
-            detail = (low ? "do " : "NT od ") + changeWhen(now, changeAt, midnight);
-        } else {
-            LocalDateTime end = s.dataEnd(now);
-            changeAt = end;
-            detail = (low ? "do " : "bez NT do ") + changeWhen(now, changeAt, midnight) + " (dál chybí data)";
-        }
+        LocalDateTime changeAt = next != null ? next : s.dataEnd(now);
+        boolean atMidnight = changeAt.equals(midnight);
+        String when = changeWhen(now, changeAt, atMidnight);
+        String detail = next != null ? (low ? "do " : "NT od ") + when
+                : (low ? "do " : "bez NT do ") + when + " (dál chybí data)";
         LocalDateTime redraw = changeAt.isBefore(midnight) ? changeAt : midnight;
         boolean expiring = !s.hasData(tomorrow);
 
@@ -106,17 +101,17 @@ final class TariffStatus {
         long left = Math.max(0, ChronoUnit.MINUTES.between(
                 now.truncatedTo(ChronoUnit.MINUTES).atZone(ZONE), changeAt.atZone(ZONE)));
         return new TariffStatus(low ? Kind.LOW : Kind.HIGH, detail, redraw, expiring, changeAt, next != null,
-                left, changeAt.equals(midnight), later, fromTomorrow);
+                left, atMidnight, later, fromTomorrow);
     }
 
     /** Kdy nastane changeAt z pohledu now: "15:00", "půlnoci", "zítra 06:00", "so 06:00". Pravidlo „půlnoc“ je jen tady. */
-    private static String changeWhen(LocalDateTime now, LocalDateTime changeAt, LocalDateTime midnight) {
-        return changeAt.equals(midnight) ? "půlnoci" : HdoFormat.when(now, changeAt);
+    private static String changeWhen(LocalDateTime now, LocalDateTime changeAt, boolean atMidnight) {
+        return atMidnight ? "půlnoci" : HdoFormat.when(now, changeAt);
     }
 
     /** Kdy nastane changeAt z pohledu now (LOW/HIGH): "15:00", "půlnoci", "zítra 06:00", "so 06:00". */
     String changeWhen(LocalDateTime now) {
-        return changeAtMidnight ? "půlnoci" : HdoFormat.when(now, changeAt);
+        return changeWhen(now, changeAt, changeAtMidnight);
     }
 
     /** Appka má nabídnout stažení: dnešní časy chybí, nebo brzy dojdou. */
