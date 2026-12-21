@@ -18,10 +18,6 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -39,33 +35,23 @@ final class HdoCalendar {
     private HdoCalendar() {}
 
     /** Karta „teď běží…“ nahoře v aplikaci; bez stažených dat se skryje. */
-    static void renderStatus(LinearLayout box, TariffStatus status, LocalDate today) {
+    static void renderStatus(LinearLayout box, CalendarModel m) {
         box.removeAllViews();
-        box.setVisibility(status.kind == TariffStatus.Kind.NO_DATA ? View.GONE : View.VISIBLE);
-        if (status.kind != TariffStatus.Kind.NO_DATA) box.addView(statusCard(box.getContext(), status, today));
+        box.setVisibility(m.statusShown ? View.VISIBLE : View.GONE);
+        if (m.statusShown) box.addView(statusCard(box.getContext(), m));
     }
 
-    /** @param status stav pro {@code now}, jak ho spočítal volající (počítá se jednou pro kartu stavu i kalendář) */
-    static void render(LinearLayout root, HdoSchedule s, TariffStatus status, LocalDateTime now) {
+    static void render(LinearLayout root, CalendarModel m) {
         Context ctx = root.getContext();
         root.removeAllViews();
 
         // bez dat je nahoře jen formulář pro stažení; prázdný kalendář by nic neřekl
-        if (status.kind == TariffStatus.Kind.NO_DATA) return;
+        if (!m.calendarShown) return;
 
         root.addView(new AxisView(ctx), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 16)));
+        for (CalendarModel.Day day : m.days) root.addView(dayCard(ctx, day));
 
-        LocalDate today = now.toLocalDate();
-        int nowMinute = HdoFormat.minuteOfDay(now);
-        for (LocalDate d = today; !d.isAfter(s.lastDate()); d = d.plusDays(1)) {
-            root.addView(dayCard(ctx, s.segments(d), d, d.equals(today) ? nowMinute : null));
-        }
-
-        String lastText = HdoFormat.weekdayLong(s.lastDate()) + " " + HdoFormat.dayMonth(s.lastDate());
-        String footText = status.kind == TariffStatus.Kind.EXPIRED
-                ? "Data platila do " + lastText + " Opište nový kód a stáhněte aktuální časy."
-                : "Platí do " + lastText + " Pak sem znovu opište kód.";
-        TextView foot = text(ctx, footText, 12, SECONDARY, false);
+        TextView foot = text(ctx, m.foot, 12, SECONDARY, false);
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(0, dp(ctx, 6), 0, dp(ctx, 4));
         root.addView(foot);
@@ -73,23 +59,10 @@ final class HdoCalendar {
 
     // ------------------------------------------------------------------ stav
 
-    private static View statusCard(Context ctx, TariffStatus status, LocalDate today) {
-        String title, sub;
-        int color;
-        switch (status.kind) {
-            case LOW:
-                title = "Teď běží nízký tarif"; sub = status.detail; color = ctx.getColor(R.color.tariff_low);
-                break;
-            case HIGH:
-                title = "Teď běží vysoký tarif"; sub = status.detail; color = ctx.getColor(R.color.tariff_high);
-                break;
-            default: // EXPIRED, MISSING_TODAY
-                title = status.kind == TariffStatus.Kind.MISSING_TODAY ? "Dnes chybí data" : "Data vypršela";
-                sub = "stáhněte nové časy níže";
-                color = ctx.getColor(R.color.tariff_expired);
-        }
-
-        String warning = status.expiringWarning ? HdoFormat.dataOnlyUntil(today, "obnovte je níže") : "";
+    private static View statusCard(Context ctx, CalendarModel m) {
+        String title = m.statusTitle, sub = m.statusDetail, warning = m.statusWarning;
+        int color = ctx.getColor(m.tone == CalendarModel.Tone.LOW ? R.color.tariff_low
+                : m.tone == CalendarModel.Tone.HIGH ? R.color.tariff_high : R.color.tariff_expired);
 
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.HORIZONTAL);
@@ -105,7 +78,7 @@ final class HdoCalendar {
         View core = new View(ctx);
         core.setBackground(oval(Color.WHITE));
         dot.addView(core, new FrameLayout.LayoutParams(dp(ctx, 12), dp(ctx, 12), Gravity.CENTER));
-        if (status.kind == TariffStatus.Kind.LOW) ring.startAnimation(pulse());
+        if (m.tone == CalendarModel.Tone.LOW) ring.startAnimation(pulse());
         card.addView(dot, new LinearLayout.LayoutParams(dp(ctx, 26), dp(ctx, 26)));
 
         LinearLayout texts = new LinearLayout(ctx);
@@ -143,10 +116,8 @@ final class HdoCalendar {
 
     // ------------------------------------------------------------------ den
 
-    /** @param nowMinute minuta „teď“ pro dnešek, jinak null; segments null = pro den chybí data */
-    private static View dayCard(Context ctx, List<Segment> segments, LocalDate d, Integer nowMinute) {
-        boolean isToday = nowMinute != null;
-        boolean weekend = d.getDayOfWeek() == DayOfWeek.SATURDAY || d.getDayOfWeek() == DayOfWeek.SUNDAY;
+    private static View dayCard(Context ctx, CalendarModel.Day day) {
+        boolean isToday = day.today;
         int green = ctx.getColor(R.color.tariff_low);
 
         LinearLayout card = new LinearLayout(ctx);
@@ -167,13 +138,13 @@ final class HdoCalendar {
         date.setOrientation(LinearLayout.VERTICAL);
         date.setGravity(Gravity.CENTER);
         date.setPadding(dp(ctx, 2), dp(ctx, 8), dp(ctx, 2), dp(ctx, 8));
-        date.setBackgroundColor(isToday ? green : weekend ? WEEKEND_BG : GRAY_BG);
+        date.setBackgroundColor(isToday ? green : day.weekend ? WEEKEND_BG : GRAY_BG);
         int dateText = isToday ? Color.WHITE : TEXT;
-        TextView dayName = text(ctx, (isToday ? "Dnes" : HdoFormat.weekdayLong(d)).toUpperCase(CS), 10, dateText, false);
+        TextView dayName = text(ctx, day.name.toUpperCase(CS), 10, dateText, false);
         dayName.setLetterSpacing(0.03f);
         date.addView(dayName);
-        date.addView(text(ctx, d.getDayOfMonth() + ".", 22, dateText, true));
-        TextView month = text(ctx, HdoFormat.MONTH_ABBR[d.getMonthValue() - 1], 9, dateText, false);
+        date.addView(text(ctx, day.dayOfMonth, 22, dateText, true));
+        TextView month = text(ctx, day.month, 9, dateText, false);
         month.setAlpha(0.7f);
         date.addView(month);
         card.addView(date, new LinearLayout.LayoutParams(dp(ctx, DATE_COL_DP), ViewGroup.LayoutParams.MATCH_PARENT));
@@ -188,11 +159,8 @@ final class HdoCalendar {
         LinearLayout barRow = new LinearLayout(ctx);
         barRow.setOrientation(LinearLayout.HORIZONTAL);
         barRow.setGravity(Gravity.CENTER_VERTICAL);
-        barRow.addView(segments == null
-                        ? new DayBarView(ctx, Collections.emptyList(), null)
-                        : new DayBarView(ctx, segments, nowMinute),
-                new LinearLayout.LayoutParams(0, dp(ctx, 20), 1f));
-        TextView sum = text(ctx, segments == null ? "" : HdoFormat.hours(total(segments)), 11, MUTED, false);
+        barRow.addView(new DayBarView(ctx, day.segments, day.nowMinute), new LinearLayout.LayoutParams(0, dp(ctx, 20), 1f));
+        TextView sum = text(ctx, day.total, 11, MUTED, false);
         sum.setGravity(Gravity.END);
         sum.setSingleLine(true); // při velkém písmu se zkrátí, nezalomí
         sum.setFontFeatureSettings("tnum");
@@ -200,14 +168,13 @@ final class HdoCalendar {
         main.addView(barRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         FlowLayout chips = new FlowLayout(ctx, dp(ctx, 4));
-        if (segments == null) {
-            chips.addView(chip(ctx, "chybí data", GRAY_BG, SECONDARY, false));
-        } else {
-            if (segments.isEmpty()) chips.addView(chip(ctx, "žádný NT", GRAY_BG, SECONDARY, false));
-            for (Segment seg : segments) {
-                if (isToday && seg.contains(nowMinute)) chips.addView(chip(ctx, seg.label(), green, Color.WHITE, false));
-                else if (isToday && seg.isOverAt(nowMinute)) chips.addView(chip(ctx, seg.label(), GRAY_BG, CHIP_PAST, true));
-                else chips.addView(chip(ctx, seg.label(), CHIP_BG, CHIP_TEXT, false));
+        for (CalendarModel.Chip c : day.chips) {
+            switch (c.state) {
+                case ACTIVE: chips.addView(chip(ctx, c.label, green, Color.WHITE, false)); break;
+                case PAST: chips.addView(chip(ctx, c.label, GRAY_BG, CHIP_PAST, true)); break;
+                case NONE:
+                case MISSING: chips.addView(chip(ctx, c.label, GRAY_BG, SECONDARY, false)); break;
+                default: chips.addView(chip(ctx, c.label, CHIP_BG, CHIP_TEXT, false));
             }
         }
         LinearLayout.LayoutParams chipsLp = new LinearLayout.LayoutParams(
@@ -217,12 +184,6 @@ final class HdoCalendar {
 
         card.addView(main, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return card;
-    }
-
-    private static int total(List<Segment> segments) {
-        int total = 0;
-        for (Segment seg : segments) total += seg.length();
-        return total;
     }
 
     private static TextView chip(Context ctx, String label, int bg, int fg, boolean strike) {
