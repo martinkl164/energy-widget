@@ -189,10 +189,10 @@ final class WidgetModel {
         if (!status.hasToday()) {
             // nadpis říká, co se stalo, pod ním co udělat, pod tím kontext
             tone = noTodayTone(status.kind);
-            title = NoToday.title(status.kind);
-            headline = NoToday.action(status.kind);
+            title = TariffStatus.NoToday.title(status.kind);
+            headline = TariffStatus.NoToday.action(status.kind);
             headlineSp = z.noTodaySp;
-            list = emptyToNull(NoToday.context(status.kind, s, today));
+            list = emptyToNull(TariffStatus.NoToday.context(status.kind, s, today));
             gapAboveList = true;
             return;
         }
@@ -258,11 +258,11 @@ final class WidgetModel {
             tone = Tone.WARNING;
             if (small) {
                 // 2×2 nemá štítek: co se stalo i co udělat v jedné větě
-                headline = NoToday.title(status.kind) + " – " + lowerFirst(NoToday.action(status.kind));
+                headline = TariffStatus.NoToday.title(status.kind) + " – " + lowerFirst(TariffStatus.NoToday.action(status.kind));
             } else {
-                title = NoToday.chipTitle(status.kind);
-                headline = NoToday.action(status.kind);
-                list = emptyToNull(NoToday.context(status.kind, s, today));
+                title = TariffStatus.NoToday.chipTitle(status.kind);
+                headline = TariffStatus.NoToday.action(status.kind);
+                list = emptyToNull(TariffStatus.NoToday.context(status.kind, s, today));
             }
             return;
         }
@@ -324,9 +324,9 @@ final class WidgetModel {
         if (!status.hasToday()) {
             // štítek říká, co se stalo; velký text co udělat
             tone = Tone.WARNING;
-            title = NoToday.chipTitle(status.kind);
+            title = TariffStatus.NoToday.chipTitle(status.kind);
             headline = status.kind == TariffStatus.Kind.NO_DATA ? "Stáhněte časy" : "Obnovte časy";
-            list = emptyToNull(NoToday.context(status.kind, s, today));
+            list = emptyToNull(TariffStatus.NoToday.context(status.kind, s, today));
             return;
         }
         boolean low = status.kind == TariffStatus.Kind.LOW;
@@ -362,42 +362,5 @@ final class WidgetModel {
 
     private static String emptyToNull(String s) {
         return s == null || s.isEmpty() ? null : s;
-    }
-
-    /** Texty bez dnešních časů, společné všem vzhledům: co se stalo, co udělat a kontext. */
-    static final class NoToday {
-        private NoToday() {}
-
-        static String title(TariffStatus.Kind kind) {
-            switch (kind) {
-                case NO_DATA: return "Bez časů NT";
-                case EXPIRED: return "Časy vypršely";
-                default: return "Dnes chybí časy";
-            }
-        }
-
-        /** Do štítku: „Dnes chybí časy“ se do štítku 3×2 nevejde. */
-        static String chipTitle(TariffStatus.Kind kind) {
-            return kind == TariffStatus.Kind.MISSING_TODAY ? "Chybí časy" : title(kind);
-        }
-
-        static String action(TariffStatus.Kind kind) {
-            return kind == TariffStatus.Kind.NO_DATA ? "Klepněte a stáhněte je" : "Klepněte a\u00A0obnovte";
-        }
-
-        /** "Platily do 16. 12.", "Další jsou až od 21. 12.", "Stačí EAN z vyúčtování"; "" když není co říct. */
-        static String context(TariffStatus.Kind kind, HdoSchedule s, LocalDate today) {
-            switch (kind) {
-                case NO_DATA:
-                    return "Stačí EAN z vyúčtování";
-                case EXPIRED:
-                    return "Platily do " + HdoFormat.unbreakableDate(s.lastDate());
-                default:
-                    for (LocalDate d = today.plusDays(1); !d.isAfter(today.plusDays(30)); d = d.plusDays(1)) {
-                        if (s.hasData(d)) return "Další jsou až od " + HdoFormat.unbreakableDate(d);
-                    }
-                    return "";
-            }
-        }
     }
 }

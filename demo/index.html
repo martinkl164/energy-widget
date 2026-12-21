@@ -543,7 +543,7 @@ function form(k, widthDp, heightDp, fontScale = 1) {
 /* Velikosti pro každý tvar (WidgetModel.Sizes) z widget-sizes.js; klíč je "šířka.výška" (např. "medium.tall"). */
 const SIZES = WIDGET_SIZES.sizes;
 
-/* bez dnešních dat: co se stalo, co udělat, kontext; společné všem vzhledům (WidgetModel.NoToday) */
+/* bez dnešních dat: co se stalo, co udělat, kontext; společné všem vzhledům (TariffStatus.NoToday) */
 const NO_TODAY = {
   none: { title: "Bez časů NT", action: "Klepněte a stáhněte je" },
   expired: { title: "Časy vypršely", action: "Klepněte a\u00A0obnovte" },
@@ -677,15 +677,16 @@ const WD_LONG = ["neděle", "pondělí", "úterý", "středa", "čtvrtek", "pát
 function calendarDay(d, segs, isToday, nowMin) {
   const missing = segs === null;
   const m = { name: isToday ? "Dnes" : WD_LONG[d.getDay()], dayOfMonth: d.getDate() + ".", month: MON[d.getMonth()],
-              today: isToday, weekend: d.getDay() === 0 || d.getDay() === 6, noData: missing, total: "",
-              segments: [], nowMinute: null, chips: [] };
+              today: isToday, weekend: d.getDay() === 0 || d.getDay() === 6, total: null,
+              segments: [], nowMinute: null, activeSegment: null, chips: [] };
   if (missing) { m.chips.push({ label: "chybí data", state: "MISSING" }); return m; }
   if (!segs.length) m.chips.push({ label: "žádný NT", state: "NONE" });
   let total = 0;
-  for (const g of segs) {
+  segs.forEach((g, i) => {
     total += g.length();
+    if (isToday && g.contains(nowMin)) m.activeSegment = i;
     m.chips.push({ label: g.label(), state: isToday && g.contains(nowMin) ? "ACTIVE" : isToday && g.isOverAt(nowMin) ? "PAST" : "FUTURE" });
-  }
+  });
   m.total = hoursText(total);
   m.segments = segs.map(g => [g.start, g.end]);
   m.nowMinute = isToday ? nowMin : null;
@@ -694,20 +695,20 @@ function calendarDay(d, segs, isToday, nowMin) {
 
 function calendarModel(s, now) {
   const st = tariffStatus(s, now), downloadTitle = s ? "Obnovit časy od ČEZ" : "Stáhnout časy od ČEZ";
-  if (st.kind === "none") return { statusShown: false, tone: null, statusTitle: null, statusDetail: "", statusWarning: "",
-    downloadOnTop: true, downloadTitle, calendarShown: false, days: [], foot: null };
+  if (st.kind === "none") return { hasData: false, tone: null, statusTitle: null, statusDetail: null, statusWarning: null,
+    downloadOnTop: true, downloadTitle, days: [], footText: null };
   const today = dayStart(now), nowMin = minuteOfDay(now), low = st.kind === "low", high = st.kind === "high";
   const days = [];
   for (let d = today; d <= s.lastDate(); d = addDays(d, 1)) days.push(calendarDay(d, s.segments(d), key(d) === key(today), nowMin));
   const last = s.lastDate(), lastText = WD_LONG[last.getDay()] + " " + dayMonth(last);
   return {
-    statusShown: true,
+    hasData: true,
     tone: low ? "LOW" : high ? "HIGH" : "EXPIRED",
     statusTitle: low ? "Teď běží nízký tarif" : high ? "Teď běží vysoký tarif" : NO_TODAY[st.kind].title,
     statusDetail: low || high ? st.detail : "stáhněte nové časy níže",
-    statusWarning: st.expiringWarning ? dataOnlyUntil(today, "obnovte je níže") : "",
-    downloadOnTop: st.needsFreshData, downloadTitle, calendarShown: true, days,
-    foot: st.kind === "expired" ? `Data platila do ${lastText} Opište nový kód a stáhněte aktuální časy.`
+    statusWarning: st.expiringWarning ? dataOnlyUntil(today, "obnovte je níže") : null,
+    downloadOnTop: st.needsFreshData, downloadTitle, days,
+    footText: st.kind === "expired" ? `Data platila do ${lastText} Opište nový kód a stáhněte aktuální časy.`
                                 : `Platí do ${lastText} Pak sem znovu opište kód.`,
   };
 }
@@ -1030,24 +1031,23 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 function renderAppPreview(s) {
   $("exactBtn").classList.toggle("hidden", state.exact);
   const P = $("appPreview"), m = calendarModel(s, state.now);
-  $("appData").classList.toggle("hidden", !m.calendarShown); // bez dat jen formulář (MainActivity: dataSection GONE)
+  $("appData").classList.toggle("hidden", !m.hasData); // bez dat jen formulář (MainActivity: dataSection GONE)
   $("setup").classList.toggle("first", m.downloadOnTop);
   $("setupTitle").textContent = m.downloadTitle;
   // stav teď: samostatně nahoře (HdoCalendar.renderStatus)
-  if (!m.statusShown) $("appStatus").innerHTML = "";
+  if (!m.hasData) $("appStatus").innerHTML = "";
   else {
     const warn = m.statusWarning ? `<span class="warn">${esc(m.statusWarning)}</span>` : "";
     $("appStatus").innerHTML = `<div class="cal-now ${m.tone.toLowerCase()}"><span class="dot"></span>
       <div><b>${esc(m.statusTitle)}</b><small>${esc(m.statusDetail)}</small>${warn}</div></div>`;
   }
-  if (!m.calendarShown) { P.innerHTML = ""; return; } // bez dat je nahoře jen formulář
+  if (!m.hasData) { P.innerHTML = ""; return; } // bez dat je nahoře jen formulář
 
   // osa hodin
   let html = `<div class="cal-axis"><span></span><div>${[0, 6, 12, 18, 24].map(h => `<i style="left:${h / 24 * 100}%">${h}</i>`).join("")}</div></div>`;
   for (const day of m.days) {
-    const bars = day.segments.map(([start, end]) => {
-      const active = day.nowMinute !== null && day.nowMinute >= start && day.nowMinute < end;
-      return `<b class="${active ? "active" : ""}" style="left:${start / 14.4}%;width:${(end - start) / 14.4}%"></b>`;
+    const bars = day.segments.map(([start, end], i) => {
+      return `<b class="${i === day.activeSegment ? "active" : ""}" style="left:${start / 14.4}%;width:${(end - start) / 14.4}%"></b>`;
     }).join("");
     const ticks = [6, 12, 18].map(h => `<u style="left:${h / 24 * 100}%"></u>`).join("");
     // bez dat pro den: prázdný pruh bez čáry „teď“ (jako HdoCalendar)
@@ -1056,11 +1056,11 @@ function renderAppPreview(s) {
     html += `<div class="cal-day ${day.today ? "today" : ""} ${day.weekend ? "weekend" : ""}">
       <div class="cal-date"><span>${day.name}</span><b>${day.dayOfMonth}</b><small>${day.month}</small></div>
       <div class="cal-main">
-        <div class="cal-row"><div class="cal-track">${bars}${ticks}${marker}</div><span class="cal-sum">${day.total}</span></div>
+        <div class="cal-row"><div class="cal-track">${bars}${ticks}${marker}</div><span class="cal-sum">${day.total ?? ""}</span></div>
         <div class="cal-chips">${chips}</div>
       </div></div>`;
   }
-  html += `<div class="cal-foot">${esc(m.foot)}</div>`;
+  html += `<div class="cal-foot">${esc(m.footText)}</div>`;
   P.innerHTML = html;
 }
 

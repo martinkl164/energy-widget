@@ -37,8 +37,8 @@ final class HdoCalendar {
     /** Karta „teď běží…“ nahoře v aplikaci; bez stažených dat se skryje. */
     static void renderStatus(LinearLayout box, CalendarModel m) {
         box.removeAllViews();
-        box.setVisibility(m.statusShown ? View.VISIBLE : View.GONE);
-        if (m.statusShown) box.addView(statusCard(box.getContext(), m));
+        box.setVisibility(m.hasData ? View.VISIBLE : View.GONE);
+        if (m.hasData) box.addView(statusCard(box.getContext(), m));
     }
 
     static void render(LinearLayout root, CalendarModel m) {
@@ -46,12 +46,12 @@ final class HdoCalendar {
         root.removeAllViews();
 
         // bez dat je nahoře jen formulář pro stažení; prázdný kalendář by nic neřekl
-        if (!m.calendarShown) return;
+        if (!m.hasData) return;
 
         root.addView(new AxisView(ctx), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 16)));
         for (CalendarModel.Day day : m.days) root.addView(dayCard(ctx, day));
 
-        TextView foot = text(ctx, m.foot, 12, SECONDARY, false);
+        TextView foot = text(ctx, m.footText, 12, SECONDARY, false);
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(0, dp(ctx, 6), 0, dp(ctx, 4));
         root.addView(foot);
@@ -61,8 +61,8 @@ final class HdoCalendar {
 
     private static View statusCard(Context ctx, CalendarModel m) {
         String title = m.statusTitle, sub = m.statusDetail, warning = m.statusWarning;
-        int color = ctx.getColor(m.tone == CalendarModel.Tone.LOW ? R.color.tariff_low
-                : m.tone == CalendarModel.Tone.HIGH ? R.color.tariff_high : R.color.tariff_expired);
+        int color = ctx.getColor(m.tone == CalendarModel.StatusTone.LOW ? R.color.tariff_low
+                : m.tone == CalendarModel.StatusTone.HIGH ? R.color.tariff_high : R.color.tariff_expired);
 
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.HORIZONTAL);
@@ -78,15 +78,15 @@ final class HdoCalendar {
         View core = new View(ctx);
         core.setBackground(oval(Color.WHITE));
         dot.addView(core, new FrameLayout.LayoutParams(dp(ctx, 12), dp(ctx, 12), Gravity.CENTER));
-        if (m.tone == CalendarModel.Tone.LOW) ring.startAnimation(pulse());
+        if (m.tone == CalendarModel.StatusTone.LOW) ring.startAnimation(pulse());
         card.addView(dot, new LinearLayout.LayoutParams(dp(ctx, 26), dp(ctx, 26)));
 
         LinearLayout texts = new LinearLayout(ctx);
         texts.setOrientation(LinearLayout.VERTICAL);
         texts.setPadding(dp(ctx, 9), dp(ctx, 4), 0, 0); // 12dp od tečky: 3dp z rezervy pro pulz + 9dp; nadpis na střed tečky
         texts.addView(text(ctx, title, 15, Color.WHITE, true));
-        if (!sub.isEmpty()) texts.addView(text(ctx, sub, 13, 0xE6FFFFFF, false));
-        if (!warning.isEmpty()) {
+        if (sub != null) texts.addView(text(ctx, sub, 13, 0xE6FFFFFF, false));
+        if (warning != null) {
             TextView warningText = text(ctx, warning, 13, Color.WHITE, true);
             warningText.setPadding(0, dp(ctx, 6), 0, 0);
             texts.addView(warningText);
@@ -159,8 +159,8 @@ final class HdoCalendar {
         LinearLayout barRow = new LinearLayout(ctx);
         barRow.setOrientation(LinearLayout.HORIZONTAL);
         barRow.setGravity(Gravity.CENTER_VERTICAL);
-        barRow.addView(new DayBarView(ctx, day.segments, day.nowMinute), new LinearLayout.LayoutParams(0, dp(ctx, 20), 1f));
-        TextView sum = text(ctx, day.total, 11, MUTED, false);
+        barRow.addView(new DayBarView(ctx, day.segments, day.nowMinute, day.activeSegment), new LinearLayout.LayoutParams(0, dp(ctx, 20), 1f));
+        TextView sum = text(ctx, day.total == null ? "" : day.total, 11, MUTED, false);
         sum.setGravity(Gravity.END);
         sum.setSingleLine(true); // při velkém písmu se zkrátí, nezalomí
         sum.setFontFeatureSettings("tnum");
@@ -256,12 +256,14 @@ final class HdoCalendar {
     private static final class DayBarView extends View {
         private final List<Segment> segments;
         private final Integer nowMinute;
+        private final int activeSegment;
         private final TariffBar.Style style = new TariffBar.Style();
 
-        DayBarView(Context ctx, List<Segment> segments, Integer nowMinute) {
+        DayBarView(Context ctx, List<Segment> segments, Integer nowMinute, Integer activeSegment) {
             super(ctx);
             this.segments = segments;
             this.nowMinute = nowMinute;
+            this.activeSegment = activeSegment == null ? -1 : activeSegment;
             style.trackColor = TRACK;
             style.segmentColor = ctx.getColor(R.color.tariff_low_light);
             style.activeSegmentColor = ctx.getColor(R.color.tariff_low);
@@ -279,7 +281,7 @@ final class HdoCalendar {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            TariffBar.draw(canvas, getWidth(), getHeight(), segments, nowMinute, style);
+            TariffBar.draw(canvas, getWidth(), getHeight(), segments, nowMinute, activeSegment, style);
         }
     }
 

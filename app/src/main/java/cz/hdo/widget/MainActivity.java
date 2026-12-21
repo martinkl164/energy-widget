@@ -401,7 +401,7 @@ public class MainActivity extends Activity {
         CalendarModel model = CalendarModel.of(s, now);
         HdoCalendar.renderStatus(statusBox, model);
         HdoCalendar.render(calendar, model);
-        dataSection.setVisibility(model.calendarShown ? View.VISIBLE : View.GONE);
+        dataSection.setVisibility(model.hasData ? View.VISIBLE : View.GONE);
 
         // Formulář patří nahoru, jen když je potřeba stahovat; jinak je hlavní kalendář.
         boolean needDownload = model.downloadOnTop;

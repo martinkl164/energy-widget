@@ -27,6 +27,18 @@ final class TariffBar {
      * @param nowMinute minuta dne pro čáru „teď“ a zvýraznění běžícího úseku, nebo null (jiný den než dnes)
      */
     static void draw(Canvas canvas, float width, float height, List<Segment> segments, Integer nowMinute, Style st) {
+        int active = -1;
+        for (int i = 0; nowMinute != null && i < segments.size(); i++) {
+            if (segments.get(i).contains(nowMinute)) active = i;
+        }
+        draw(canvas, width, height, segments, nowMinute, active, st);
+    }
+
+    /**
+     * Jako výše, ale běžící úsek určí volající (index do segments, -1 žádný), třeba z CalendarModel.
+     */
+    static void draw(Canvas canvas, float width, float height, List<Segment> segments, Integer nowMinute,
+                     int activeSegment, Style st) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         RectF r = new RectF();
         // vlastní vrstva, aby vyblednutí (DST_OUT) zprůhlednilo jen pruh, ne pozadí pod view; jen když se bledne
@@ -38,9 +50,9 @@ final class TariffBar {
         r.set(0, top, width, bottom);
         canvas.drawRoundRect(r, radius, radius, p);
 
-        for (Segment seg : segments) {
-            boolean active = nowMinute != null && seg.contains(nowMinute);
-            p.setColor(active ? st.activeSegmentColor : st.segmentColor);
+        for (int i = 0; i < segments.size(); i++) {
+            Segment seg = segments.get(i);
+            p.setColor(i == activeSegment ? st.activeSegmentColor : st.segmentColor);
             float x1 = width * seg.start / 1440f;
             r.set(x1, top, Math.max(width * seg.end / 1440f, Math.min(x1 + st.minSegmentWidth, width)), bottom);
             float rr = Math.min(radius, r.width() / 2);
