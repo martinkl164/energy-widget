@@ -1,8 +1,8 @@
 // Velikosti widgetu: JEDINÝ zdroj pravdy o velikostech písma (sp), pruhu a kruhu (dp), počtech úseků
 // a nejmenších šířkách pro každý vzhled a tvar. Nikde jinde se nesmí opisovat.
 //
-// Je zdrojem všeho, co widget vykreslí za běhu, i pevných dp v res/layout/*.xml; textSize (sp) v rozloženích jsou
-// jen výchozí hodnoty a náhled ve výběru widgetů, za běhu je přepíše model, a nekontrolují se.
+// Je zdrojem všeho, co widget vykreslí za běhu; LayoutSizesTest hlídá, že s ním sedí pevné dp a textSize (sp)
+// v res/layout/*.xml (referenční tvar: 3×2 rozložení, jinak jeho jediný tvar; sp tam určují náhled ve výběru widgetů).
 //
 // Čtou ho:
 //  - demo/index.html (simulátor) přes <script src="widget-sizes.js">; funguje z disku (file://) i z GitHub Pages,

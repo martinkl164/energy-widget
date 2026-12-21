@@ -23,7 +23,7 @@
         android:layout_height="wrap_content"
         android:text="do 06:00"
         android:textColor="#FFFFFF"
-        android:textSize="16sp" />
+        android:textSize="19sp" />
 
     <ImageView
         android:id="@+id/bar"
