@@ -9,6 +9,20 @@ The notes appear in three places:
 
 Changes not released yet go under `## Další verze (nevydáno)` at the top. Before a release rename it to `## X.Y.Z – date`: the Release workflow refuses to run while a section without a version is left.
 
+## Další verze (nevydáno)
+
+**Co je nového**
+- Widget lépe využije vyšší plochu, třeba 4×2 na telefonech Samsung: větší časy, úseky a data, obsah sahá od horního k dolnímu okraji a nic se neořízne.
+- Všechny tři vzhledy mají široké rozložení 4×2: Barevný vypíše víc úseků NT, Odpočet má větší odpočet.
+- Při velkém písmu v systému widget zvolí menší rozložení, ve kterém se text vejde celý.
+- Ciferník nezalomí zbývající čas uprostřed („ještě 1 h / 25 min“).
+
+**What's new**
+- The widget makes better use of taller space, such as 4×2 on Samsung phones: larger times, periods and dates, content reaching from the top to the bottom edge, and nothing cut off.
+- All three looks have a wide 4×2 layout: Barevný lists more low-tariff periods, Odpočet shows a larger countdown.
+- With a large system font, the widget picks a smaller layout in which the text fits in full.
+- Ciferník no longer breaks the remaining time in the middle ("ještě 1 h / 25 min").
+
 ## 1.4.0 – 2026-12-21
 
 **Co je nového**

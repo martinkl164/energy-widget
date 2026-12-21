@@ -44,6 +44,12 @@
   .widget .today { font-size: 12px; margin-top: 4px; color: #fff; white-space: pre-line;
                    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .widget:active { filter: brightness(1.1); }
+  /* vysoké tvary (res/layout/*_tall.xml): větší písmo a mezery, obsah sahá k hornímu i dolnímu okraji */
+  .sp { display: none; }
+  .tall .sp { display: block; flex: 1 0 0; }
+  .widget.tall, .wc.tall { justify-content: flex-start; padding: 16px; }
+  .widget.tall .detail { line-height: 1.2; } .widget.tall .today { margin-top: 6px; }
+  .widget.tall canvas { margin-top: 10px; }
 
   /* ===== další vzhledy widgetu (WidgetStyle): v aplikaci ⋮ → Vzhled widgetu, v panelu nebo ?look=classic|dial|countdown ===== */
   /* Ciferník: tmavá plocha, 24h kruh s úseky NT, vpravo zbývající čas a dnešní úseky */
@@ -64,6 +70,9 @@
   .wb-ranges b { color: #4CD07D; } .wb-ranges s { color: #6b7177; } .wb-ranges small { color: #80868B; }
   .wb.small .wb-chip { display: none; }
   .wb.small .wb-detail { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .wb.tall { padding: 16px; gap: 14px; } .wb.tall.small { padding: 10px; gap: 4px; }
+  .wb.tall:not(.small) .wb-side { align-self: stretch; gap: 6px; }
+  .wb.tall .wb-chip { padding: 5px 10px; border-radius: 12px; } .wb.tall .wb-ranges { line-height: 1.3; }
 
   /* Odpočet: světlá plocha; štítek (při NT vpravo další úsek), velký zbývající čas, pod ním čas přepnutí, pruh dne s osou */
   .wc { height: 150px; border-radius: 20px; padding: 12px 16px; background: #fff; color: #202124; display: flex; flex-direction: column;
@@ -87,6 +96,9 @@
   .wc-warn { font-size: 12px; color: #9A4D00; margin-top: 4px; line-height: 1.3;
              display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .wc-warn.muted { color: #5F6368; }
+  .wc.tall { padding: 14px; } .wc.tall.small { padding: 14px 12px; }
+  .wc.tall .wc-chip { padding: 6px 10px; border-radius: 12px; } .wc.tall .wc-big { margin-top: 0; } .wc.tall .wc-at { margin-bottom: 0; }
+  .wc.tall .wc-axis { margin-top: 4px; } .wc.tall .wc-warn { margin-top: 6px; }
 
   /* menu ⋮ v aplikaci: volba vzhledu widgetu */
   .app-head { display: flex; align-items: flex-start; gap: 8px; order: -3; margin: 0 0 16px; }
@@ -219,6 +231,7 @@
         <div id="widget" class="widget w3 high" title="Klepnutím otevřete aplikaci">
           <div class="status" id="wStatus">HDO</div>
           <div class="detail" id="wDetail"></div>
+          <div class="sp"></div>
           <canvas id="wBar" width="720" height="48"></canvas>
           <div class="today" id="wToday"></div>
         </div>
@@ -228,14 +241,17 @@
           <div class="wb-side">
             <span class="wb-chip" id="bChip"></span>
             <div class="wb-detail" id="bDetail"></div>
+            <div class="sp"></div>
             <div class="wb-ranges" id="bRanges"></div>
           </div>
         </div>
         <!-- vzhled „Odpočet“ (res/layout/widget_countdown.xml) -->
         <div id="widgetC" class="wc w3 hidden" title="Klepnutím otevřete aplikaci">
           <div class="wc-top"><span class="wc-chip" id="cChip"></span><span class="wc-next" id="cNext"></span></div>
+          <div class="sp"></div>
           <div class="wc-big" id="cBig"></div>
           <div class="wc-at" id="cAt"></div>
+          <div class="sp"></div>
           <canvas id="cGrid" width="720" height="42"></canvas>
           <div class="wc-axis" id="cAxis"><i>0</i><i>6</i><i>12</i><i>18</i><i>24</i></div>
           <div class="wc-warn" id="cWarn"></div>
@@ -320,6 +336,12 @@
         <button data-size="w2">2×2</button>
         <button data-size="w3" class="on">3×2</button>
         <button data-size="w4">4×2</button>
+      </div>
+      <div style="margin-top:12px" class="seg" id="heights">
+        <span class="note" style="align-self:center">Výška:</span>
+        <button data-h="150" class="on">nízká (Pixel)</button>
+        <button data-h="183">vysoká (One UI)</button>
+        <button data-h="270">4×3</button>
       </div>
       <div style="margin-top:12px" class="seg" id="styles">
         <span class="note" style="align-self:center">Vzhled (v aplikaci ⋮):</span>
@@ -547,7 +569,7 @@ function drawBar(cv, segs, now, low) {
 const $ = id => document.getElementById(id);
 
 /* ======================= model widgetu (port z WidgetModel.java) ======================= */
-/* Co widget ukáže: rozložení podle šířky, texty, viditelnost, velikosti písma. Vykreslení jen přenese model. */
+/* Co widget ukáže: tvar podle šířky a výšky, texty, viditelnost, velikosti písma. Vykreslení jen přenese model. */
 const LOOKS = [
   { k: "classic", name: "Barevný", desc: "barva podle tarifu", el: "widget" },
   { k: "dial", name: "Ciferník", desc: "tmavý, 24h kruh", el: "widgetB" },
@@ -556,13 +578,60 @@ const LOOKS = [
 let look = new URLSearchParams(location.search).get("look");
 if (!LOOKS.some(v => v.k === look)) look = "classic";
 
-/** šířky (dp), od kterých se rozložení vzhledu vejde (WidgetModel.minWidthDp) */
-const MIN_WIDTH = { classic: { medium: 210, wide: Infinity }, dial: { medium: 270, wide: 315 }, countdown: { medium: 265, wide: Infinity } };
-/** "small" (2×2), "medium" (3×2), "wide" (4×2); neznámá šířka je 3×2 (WidgetModel.arrangement) */
-function arrangement(k, widthDp) {
-  if (!(widthDp > 0)) return "medium";
-  return widthDp >= MIN_WIDTH[k].wide ? "wide" : widthDp >= MIN_WIDTH[k].medium ? "medium" : "small";
+/** šířky (dp), od kterých se tvar vzhledu vejde (WidgetModel.minWidthDp) */
+const MIN_WIDTH = { classic: { medium: 210, wide: 300 }, dial: { medium: 270, wide: 315 }, countdown: { medium: 265, wide: 300 } };
+/** výška (dp), od které widget dostane vysoký tvar (WidgetModel.TALL_MIN_HEIGHT_DP) */
+const TALL_MIN_HEIGHT = 165;
+/**
+ * Tvar widgetu (WidgetModel.form): šířka "small" (2×2), "medium" (3×2), "wide" (4×2) × výška "compact" | "tall".
+ * Neznámá šířka (0) je 3×2, neznámá výška nízká. Velké písmo v systému (fontScale nad 1) rozměry zmenší:
+ * text roste, tak ať dostane menší tvar, ne oříznutý.
+ */
+function form(k, widthDp, heightDp, fontScale = 1) {
+  const f = Math.max(1, fontScale), w = widthDp / f, h = heightDp / f;
+  const width = !(widthDp > 0) ? "medium" : w >= MIN_WIDTH[k].wide ? "wide" : w >= MIN_WIDTH[k].medium ? "medium" : "small";
+  return { width, height: heightDp > 0 && h >= TALL_MIN_HEIGHT ? "tall" : "compact" };
 }
+
+/*
+ * Velikosti pro každý tvar, jedna tabulka na vzhled (WidgetModel.Sizes). Klíč je "šířka.výška".
+ * Nízké tvary mají velikosti 1.4.0; vysoké mají časy a data aspoň 14 sp a osu aspoň 12 sp.
+ * Rozměry v dp (pruh, kruh) mají stejné i rozložení res/layout/*.xml; pruh je ve všech vysokých tvarech vzhledu stejný
+ * (výšku pohledu před Androidem 12 nastaví jen rozložení).
+ */
+const SIZES = {
+  classic: {
+    // titleSp nadpis, headlineSp čas přepnutí (noTodaySp výzva bez dat), listSp řádek pod pruhem, barDp pruh,
+    // periods úseků v NT, laterPeriods úseků po nejbližším ve VT
+    "small.compact":  { titleSp: 20, headlineSp: 19, noTodaySp: 16, listSp: 12, barDp: 20, periods: 2, laterPeriods: 1 },
+    "medium.compact": { titleSp: 20, headlineSp: 19, noTodaySp: 16, listSp: 12, barDp: 20, periods: 3, laterPeriods: 2 },
+    "wide.compact":   { titleSp: 20, headlineSp: 19, noTodaySp: 16, listSp: 12, barDp: 20, periods: 4, laterPeriods: 3 },
+    "small.tall":     { titleSp: 20, headlineSp: 20, noTodaySp: 17, listSp: 14, barDp: 26, periods: 2, laterPeriods: 1 },
+    "medium.tall":    { titleSp: 22, headlineSp: 24, noTodaySp: 18, listSp: 14, barDp: 26, periods: 2, laterPeriods: 1 },
+    "wide.tall":      { titleSp: 22, headlineSp: 28, noTodaySp: 20, listSp: 16, barDp: 26, periods: 4, laterPeriods: 3 },
+  },
+  dial: {
+    // ringDp kruh, ringLabelSp popisek v kruhu (ringLabelLongSp delší popisek 2×2), ringTimeSp čas v kruhu,
+    // titleSp štítek, headlineSp zbývající čas, listSp úseky, periods úseků
+    "small.compact":  { ringDp: 96, ringLabelSp: 11, ringLabelLongSp: 9, ringTimeSp: 18, titleSp: 11, headlineSp: 13, listSp: 12, periods: 2 },
+    "medium.compact": { ringDp: 104, ringLabelSp: 10, ringLabelLongSp: 10, ringTimeSp: 20, titleSp: 11, headlineSp: 15, listSp: 12, periods: 2 },
+    // 4×2: větší text vedle kruhu; v 1.4.0 20/13 sp, to se při 150 dp nevešlo (4 řádky úseků přetekly kartu)
+    "wide.compact":   { ringDp: 104, ringLabelSp: 10, ringLabelLongSp: 10, ringTimeSp: 20, titleSp: 11, headlineSp: 18, listSp: 12, periods: 2 },
+    "small.tall":     { ringDp: 100, ringLabelSp: 12, ringLabelLongSp: 10, ringTimeSp: 22, titleSp: 11, headlineSp: 15, listSp: 14, periods: 2 },
+    "medium.tall":    { ringDp: 104, ringLabelSp: 11, ringLabelLongSp: 11, ringTimeSp: 22, titleSp: 12, headlineSp: 16, listSp: 14, periods: 2 },
+    "wide.tall":      { ringDp: 120, ringLabelSp: 12, ringLabelLongSp: 12, ringTimeSp: 26, titleSp: 13, headlineSp: 18, listSp: 14, periods: 2 },
+  },
+  countdown: {
+    // titleSp štítek, cornerSp roh, headlinePrefixSp „ještě“, headlineSp odpočet, subSp „do …“, barDp pruh, axisSp osa,
+    // listSp varování a kontext bez dat
+    "small.compact":  { titleSp: 11, cornerSp: 12, headlinePrefixSp: 13, headlineSp: 22, subSp: 12, barDp: 14, axisSp: 10, listSp: 12 },
+    "medium.compact": { titleSp: 11, cornerSp: 12, headlinePrefixSp: 15, headlineSp: 30, subSp: 13, barDp: 14, axisSp: 10, listSp: 12 },
+    "wide.compact":   { titleSp: 11, cornerSp: 12, headlinePrefixSp: 15, headlineSp: 30, subSp: 13, barDp: 14, axisSp: 10, listSp: 12 },
+    "small.tall":     { titleSp: 12, cornerSp: 14, headlinePrefixSp: 14, headlineSp: 24, subSp: 14, barDp: 20, axisSp: 12, listSp: 14 },
+    "medium.tall":    { titleSp: 11, cornerSp: 14, headlinePrefixSp: 17, headlineSp: 34, subSp: 16, barDp: 20, axisSp: 12, listSp: 14 },
+    "wide.tall":      { titleSp: 12, cornerSp: 14, headlinePrefixSp: 20, headlineSp: 40, subSp: 18, barDp: 20, axisSp: 13, listSp: 15 },
+  },
+};
 
 /* bez dnešních dat: co se stalo, co udělat, kontext; společné všem vzhledům (WidgetModel.NoToday) */
 const NO_TODAY = {
@@ -596,14 +665,20 @@ function dialLabel(st, now) {
 /** čas v kruhu; dnešní půlnoc jako "24:00" */
 const dialTime = (st, now) => isMidnightAfter(st.target, dayStart(now)) ? "24:00" : fmt(minuteOfDay(st.target));
 
-function widgetModel(k, arr, s, now) {
-  const m = { look: k, arrangement: arr }, st = tariffStatus(s, now), today = dayStart(now), small = arr === "small";
+/** zbývající čas, který se nezalomí uprostřed: "11 h 45 min" (HdoFormat.unbreakableRemaining) */
+const unbreakLeft = t => t.replaceAll(" ", "\u00A0");
+
+/** co widget ukáže ve vzhledu k a tvaru f ({ width, height } z form()) */
+function widgetModel(k, f, s, now) {
+  const z = SIZES[k][f.width + "." + f.height];
+  const m = { look: k, form: f, width: f.width }, st = tariffStatus(s, now), today = dayStart(now), small = f.width === "small";
   const nt = NO_TODAY[st.kind], low = st.kind === "low", u = nt ? null : upcoming(s, now);
   if (k === "classic") {
+    Object.assign(m, { titleSp: z.titleSp, listSp: z.listSp, barDp: z.barDp, periods: z.periods });
     if (nt) return Object.assign(m, { tone: st.kind === "none" ? "neutral" : "warning", title: nt.title, headline: nt.action,
-                                      headlineSp: 16, list: noTodayContext(st.kind, s, today), gapAboveList: true });
+                                      headlineSp: z.noTodaySp, list: noTodayContext(st.kind, s, today), gapAboveList: true });
     // čas přepnutí je půlka odpovědi: větší a polotučně
-    Object.assign(m, { tone: st.kind, title: low ? "NÍZKÝ TARIF" : "Vysoký tarif", headline: st.detail, headlineSp: 19,
+    Object.assign(m, { tone: st.kind, title: low ? "NÍZKÝ TARIF" : "Vysoký tarif", headline: st.detail, headlineSp: z.headlineSp,
                        headlineStrong: true, dayBar: true });
     if (st.expiringSoon) {
       // varování nahradí řádek s úseky (celý den je vidět v pruhu); „(dál chybí data)“ už říká ono
@@ -611,15 +686,15 @@ function widgetModel(k, arr, s, now) {
       if (!st.hasNext) m.headline = "do " + whenText(now, st.target);
     } else if (!low && u.segs.length) {
       // ve VT říká nejbližší NT řádek pod nadpisem, dole jsou jen úseky po něm
-      m.headline = classicNextNt(u, small); m.list = classicAfterNext(u, small);
+      m.headline = classicNextNt(u, small); m.list = classicAfterNext(u, small, z.laterPeriods);
     } else {
-      m.list = classicUpcoming(u, small);
+      m.list = classicUpcoming(u, z.periods);
     }
     return m;
   }
   if (k === "dial") {
-    // 4×2: větší text vyplní místo vedle kruhu
-    Object.assign(m, { ringLabelSp: small ? 11 : 10, headlineSp: small ? 13 : arr === "wide" ? 20 : 15, listSp: arr === "wide" ? 13 : 12 });
+    Object.assign(m, { ringDp: z.ringDp, ringLabelSp: z.ringLabelSp, ringTimeSp: z.ringTimeSp, titleSp: z.titleSp,
+                       headlineSp: z.headlineSp, listSp: z.listSp, periods: z.periods });
     if (nt) {
       Object.assign(m, { ringLabel: "HDO", ringTime: "–", tone: "warning" });
       // 2×2 nemá štítek: co se stalo i co udělat v jedné větě
@@ -627,25 +702,31 @@ function widgetModel(k, arr, s, now) {
       else Object.assign(m, { title: nt.chip || nt.title, headline: nt.action, list: noTodayContext(st.kind, s, today) });
       return m;
     }
-    Object.assign(m, { tone: st.kind, dayBar: true, ringTime: dialTime(st, now), headline: "ještě " + leftText(now, st.target) });
+    // „ještě“ se smí zalomit, zbývající čas ne
+    Object.assign(m, { tone: st.kind, dayBar: true, ringTime: dialTime(st, now), headline: "ještě " + unbreakLeft(leftText(now, st.target)) });
     if (small) {
       // 2×2 nemá štítek: tarif říká popisek v kruhu, varování nahradí zbývající čas (čas je v kruhu)
       m.ringLabel = (low ? "NT " : "VT ") + (st.hasNext ? dialLabel(st, now) : "do");
-      if (m.ringLabel.length > 6) m.ringLabelSp = 9;
+      if (m.ringLabel.length > 6) m.ringLabelSp = z.ringLabelLongSp;
       if (st.expiringSoon) { m.headline = "⚠ Data jen do " + unbreakDate(today); m.headlineWarning = true; }
       return m;
     }
     // stav říká jen štítek; po posledním přepnutí v datech kruh ukáže konec dat jako „do 24:00“ a varování to vysvětlí
     Object.assign(m, { title: low ? "Nízký tarif" : "Vysoký tarif", ringLabel: st.hasNext ? dialLabel(st, now) : "do" });
-    if (u.segs.length) { m.listHeading = u.tomorrow ? "zítra" : "další"; m.list = upcomingText(u, st.expiringSoon ? 1 : 2, "\n"); }
+    if (u.segs.length) {
+      // při docházejících datech jsou úseky vždy dnešní: vysoký tvar vynechá „další“, ať se varování vejde i na dva řádky
+      if (!(st.expiringSoon && f.height === "tall")) m.listHeading = u.tomorrow ? "zítra" : "další";
+      m.list = upcomingText(u, st.expiringSoon ? 1 : z.periods, "\n");
+    }
     if (st.expiringSoon) m.warning = "⚠ Data jen do " + unbreakDate(today);
     return m;
   }
-  Object.assign(m, { headlineSp: small ? 22 : 30, subSp: small ? 12 : 13 });
+  Object.assign(m, { titleSp: z.titleSp, cornerSp: z.cornerSp, headlineSp: z.headlineSp, subSp: z.subSp, barDp: z.barDp,
+                     axisSp: z.axisSp, listSp: z.listSp });
   if (nt) return Object.assign(m, { tone: "warning", title: nt.chip || nt.title,
                                     headline: st.kind === "none" ? "Stáhněte časy" : "Obnovte časy", list: noTodayContext(st.kind, s, today) });
   // stav říká jen štítek; zbytek je pro oba tarify stejný: „ještě 2 h“ a pod tím „do 13:00“
-  Object.assign(m, { tone: st.kind, title: low ? "Nízký tarif" : "Vysoký tarif", headlinePrefix: "ještě", headlinePrefixSp: small ? 13 : 15,
+  Object.assign(m, { tone: st.kind, title: low ? "Nízký tarif" : "Vysoký tarif", headlinePrefix: "ještě", headlinePrefixSp: z.headlinePrefixSp,
                      headline: leftText(now, st.target), sub: st.hasNext ? "do " + whenText(now, st.target) : null,
                      dayBar: true, axis: !small && !st.expiringSoon });
   if (st.expiringSoon) m.warning = dataOnlyUntil(today);
@@ -662,7 +743,8 @@ const show = (el, text) => { el.classList.toggle("hidden", text == null); el.tex
 function renderClassic(m, s, now) {
   const W = $("widget"), d = $("wDetail");
   W.classList.remove("low", "high", "expired"); W.classList.add(toneClass(m.tone));
-  $("wStatus").textContent = m.title;
+  $("wStatus").textContent = m.title; $("wStatus").style.fontSize = m.titleSp + "px";
+  $("wBar").style.height = m.barDp + "px"; $("wToday").style.fontSize = m.listSp + "px";
   d.textContent = m.headline; d.style.fontSize = m.headlineSp + "px"; d.style.fontWeight = m.headlineStrong ? 600 : 400;
   $("wBar").classList.toggle("hidden", !m.dayBar);
   if (m.dayBar) drawBar($("wBar"), s.segments(dayStart(now)), now, m.tone === "low");
@@ -699,12 +781,14 @@ function drawDial(cv, segs, nowMin, label, time, labelColor, labelSp, timeSp, si
 
 /* Ciferník (res/layout/widget_dial.xml, 2×2: widget_dial_small.xml) */
 function renderDial(m, s, now) {
-  const small = m.arrangement === "small", detail = $("bDetail"), chip = $("bChip");
+  const small = m.width === "small", detail = $("bDetail"), chip = $("bChip");
   const tariff = m.tone === "low" || m.tone === "high";
   // 2×2 nemá štítek: tarif říká barva popisku v kruhu
   const labelColor = small && tariff ? (m.tone === "low" ? "#4CD07D" : "#BDC1C6") : "#9AA0A6";
   drawDial($("bDial"), m.dayBar ? s.segments(dayStart(now)) : null, m.dayBar ? minuteOfDay(now) : null,
-           m.ringLabel, m.ringTime, labelColor, m.ringLabelSp, small ? 18 : 20, small ? 96 : 104);
+           m.ringLabel, m.ringTime, labelColor, m.ringLabelSp, m.ringTimeSp, m.ringDp);
+  $("bDial").style.width = $("bDial").style.height = m.ringDp + "px";
+  chip.style.fontSize = m.titleSp + "px";
   detail.textContent = m.headline; detail.style.fontSize = m.headlineSp + "px"; detail.style.color = m.headlineWarning ? "#F5A962" : "";
   chip.className = "wb-chip " + toneClass(m.tone); chip.textContent = m.title || "";
   // pod sebou: „další“ / „zítra“, úseky, varování
@@ -740,8 +824,9 @@ function drawGrid(cv, segs, nowMin) {
 /* Odpočet (res/layout/widget_countdown.xml) */
 function renderCountdown(m, s, now) {
   const chip = $("cChip"), big = $("cBig");
-  chip.className = "wc-chip " + toneClass(m.tone); chip.textContent = m.title;
-  show($("cNext"), m.corner);
+  chip.className = "wc-chip " + toneClass(m.tone); chip.textContent = m.title; chip.style.fontSize = m.titleSp + "px";
+  show($("cNext"), m.corner); $("cNext").style.fontSize = m.cornerSp + "px";
+  $("cGrid").style.height = m.barDp + "px"; $("cAxis").style.fontSize = m.axisSp + "px"; $("cWarn").style.fontSize = m.listSp + "px";
   big.innerHTML = (m.headlinePrefix ? `<small style="font-size:${m.headlinePrefixSp}px">${m.headlinePrefix}</small>` : "") + esc(m.headline);
   big.style.fontSize = m.headlineSp + "px";
   // bez řádku „do …“ drží odstup nad pruhem velký čas
@@ -754,13 +839,14 @@ function renderCountdown(m, s, now) {
   show($("cWarn"), m.warning || m.list); $("cWarn").className = "wc-warn" + (m.warning ? "" : " muted") + (m.warning || m.list ? "" : " hidden");
 }
 
-/** vykreslí všechny vzhledy v rozložení podle jejich šířky; vrátí shrnutí Barevného pro záznam */
+/** vykreslí všechny vzhledy ve tvaru podle jejich šířky a výšky; vrátí shrnutí Barevného pro záznam */
 function renderWidgets(s, now) {
   let summary;
   for (const v of LOOKS) {
-    const el = $(v.el), arr = arrangement(v.k, parseFloat(getComputedStyle(el).width));
-    el.classList.toggle("small", arr === "small"); el.classList.toggle("wide", arr === "wide");
-    const m = widgetModel(v.k, arr, s, now);
+    const el = $(v.el), cs = getComputedStyle(el), f = form(v.k, parseFloat(cs.width), parseFloat(cs.height));
+    el.classList.toggle("small", f.width === "small"); el.classList.toggle("wide", f.width === "wide");
+    el.classList.toggle("tall", f.height === "tall");
+    const m = widgetModel(v.k, f, s, now);
     if (v.k === "classic") summary = renderClassic(m, s, now);
     else if (v.k === "dial") renderDial(m, s, now);
     else renderCountdown(m, s, now);
@@ -794,20 +880,20 @@ function upcomingText(u, max, sep) {
   if (u.segs.length > max) shown.push("+" + (u.segs.length - max) + "\u00A0další"); // „+5 další“ se nezalomí
   return shown.join(sep);
 }
-/** řádek pod pruhem v Barevném; 2×2 jen dva úseky, ať se „+N“ vejde do 2 řádků */
-function classicUpcoming(u, small) {
+/** řádek pod pruhem v Barevném; max úseků podle tvaru (2×2 dva, ať se „+N“ vejde do 2 řádků) */
+function classicUpcoming(u, max) {
   if (!u.segs.length) return "Dnes už žádný NT";
-  return (u.tomorrow ? "Zítra NT: " : "Další NT: ") + upcomingText(u, small ? 2 : 3, ", ");
+  return (u.tomorrow ? "Zítra NT: " : "Další NT: ") + upcomingText(u, max, ", ");
 }
 const unbreak = label => label.replace("–", "\u2060–\u2060");
 /** ve VT pod nadpisem: "NT 20:00–22:00"; 2×2 zítra jen "NT zítra", jinak by se zalomil */
 const classicNextNt = (u, small) => small && u.tomorrow ? "NT zítra" : "NT " + (u.tomorrow ? "zítra " : "") + unbreak(u.segs[0].label());
-/** ve VT dole jen úseky po tom nejbližším; 2×2 zítra všechny */
-function classicAfterNext(u, small) {
-  if (small && u.tomorrow) return upcomingText(u, 2, ", ");
+/** ve VT dole jen úseky po tom nejbližším (max podle tvaru); 2×2 zítra všechny */
+function classicAfterNext(u, small, max) {
+  if (small && u.tomorrow) return upcomingText(u, max + 1, ", ");
   const rest = { tomorrow: u.tomorrow, segs: u.segs.slice(1) };
   if (!rest.segs.length) return u.tomorrow ? "Zítra už žádný další NT" : "Pak už dnes žádný NT";
-  return "Pak NT: " + upcomingText(rest, small ? 1 : 2, ", ");
+  return "Pak NT: " + upcomingText(rest, max, ", ");
 }
 
 /* ======================= panel ======================= */
@@ -996,6 +1082,11 @@ document.querySelectorAll("#scenarios button").forEach(b => b.onclick = () => {
     gap: without(fakeCez(today, 7), addDays(today, 1)), missingToday: without(fakeCez(addDays(today, -1), 7), today),
     busy: busyCez(today, 7) }[b.dataset.sc];
   markScenario(b.dataset.sc); renderSignals(); render();
+});
+document.querySelectorAll("#heights button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#heights button").forEach(x => x.classList.toggle("on", x === b));
+  for (const id of ["widget", "widgetB", "widgetC"]) $(id).style.height = b.dataset.h + "px";
+  render();
 });
 document.querySelectorAll("#sizes button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#sizes button").forEach(x => x.classList.toggle("on", x === b));
