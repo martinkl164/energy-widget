@@ -8,7 +8,9 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Collections;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import org.junit.rules.TestRule;
 
@@ -46,14 +48,23 @@ final class CalendarModelFixture {
 
     /** {@link CalendarModel#of}, zapsané do zlatého souboru; s = null, nebo rozvrh z {@link #schedule}. */
     CalendarModel model(HdoSchedule s, LocalDateTime now) {
-        CalendarModel m = CalendarModel.of(s, now);
+        return model(s, now, null, Collections.emptySet());
+    }
+
+    /** Totéž se dnem stažení (null neznámý) a dny se změněnými časy. */
+    CalendarModel model(HdoSchedule s, LocalDateTime now, LocalDate downloadedOn, Set<LocalDate> changed) {
+        CalendarModel m = CalendarModel.of(s, now, downloadedOn, changed);
         String schedule = s == null ? null : scheduleNames.get(s);
         if (s != null && schedule == null) throw new IllegalArgumentException("Rozvrh bez jména: použijte schedule(name, …)");
+        List<String> changedIso = new ArrayList<>();
+        for (LocalDate d : changed) changedIso.add(d.toString());
         Map<String, Object> scenario = new LinkedHashMap<>();
         scenario.put("schedule", schedule);
         scenario.put("now", NOW_FORMAT.format(now));
+        scenario.put("downloadedOn", downloadedOn == null ? null : downloadedOn.toString());
+        scenario.put("changed", changedIso);
         scenario.put("model", shown(m));
-        scenarios.put(schedule + " " + NOW_FORMAT.format(now), scenario);
+        scenarios.put(schedule + " " + NOW_FORMAT.format(now) + " " + downloadedOn + " " + changedIso, scenario);
         return m;
     }
 
@@ -72,6 +83,7 @@ final class CalendarModelFixture {
         out.put("statusTitle", m.statusTitle);
         out.put("statusDetail", m.statusDetail);
         out.put("statusWarning", m.statusWarning);
+        out.put("statusNotice", m.statusNotice);
         out.put("downloadOnTop", m.downloadOnTop);
         out.put("downloadTitle", m.downloadTitle);
         List<Object> days = new ArrayList<>();
@@ -100,6 +112,7 @@ final class CalendarModelFixture {
         }
         out.put("days", days);
         out.put("footText", m.footText);
+        out.put("sourceText", m.sourceText);
         return out;
     }
 }

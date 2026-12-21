@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Co ukáže hlavní obrazovka aplikace pro rozvrh a okamžik: karta stavu, formulář nahoře, řádek pro každý den
@@ -16,8 +17,8 @@ final class CalendarModel {
     /** Barva karty stavu. EXPIRED je i „dnes chybí časy“. */
     enum StatusTone { LOW, HIGH, EXPIRED }
 
-    /** NONE: den bez NT („žádný NT“), MISSING: pro den chybí data. */
-    enum ChipState { PAST, ACTIVE, FUTURE, NONE, MISSING }
+    /** NONE: den bez NT („žádný NT“), MISSING: pro den chybí data, CHANGED: ČEZ dni změnil časy („nové časy“). */
+    enum ChipState { PAST, ACTIVE, FUTURE, NONE, MISSING, CHANGED }
 
     static final class Chip {
         final String label;
@@ -72,32 +73,48 @@ final class CalendarModel {
     final String statusDetail;
     /** Varování „data docházejí“; null když není. */
     final String statusWarning;
+    /** „ČEZ změnil vaše časy…“, dokud první změněný den nenastane; null bez změny. */
+    final String statusNotice;
     /** Formulář pro stažení patří nad kalendář: dnešní časy chybí, nebo brzy dojdou. */
     final boolean downloadOnTop;
     final String downloadTitle;
     final List<Day> days;
     /** null bez dat. */
     final String footText;
+    /** Kdy se stahovalo a že jde o plán ČEZ (tarif přepíná signál HDO); null bez dat. */
+    final String sourceText;
 
     private CalendarModel(boolean hasData, StatusTone tone, String statusTitle, String statusDetail, String statusWarning,
-                          boolean downloadOnTop, String downloadTitle, List<Day> days, String footText) {
+                          String statusNotice, boolean downloadOnTop, String downloadTitle, List<Day> days,
+                          String footText, String sourceText) {
         this.hasData = hasData;
         this.tone = tone;
         this.statusTitle = statusTitle;
         this.statusDetail = statusDetail;
         this.statusWarning = statusWarning;
+        this.statusNotice = statusNotice;
         this.downloadOnTop = downloadOnTop;
         this.downloadTitle = downloadTitle;
         this.days = days;
         this.footText = footText;
+        this.sourceText = sourceText;
     }
 
-    /** s = null: nic nestaženo. */
+    /** Bez dne stažení a bez změn (data starší verze aplikace). */
     static CalendarModel of(HdoSchedule s, LocalDateTime now) {
+        return of(s, now, null, Collections.emptySet());
+    }
+
+    /**
+     * s = null: nic nestaženo. downloadedOn: den posledního stažení, null neznámý; changed: dny, kterým
+     * poslední stažení změnilo časy, vzestupně ({@link ScheduleSource#changedDays}).
+     */
+    static CalendarModel of(HdoSchedule s, LocalDateTime now, LocalDate downloadedOn, Set<LocalDate> changed) {
         TariffStatus status = TariffStatus.of(s, now);
         String downloadTitle = s == null ? "Stáhnout časy od ČEZ" : "Obnovit časy od ČEZ";
         if (status.kind == TariffStatus.Kind.NO_DATA) {
-            return new CalendarModel(false, null, null, null, null, true, downloadTitle, Collections.emptyList(), null);
+            return new CalendarModel(false, null, null, null, null, null, true, downloadTitle, Collections.emptyList(),
+                    null, null);
         }
 
         LocalDate today = now.toLocalDate();
@@ -114,23 +131,35 @@ final class CalendarModel {
                 tone = StatusTone.EXPIRED; title = TariffStatus.NoToday.title(status.kind); detail = "stáhněte nové časy níže";
         }
         String warning = status.expiringWarning ? HdoFormat.dataOnlyUntil(today, "obnovte je níže") : null;
+        LocalDate firstChange = changed.isEmpty() ? null : changed.iterator().next();
+        String notice = firstChange == null || firstChange.isBefore(today) ? null
+                : "ČEZ změnil vaše časy – nové platí " + (firstChange.equals(today) ? "už dnes" : "od " + HdoFormat.dayMonth(firstChange));
 
         int nowMinute = HdoFormat.minuteOfDay(now);
         List<Day> days = new ArrayList<>();
         for (LocalDate d = today; !d.isAfter(s.lastDate()); d = d.plusDays(1)) {
-            days.add(day(d, s.segments(d), d.equals(today), nowMinute));
+            days.add(day(d, s.segments(d), d.equals(today), nowMinute, changed.contains(d)));
         }
 
         String lastText = HdoFormat.weekdayLong(s.lastDate()) + " " + HdoFormat.dayMonth(s.lastDate());
         String footText = status.kind == TariffStatus.Kind.EXPIRED
                 ? "Data platila do " + lastText + " Opište nový kód a stáhněte aktuální časy."
                 : "Platí do " + lastText + " Pak sem znovu opište kód.";
-        return new CalendarModel(true, tone, title, detail, warning, status.needsFreshData(), downloadTitle,
-                days, footText);
+        return new CalendarModel(true, tone, title, detail, warning, notice, status.needsFreshData(), downloadTitle,
+                days, footText, sourceText(today, downloadedOn));
+    }
+
+    /** "Staženo dnes. Časy jsou plán ČEZ…"; bez dne stažení jen ta druhá věta. */
+    private static String sourceText(LocalDate today, LocalDate downloadedOn) {
+        String when = downloadedOn == null ? ""
+                : downloadedOn.equals(today) ? "Staženo dnes. "
+                : downloadedOn.equals(today.minusDays(1)) ? "Staženo včera. "
+                : "Staženo " + HdoFormat.dayMonth(downloadedOn) + " ";
+        return when + "Časy jsou plán ČEZ, tarif ve skutečnosti přepíná signál HDO v elektroměru.";
     }
 
     /** segments null = pro den chybí data */
-    private static Day day(LocalDate d, List<Segment> segments, boolean isToday, int nowMinute) {
+    private static Day day(LocalDate d, List<Segment> segments, boolean isToday, int nowMinute, boolean changed) {
         boolean weekend = d.getDayOfWeek() == DayOfWeek.SATURDAY || d.getDayOfWeek() == DayOfWeek.SUNDAY;
         String name = isToday ? "Dnes" : HdoFormat.weekdayLong(d);
         String month = HdoFormat.MONTH_ABBR[d.getMonthValue() - 1];
@@ -151,6 +180,7 @@ final class CalendarModel {
                     : isToday && g.isOverAt(nowMinute) ? ChipState.PAST : ChipState.FUTURE;
             chips.add(new Chip(g.label(), state));
         }
+        if (changed) chips.add(new Chip("nové časy", ChipState.CHANGED));
         return new Day(name, d.getDayOfMonth() + ".", month, isToday, weekend, HdoFormat.hours(total),
                 segments, isToday ? nowMinute : null, active, chips);
     }

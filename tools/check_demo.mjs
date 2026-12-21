@@ -109,11 +109,12 @@ for (const c of format.hours) {
 }
 
 for (const c of calendar.scenarios) {
-  const name = `calendar ${c.schedule ?? "(no data)"} ${c.now}`;
+  const name = `calendar ${c.schedule ?? "(no data)"} ${c.now}` + (c.downloadedOn ? ` downloaded ${c.downloadedOn}` : "")
+    + (c.changed?.length ? ` changed ${c.changed.join(",")}` : "");
   const schedule = c.schedule == null ? null : new demo.Schedule(new Map(Object.entries(calendar.schedules[c.schedule])));
   let m;
   try {
-    m = demo.calendarModel(schedule, localDateTime(c.now));
+    m = demo.calendarModel(schedule, localDateTime(c.now), c.downloadedOn ?? null, c.changed ?? []);
   } catch (e) {
     failures.push(`${name}: the demo throws ${e.stack}`);
     continue;

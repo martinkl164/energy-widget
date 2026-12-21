@@ -9,13 +9,17 @@ The notes appear in three places:
 
 Changes not released yet go under `## Další verze (nevydáno)` at the top. Before a release rename it to `## X.Y.Z – date`: the Release workflow refuses to run while a section without a version is left.
 
-## Další verze (nevydáno)
+## 1.6.0 – 2026-12-21
 
 **Co je nového**
 - Aplikace říká totéž co widget: „Dnes chybí časy“ a „Časy vypršely“ místo „Dnes chybí data“ a „Data vypršela“.
+- Když ČEZ změní vaše časy, aplikace to po dalším stažení řekne: karta stavu napíše „ČEZ změnil vaše časy“ a dotčené dny mají štítek „nové časy“.
+- Dole v aplikaci je vidět, kdy se časy stahovaly, a že jde o plán ČEZ: tarif ve skutečnosti přepíná signál HDO v elektroměru.
 
 **What's new**
 - The app now words these states like the widget: "Dnes chybí časy" and "Časy vypršely" instead of "Dnes chybí data" and "Data vypršela".
+- When ČEZ changes your times, the app tells you after the next download: the status card says "ČEZ změnil vaše časy" and the affected days get a "nové časy" tag.
+- The bottom of the app shows when the times were downloaded, and that they are ČEZ's plan: the tariff is actually switched by the HDO signal at the meter.
 
 ## 1.5.0 – 2026-12-21
 

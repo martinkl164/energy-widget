@@ -55,6 +55,7 @@ Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý
 - S platnými časy je kalendář hned nahoře. Když časy docházejí nebo chybí, je nahoře formulář pro stažení a karta stavu na to upozorní.
 - Víkendy jsou podbarvené; den, který ČEZ nezveřejnil, ukazuje „chybí data“. Když je to dnešek, widget zoranžoví a požádá o obnovení.
 - Máte víc signálů HDO (bojler, topení)? Vyberte ten, který má widget sledovat.
+- Časy jsou plán ČEZ Distribuce. Tarif ve skutečnosti přepíná signál HDO v elektroměru a ČEZ smí pásmo nízkého tarifu kdykoliv posunout (celková délka zůstává). Když nové stažení přinese jiné časy, karta stavu napíše „ČEZ změnil vaše časy“ a dotčené dny dostanou štítek „nové časy“. Dole je vidět, kdy se časy stahovaly.
 - Z telefonu odchází jen váš EAN, a to jen na ČEZ.
 
 <br clear="right">
