@@ -53,6 +53,14 @@ public class WidgetModelTest {
         return FIXTURE.schedule(name, m);
     }
 
+    /** Rozvrh o dvou dnech pod jménem pro zlatý soubor (mimo prosinec 2026). */
+    private static HdoSchedule schedule(String name, LocalDate first, String firstTimes, LocalDate second, String secondTimes) {
+        Map<LocalDate, String> m = new LinkedHashMap<>();
+        m.put(first, firstTimes);
+        m.put(second, secondTimes);
+        return FIXTURE.schedule(name, m);
+    }
+
     /** 18. a 21. 12. s daty, 19. a 20. bez: dnes chybí časy, další jsou až od 21. */
     private static HdoSchedule gap() {
         return schedule("gap", "18", "00:00-06:00", "21", "00:00-06:00");
@@ -214,6 +222,20 @@ public class WidgetModelTest {
         assertEquals("do půlnoci", m.headline);
         assertEquals("⚠ Data jen do 21. 12. – klepněte a obnovte", plain(m.warning));
         assertNull("varování nahradí řádek s úseky", m.list);
+    }
+
+    @Test public void countdownAcrossAClockChangeCountsRealMinutes() {
+        // 29. 3. 2026 se v 02:00 skáče na 03:00, 25. 10. 2026 se hodina 02:00–03:00 opakuje: zbývá skutečný čas
+        HdoSchedule springForward = schedule("springForward", LocalDate.of(2026, 3, 29), "00:00-01:00; 04:00-05:00",
+                LocalDate.of(2026, 3, 30), "00:00-06:00");
+        HdoSchedule fallBack = schedule("fallBack", LocalDate.of(2026, 10, 25), "00:00-01:00; 04:00-05:00",
+                LocalDate.of(2026, 10, 26), "00:00-06:00");
+        WidgetModel spring = countdown(MEDIUM_COMPACT, springForward, LocalDateTime.of(2026, 3, 29, 1, 30, 30));
+        assertEquals("1 h 30 min", spring.headline);
+        assertEquals("do 04:00", plain(spring.sub));
+        WidgetModel fall = countdown(MEDIUM_COMPACT, fallBack, LocalDateTime.of(2026, 10, 25, 1, 30, 30));
+        assertEquals("3 h 30 min", fall.headline);
+        assertEquals("do 04:00", plain(fall.sub));
     }
 
     @Test public void classicWithoutTodaySaysWhatHappenedWhatToDoAndContext() {

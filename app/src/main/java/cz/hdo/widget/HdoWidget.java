@@ -84,7 +84,7 @@ public class HdoWidget extends AppWidgetProvider {
         // pruh a kruh jsou pro všechny velikosti stejné: jeden obrázek pro všechna rozložení i widgety
         Pictures pictures = new Pictures(context, look, schedule, status, now);
         for (int id : ids) {
-            manager.updateAppWidget(id, views(context, look, manager.getAppWidgetOptions(id), schedule, now, pictures));
+            manager.updateAppWidget(id, views(context, look, manager.getAppWidgetOptions(id), schedule, status, now, pictures));
         }
         WidgetAlarms.schedule(context, status.nextRedraw, look.showsCountdown()
                 ? WidgetAlarms.COUNTDOWN_REFRESH_MS : WidgetAlarms.MARKER_REFRESH_MS);
@@ -99,7 +99,7 @@ public class HdoWidget extends AppWidgetProvider {
      * zvětší ve stejném poměru (viz {@link WidgetModel#form(WidgetStyle, int, int, float)}).
      */
     private static RemoteViews views(Context context, WidgetStyle look, Bundle options,
-                                     HdoSchedule s, LocalDateTime now, Pictures pictures) {
+                                     HdoSchedule s, TariffStatus status, LocalDateTime now, Pictures pictures) {
         float fontScale = context.getResources().getConfiguration().fontScale;
         if (Build.VERSION.SDK_INT >= 31) {
             // spouštěč vybere tvar, jehož nejmenší rozměry se do widgetu vejdou a jsou mu nejblíž
@@ -108,13 +108,13 @@ public class HdoWidget extends AppWidgetProvider {
             for (WidgetModel.Form f : WidgetModel.Form.values()) {
                 SizeF min = new SizeF(WidgetModel.minWidthDp(look, f.width) * scale,
                         WidgetModel.minHeightDp(f.height) * scale);
-                bySize.put(min, render(context, WidgetModel.of(look, f, s, now), pictures));
+                bySize.put(min, render(context, WidgetModel.of(look, f, s, status, now), pictures));
             }
             return new RemoteViews(bySize);
         }
         int widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
         int heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
-        return render(context, WidgetModel.of(look, WidgetModel.form(look, widthDp, heightDp, fontScale), s, now),
+        return render(context, WidgetModel.of(look, WidgetModel.form(look, widthDp, heightDp, fontScale), s, status, now),
                 pictures);
     }
 

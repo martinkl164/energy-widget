@@ -39,7 +39,7 @@ function loadModel() {
   const sizesFile = join(repo, "demo", "widget-sizes.js");
   vm.runInContext(readFileSync(sizesFile, "utf8"), context, { filename: "demo/widget-sizes.js" });
   vm.runInContext(html.slice(start, end), context, { filename: "demo/index.html", lineOffset });
-  return vm.runInContext("({ Schedule, form, widgetModel, hoursText })", context);
+  return vm.runInContext("({ Schedule, form, tariffStatus, widgetModel, hoursText })", context);
 }
 
 /** Like the fixtures: invisible characters as \uXXXX, so a missing no-break space shows. */
@@ -76,7 +76,8 @@ for (const c of widget.scenarios) {
   const schedule = c.schedule == null ? null : new demo.Schedule(new Map(Object.entries(widget.schedules[c.schedule])));
   let m;
   try {
-    m = demo.widgetModel(lookKey(c.look), formOf(c.form), schedule, localDateTime(c.now));
+    const now = localDateTime(c.now);
+    m = demo.widgetModel(lookKey(c.look), formOf(c.form), schedule, demo.tariffStatus(schedule, now), now);
   } catch (e) {
     failures.push(`${name}: the demo throws ${e.stack}`);
     continue;

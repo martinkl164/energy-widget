@@ -391,13 +391,15 @@ const fromKey = k => { const [y, m, d] = k.split("-"); return new Date(+y, m - 1
 const minuteOfDay = d => d.getHours() * 60 + d.getMinutes();
 const dayMonth = d => d.getDate() + ". " + (d.getMonth() + 1) + ".";
 
-/* kdy nastane okamžik t z pohledu now (port z HdoFormat.when) */
+/* kdy nastane okamžik t z pohledu now (port z HdoFormat.when; „půlnoci“ říká changeWhen) */
 function whenText(now, t) {
   const time = fmt(minuteOfDay(t)), today = dayStart(now), td = dayStart(t);
   if (key(td) === key(today)) return time;
-  if (key(td) === key(addDays(today, 1))) return time === "00:00" ? "půlnoci" : "zítra " + time;
+  if (key(td) === key(addDays(today, 1))) return "zítra " + time;
   return WD[t.getDay()] + " " + time;
 }
+/* kdy nastane změna stavu: "půlnoci", když je to dnešní půlnoc (port z TariffStatus.changeWhen; pravidlo je jen tady) */
+const changeWhen = (now, changeAt, atMidnight) => atMidnight ? "půlnoci" : whenText(now, changeAt);
 
 /* délka v hodinách jako HdoFormat.hours: 600 → "10 h", 630 → "10,5 h", 615 → "10,25 h"; setiny zaokrouhlené
    polovinou nahoru v celých číslech (jako BigDecimal HALF_UP), ne v plovoucí čárce */
@@ -493,18 +495,30 @@ class Schedule {
 
 /* stav tarifu (port z TariffStatus.java): sdílí widget, panel i kalendář */
 function tariffStatus(s, now) {
-  const today = dayStart(now), midnight = addDays(today, 1);
-  if (!s) return { kind: "none", nextRedraw: null, expiringSoon: false };
+  const today = dayStart(now), tomorrow = addDays(today, 1), midnight = tomorrow;
+  const without = (kind, nextRedraw, expiringSoon) => ({ kind, nextRedraw, expiringSoon, expiringWarning: false, minutesLeft: 0,
+    changeAtMidnight: false, upcoming: [], upcomingTomorrow: false, needsFreshData: true });
+  if (!s) return without("none", null, false);
   if (!s.has(today)) return s.lastDate() > today
-    ? { kind: "missingToday", nextRedraw: midnight, expiringSoon: true }   // dnes chybí, další dny data jsou
-    : { kind: "expired", nextRedraw: null, expiringSoon: true };
+    ? without("missingToday", midnight, true)   // dnes chybí, další dny data jsou
+    : without("expired", null, true);
   const low = s.isLow(now), next = s.nextSwitch(now);
-  let detail, target;
-  if (next) { target = next; detail = (low ? "do " : "NT od ") + whenText(now, next); }
-  else { target = s.dataEnd(now); detail = (low ? "do " : "bez NT do ") + whenText(now, target) + " (dál chybí data)"; }
+  const changeAt = next || s.dataEnd(now), changeAtMidnight = +changeAt === +midnight, when = changeWhen(now, changeAt, changeAtMidnight);
+  const detail = next ? (low ? "do " : "NT od ") + when : (low ? "do " : "bez NT do ") + when + " (dál chybí data)";
   // varovat, když na zítřek data nejsou (konec dat nebo chybějící den)
-  return { kind: low ? "low" : "high", detail, nextRedraw: target < midnight ? target : midnight,
-           expiringSoon: !s.has(midnight), target, hasNext: !!next }; // target = TariffStatus.changeAt, hasNext = .switches
+  const expiringSoon = !s.has(tomorrow);
+  // úseky NT, které teprve začnou: zbytek dneška, jinak zítřek
+  const nowMin = minuteOfDay(now);
+  let upcoming = s.segments(today).filter(g => g.start > nowMin), upcomingTomorrow = false;
+  if (!upcoming.length) {
+    const tomorrows = s.segments(tomorrow);
+    if (tomorrows) { upcoming = tomorrows; upcomingTomorrow = true; }
+  }
+  // skutečně uplynulé minuty (z okamžiků, ne na hodinách), zaokrouhleno dolů; nikdy záporné
+  return { kind: low ? "low" : "high", detail, nextRedraw: changeAt < midnight ? changeAt : midnight, expiringSoon,
+           changeAt, switches: !!next, minutesLeft: Math.max(0, Math.floor((changeAt - Math.floor(now / MIN) * MIN) / MIN)),
+           changeAtMidnight, expiringWarning: expiringSoon, needsFreshData: expiringSoon,
+           upcoming, upcomingTomorrow };
 }
 
 /* ======================= model widgetu (port z WidgetModel.java) ======================= */
@@ -543,32 +557,32 @@ function noTodayContext(kind, s, today) {
   return null;
 }
 const lowerFirst = t => t[0].toLowerCase() + t.slice(1);
-const dataOnlyUntil = today => "⚠ Data jen do " + dayMonth(today) + " – klepněte a obnovte";
+/** upozornění na docházející data (HdoFormat.dataOnlyUntil): s výzvou, nebo bez ní a s nezlomitelným datem */
+const dataOnlyUntil = (last, action) => "⚠ Data jen do " + (action ? dayMonth(last) + " – " + action : unbreakDate(last));
 
-/** zbývající čas od minuty na hodinách, zaokrouhleno dolů: "45 min", "2 h 15 min", "3 h" */
-function leftText(now, t) {
-  const m = Math.max(0, Math.floor((t - Math.floor(now / MIN) * MIN) / MIN)), h = Math.floor(m / 60), r = m % 60;
+/** zbývající čas z celých minut: 45 → "45 min", 135 → "2 h 15 min", 180 → "3 h" */
+function leftText(minutes) {
+  const m = minutes, h = Math.floor(m / 60), r = m % 60;
   return h ? h + " h" + (r ? " " + r + " min" : "") : r + " min";
 }
-const isMidnightAfter = (t, today) => +t === +addDays(today, 1);
 /** nad časem v kruhu: "do", "do zítra", "do so" */
 function dialLabel(st, now) {
-  const today = dayStart(now), day = dayStart(st.target);
-  if (key(day) === key(today) || isMidnightAfter(st.target, today)) return "do";
+  const today = dayStart(now), day = dayStart(st.changeAt);
+  if (key(day) === key(today) || st.changeAtMidnight) return "do";
   if (key(day) === key(addDays(today, 1))) return "do zítra";
-  return "do " + WD[st.target.getDay()];
+  return "do " + WD[st.changeAt.getDay()];
 }
 /** čas v kruhu; dnešní půlnoc jako "24:00" */
-const dialTime = (st, now) => isMidnightAfter(st.target, dayStart(now)) ? "24:00" : fmt(minuteOfDay(st.target));
+const dialTime = st => st.changeAtMidnight ? "24:00" : fmt(minuteOfDay(st.changeAt));
 
 /** zbývající čas, který se nezalomí uprostřed: "11 h 45 min" (WidgetModel.dial: mezery → U+00A0) */
 const unbreakLeft = t => t.replaceAll(" ", "\u00A0");
 
 /** co widget ukáže ve vzhledu k a tvaru f ({ width, height } z form()) */
-function widgetModel(k, f, s, now) {
+function widgetModel(k, f, s, st, now) {
   const z = SIZES[k][f.width + "." + f.height];
-  const m = { look: k, form: f, width: f.width }, st = tariffStatus(s, now), today = dayStart(now), small = f.width === "small";
-  const nt = NO_TODAY[st.kind], low = st.kind === "low", u = nt ? null : upcoming(s, now);
+  const m = { look: k, form: f, width: f.width }, today = dayStart(now), small = f.width === "small";
+  const nt = NO_TODAY[st.kind], low = st.kind === "low";
   if (k === "classic") {
     Object.assign(m, { titleSp: z.titleSp, listSp: z.listSp, barDp: z.barDp, periods: z.periods });
     if (nt) return Object.assign(m, { tone: st.kind === "none" ? "neutral" : "warning", title: nt.title, headline: nt.action,
@@ -576,15 +590,15 @@ function widgetModel(k, f, s, now) {
     // čas přepnutí je půlka odpovědi: větší a polotučně
     Object.assign(m, { tone: st.kind, title: low ? "NÍZKÝ TARIF" : "Vysoký tarif", headline: st.detail, headlineSp: z.headlineSp,
                        headlineStrong: true, dayBar: true });
-    if (st.expiringSoon) {
+    if (st.expiringWarning) {
       // varování nahradí řádek s úseky (celý den je vidět v pruhu); „(dál chybí data)“ už říká ono
-      m.warning = dataOnlyUntil(today);
-      if (!st.hasNext) m.headline = "do " + whenText(now, st.target);
-    } else if (!low && u.segs.length) {
+      m.warning = dataOnlyUntil(today, "klepněte a obnovte");
+      if (!st.switches) m.headline = "do " + changeWhen(now, st.changeAt, st.changeAtMidnight);
+    } else if (!low && st.upcoming.length) {
       // ve VT říká nejbližší NT řádek pod nadpisem, dole jsou jen úseky po něm
-      m.headline = classicNextNt(u, small); m.list = classicAfterNext(u, small, z.laterPeriods);
+      m.headline = classicNextNt(st, small); m.list = classicAfterNext(st, small, z.laterPeriods);
     } else {
-      m.list = classicUpcoming(u, z.periods);
+      m.list = classicUpcoming(st, z.periods);
     }
     return m;
   }
@@ -599,22 +613,22 @@ function widgetModel(k, f, s, now) {
       return m;
     }
     // „ještě“ se smí zalomit, zbývající čas ne
-    Object.assign(m, { tone: st.kind, dayBar: true, ringTime: dialTime(st, now), headline: "ještě " + unbreakLeft(leftText(now, st.target)) });
+    Object.assign(m, { tone: st.kind, dayBar: true, ringTime: dialTime(st), headline: "ještě " + unbreakLeft(leftText(st.minutesLeft)) });
     if (small) {
       // 2×2 nemá štítek: tarif říká popisek v kruhu, varování nahradí zbývající čas (čas je v kruhu)
-      m.ringLabel = (low ? "NT " : "VT ") + (st.hasNext ? dialLabel(st, now) : "do");
+      m.ringLabel = (low ? "NT " : "VT ") + (st.switches ? dialLabel(st, now) : "do");
       if (m.ringLabel.length > 6) m.ringLabelSp = z.ringLabelLongSp;
-      if (st.expiringSoon) { m.headline = "⚠ Data jen do " + unbreakDate(today); m.headlineWarning = true; }
+      if (st.expiringWarning) { m.headline = dataOnlyUntil(today); m.headlineWarning = true; }
       return m;
     }
     // stav říká jen štítek; po posledním přepnutí v datech kruh ukáže konec dat jako „do 24:00“ a varování to vysvětlí
-    Object.assign(m, { title: low ? "Nízký tarif" : "Vysoký tarif", ringLabel: st.hasNext ? dialLabel(st, now) : "do" });
-    if (u.segs.length) {
+    Object.assign(m, { title: low ? "Nízký tarif" : "Vysoký tarif", ringLabel: st.switches ? dialLabel(st, now) : "do" });
+    if (st.upcoming.length) {
       // při docházejících datech jsou úseky vždy dnešní: vysoký tvar vynechá „další“, ať se varování vejde i na dva řádky
-      if (!(st.expiringSoon && f.height === "tall")) m.listHeading = u.tomorrow ? "zítra" : "další";
-      m.list = upcomingText(u, st.expiringSoon ? 1 : z.periods, "\n");
+      if (!(st.expiringWarning && f.height === "tall")) m.listHeading = st.upcomingTomorrow ? "zítra" : "další";
+      m.list = periodsText(st.upcoming, st.expiringWarning ? 1 : z.periods, "\n");
     }
-    if (st.expiringSoon) m.warning = "⚠ Data jen do " + unbreakDate(today);
+    if (st.expiringWarning) m.warning = dataOnlyUntil(today);
     return m;
   }
   Object.assign(m, { titleSp: z.titleSp, cornerSp: z.cornerSp, headlineSp: z.headlineSp, subSp: z.subSp, barDp: z.barDp,
@@ -623,41 +637,36 @@ function widgetModel(k, f, s, now) {
                                     headline: st.kind === "none" ? "Stáhněte časy" : "Obnovte časy", list: noTodayContext(st.kind, s, today) });
   // stav říká jen štítek; zbytek je pro oba tarify stejný: „ještě 2 h“ a pod tím „do 13:00“
   Object.assign(m, { tone: st.kind, title: low ? "Nízký tarif" : "Vysoký tarif", headlinePrefix: "ještě ", headlinePrefixSp: z.headlinePrefixSp,
-                     headline: leftText(now, st.target), sub: st.hasNext ? "do " + whenText(now, st.target) : null,
-                     dayBar: true, axis: !small && !st.expiringSoon });
-  if (st.expiringSoon) m.warning = dataOnlyUntil(today);
+                     headline: leftText(st.minutesLeft), sub: st.switches ? "do " + changeWhen(now, st.changeAt, st.changeAtMidnight) : null,
+                     dayBar: true, axis: !small && !st.expiringWarning });
+  if (st.expiringWarning) m.warning = dataOnlyUntil(today, "klepněte a obnovte");
   // roh jen při NT (ve VT míří odpočet na další NT), ne při docházejících datech (přednost má varování), ne na 2×2
-  if (low && !small && !st.expiringSoon && u.segs.length) m.corner = (u.tomorrow ? "zítra NT " : "další NT ") + unbreak(u.segs[0].label());
+  if (low && !small && !st.expiringWarning && st.upcoming.length) m.corner = (st.upcomingTomorrow ? "zítra NT " : "další NT ") + unbreakSegment(st.upcoming[0]);
   return m;
 }
 
-/** úseky NT, které teprve začnou: zbytek dneška, jinak zítřek (port z UpcomingPeriods) */
-function upcoming(s, now) {
-  const nowMin = minuteOfDay(now), later = s.segments(dayStart(now)).filter(g => g.start > nowMin);
-  if (later.length) return { tomorrow: false, segs: later };
-  const next = s.segments(addDays(dayStart(now), 1));
-  return { tomorrow: !!next, segs: next || [] };
-}
-/** "11:30–12:30, 14:00–14:35, +5 další" (UpcomingPeriods.text); úsek se nezalomí uprostřed */
-function upcomingText(u, max, sep) {
-  const shown = u.segs.slice(0, max).map(g => unbreak(g.label()));
-  if (u.segs.length > max) shown.push("+" + (u.segs.length - max) + "\u00A0další"); // „+5 další“ se nezalomí
+/** "11:30–12:30, 14:00–14:35, +5 další" (HdoFormat.periods); úsek se nezalomí uprostřed */
+function periodsText(segs, max, sep) {
+  const shown = segs.slice(0, max).map(unbreakSegment);
+  if (segs.length > max) shown.push("+" + (segs.length - max) + "\u00A0další"); // „+5 další“ se nezalomí
   return shown.join(sep);
 }
 /** řádek pod pruhem v Barevném; max úseků podle tvaru (2×2 dva, ať se „+N“ vejde do 2 řádků) */
-function classicUpcoming(u, max) {
-  if (!u.segs.length) return "Dnes už žádný NT";
-  return (u.tomorrow ? "Zítra NT: " : "Další NT: ") + upcomingText(u, max, ", ");
+function classicUpcoming(st, max) {
+  if (!st.upcoming.length) return "Dnes už žádný NT";
+  return (st.upcomingTomorrow ? "Zítra NT: " : "Další NT: ") + periodsText(st.upcoming, max, ", ");
 }
 const unbreak = label => label.replace("–", "\u2060–\u2060");
+/** úsek "13:00–15:00" se nezalomí uprostřed (HdoFormat.unbreakableLabel) */
+const unbreakSegment = g => unbreak(g.label());
 /** ve VT pod nadpisem: "NT 20:00–22:00"; 2×2 zítra jen "NT zítra", jinak by se zalomil */
-const classicNextNt = (u, small) => small && u.tomorrow ? "NT zítra" : "NT " + (u.tomorrow ? "zítra " : "") + unbreak(u.segs[0].label());
+const classicNextNt = (st, small) => small && st.upcomingTomorrow ? "NT zítra" : "NT " + (st.upcomingTomorrow ? "zítra " : "") + unbreakSegment(st.upcoming[0]);
 /** ve VT dole jen úseky po tom nejbližším (max podle tvaru); 2×2 zítra všechny */
-function classicAfterNext(u, small, max) {
-  if (small && u.tomorrow) return upcomingText(u, max + 1, ", ");
-  const rest = { tomorrow: u.tomorrow, segs: u.segs.slice(1) };
-  if (!rest.segs.length) return u.tomorrow ? "Zítra už žádný další NT" : "Pak už dnes žádný NT";
-  return "Pak NT: " + upcomingText(rest, max, ", ");
+function classicAfterNext(st, small, max) {
+  if (small && st.upcomingTomorrow) return periodsText(st.upcoming, max + 1, ", ");
+  const rest = st.upcoming.slice(1);
+  if (!rest.length) return st.upcomingTomorrow ? "Zítra už žádný další NT" : "Pak už dnes žádný NT";
+  return "Pak NT: " + periodsText(rest, max, ", ");
 }
 
 /* #endregion model */
@@ -850,11 +859,12 @@ function renderCountdown(m, s, now) {
 /** vykreslí všechny vzhledy ve tvaru podle jejich šířky a výšky; vrátí shrnutí Barevného pro záznam */
 function renderWidgets(s, now) {
   let summary;
+  const status = tariffStatus(s, now); // jednou na překreslení, jako HdoWidget.updateAll
   for (const v of LOOKS) {
     const el = $(v.el), cs = getComputedStyle(el), f = form(v.k, parseFloat(cs.width), parseFloat(cs.height));
     el.classList.toggle("small", f.width === "small"); el.classList.toggle("wide", f.width === "wide");
     el.classList.toggle("tall", f.height === "tall");
-    const m = widgetModel(v.k, f, s, now);
+    const m = widgetModel(v.k, f, s, status, now);
     if (v.k === "classic") summary = renderClassic(m, s, now);
     else if (v.k === "dial") renderDial(m, s, now);
     else renderCountdown(m, s, now);
@@ -982,14 +992,14 @@ function renderAppPreview(s) {
   // formulář nahoru, jen když je potřeba stahovat (jako MainActivity.showCalendar)
   const status = tariffStatus(s, state.now);
   $("appData").classList.toggle("hidden", !s); // bez dat jen formulář (MainActivity: dataSection GONE)
-  $("setup").classList.toggle("first", !(status.kind === "low" || status.kind === "high") || status.expiringSoon);
+  $("setup").classList.toggle("first", status.needsFreshData);
   $("setupTitle").textContent = s ? "Obnovit časy od ČEZ" : "Stáhnout časy od ČEZ";
   const today = dayStart(state.now), nowMin = minuteOfDay(state.now);
   // stav teď: samostatně nahoře (HdoCalendar.renderStatus)
   if (!s) $("appStatus").innerHTML = "";
   else if (status.kind === "low" || status.kind === "high") {
     const low = status.kind === "low";
-    const warn = status.expiringSoon ? `<span class="warn">⚠ Data jen do ${dayMonth(today)} – obnovte je níže</span>` : "";
+    const warn = status.expiringWarning ? `<span class="warn">${esc(dataOnlyUntil(today, "obnovte je níže"))}</span>` : "";
     $("appStatus").innerHTML = `<div class="cal-now ${status.kind}"><span class="dot"></span>
       <div><b>${low ? "Teď běží nízký tarif" : "Teď běží vysoký tarif"}</b><small>${esc(status.detail)}</small>${warn}</div></div>`;
   } else {

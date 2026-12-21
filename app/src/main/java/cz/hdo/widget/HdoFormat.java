@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 
 /** České formátování časů a dat pro widget i aplikaci. Nezávislé na jazyku zařízení. */
@@ -36,6 +37,11 @@ final class HdoFormat {
         return "⚠ Data jen do " + dayMonth(last) + " – " + action;
     }
 
+    /** "⚠ Data jen do 21. 12." bez výzvy, datum se nezalomí (Ciferník; výzvu říká klepnutí na kartu). */
+    static String dataOnlyUntil(LocalDate last) {
+        return "⚠ Data jen do " + unbreakableDate(last);
+    }
+
     /** "18. 12." */
     static String dayMonth(LocalDate d) {
         return d.getDayOfMonth() + ". " + d.getMonthValue() + ".";
@@ -48,9 +54,14 @@ final class HdoFormat {
 
     /** Zbývající čas: 45 → "45 min", 135 → "2 h 15 min", 180 → "3 h". */
     static String remaining(long minutes) {
-        long m = Math.max(0, minutes), h = m / 60, r = m % 60;
+        long h = minutes / 60, r = minutes % 60;
         if (h == 0) return r + " min";
         return r == 0 ? h + " h" : h + " h " + r + " min";
+    }
+
+    /** Úsek "13:00–15:00" se nezalomí uprostřed. */
+    static String unbreakableLabel(Segment g) {
+        return unbreakableRanges(g.label());
     }
 
     /** "13:00–15:00" se nezalomí uprostřed: řádek se láme jen mezi úseky. */
@@ -62,14 +73,27 @@ final class HdoFormat {
         return WEEKDAY_LONG[d.getDayOfWeek().getValue() - 1];
     }
 
-    /** Kdy nastane okamžik t z pohledu now: "15:00", "půlnoci", "zítra 06:00", "so 06:00". */
+    /** Kdy nastane okamžik t z pohledu now: "15:00", "zítra 06:00", "so 06:00" („půlnoci“ říká TariffStatus). */
     static String when(LocalDateTime now, LocalDateTime t) {
         int minute = minuteOfDay(t);
         LocalDate today = now.toLocalDate();
         if (t.toLocalDate().equals(today)) return time(minute);
-        if (t.toLocalDate().equals(today.plusDays(1))) {
-            return minute == 0 ? "půlnoci" : "zítra " + time(minute);
-        }
+        if (t.toLocalDate().equals(today.plusDays(1))) return "zítra " + time(minute);
         return WEEKDAY_SHORT[t.getDayOfWeek().getValue() - 1] + " " + time(minute);
+    }
+
+    /**
+     * Nejvýš max úseků oddělených separator, zbytek jako „+5 další“:
+     * "11:30–12:30, 14:00–14:35, +5 další". Úsek ani „+5 další“ se nezalomí uprostřed.
+     */
+    static String periods(List<Segment> segments, int max, String separator) {
+        StringBuilder b = new StringBuilder();
+        int shown = Math.min(max, segments.size());
+        for (int i = 0; i < shown; i++) {
+            if (i > 0) b.append(separator);
+            b.append(unbreakableLabel(segments.get(i)));
+        }
+        if (segments.size() > shown) b.append(separator).append('+').append(segments.size() - shown).append("\u00A0další"); // „+5 další“ se nezalomí
+        return b.toString();
     }
 }

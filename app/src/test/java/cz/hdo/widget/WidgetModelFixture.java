@@ -53,7 +53,7 @@ final class WidgetModelFixture {
 
     /** {@link WidgetModel#of}, zapsané do zlatého souboru; s = null, nebo rozvrh z {@link #schedule}. */
     WidgetModel model(WidgetStyle look, WidgetModel.Form f, HdoSchedule s, LocalDateTime now) {
-        WidgetModel m = WidgetModel.of(look, f, s, now);
+        WidgetModel m = WidgetModel.of(look, f, s, TariffStatus.of(s, now), now);
         String schedule = s == null ? null : scheduleNames.get(s);
         if (s != null && schedule == null) throw new IllegalArgumentException("Rozvrh bez jména: použijte schedule(name, …)");
         Map<String, Object> scenario = new LinkedHashMap<>();

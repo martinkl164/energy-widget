@@ -89,7 +89,7 @@ final class HdoCalendar {
                 color = ctx.getColor(R.color.tariff_expired);
         }
 
-        String warning = status.hasToday() && status.expiringSoon ? HdoFormat.dataOnlyUntil(today, "obnovte je níže") : "";
+        String warning = status.expiringWarning ? HdoFormat.dataOnlyUntil(today, "obnovte je níže") : "";
 
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.HORIZONTAL);

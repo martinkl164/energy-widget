@@ -404,7 +404,7 @@ public class MainActivity extends Activity {
         dataSection.setVisibility(s == null ? View.GONE : View.VISIBLE);
 
         // Formulář patří nahoru, jen když je potřeba stahovat; jinak je hlavní kalendář.
-        boolean needDownload = !status.hasToday() || status.expiringSoon;
+        boolean needDownload = status.needsFreshData();
         setupTitle.setText(s == null ? "Stáhnout časy od ČEZ" : "Obnovit časy od ČEZ");
         int setupIndex = content.indexOfChild(setup), dataIndex = content.indexOfChild(dataSection);
         if (needDownload != setupIndex < dataIndex) {
