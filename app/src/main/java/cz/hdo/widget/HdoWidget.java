@@ -118,21 +118,19 @@ public class HdoWidget extends AppWidgetProvider {
                 pictures);
     }
 
-    /** Rozložení tvaru: vysoké tvary mají vlastní (výšku pohledů před Androidem 12 nastaví jen rozložení). */
+    /** Rozložení tvaru (výběr viz {@link WidgetLayout}); nová hodnota bez rozložení se nepřeloží. */
     private static int layout(WidgetModel m) {
-        boolean tall = m.form.tall();
-        switch (m.look) {
-            case DIAL:
-                if (m.width() == WidgetModel.Width.SMALL) {
-                    return tall ? R.layout.widget_dial_small_tall : R.layout.widget_dial_small;
-                }
-                if (!tall) return R.layout.widget_dial;
-                return m.width() == WidgetModel.Width.WIDE ? R.layout.widget_dial_wide_tall : R.layout.widget_dial_tall;
-            case COUNTDOWN:
-                return tall ? R.layout.widget_countdown_tall : R.layout.widget_countdown;
-            default:
-                return tall ? R.layout.widget_tall : R.layout.widget;
-        }
+        return switch (WidgetLayout.of(m.look, m.form)) {
+            case CLASSIC -> R.layout.widget;
+            case CLASSIC_TALL -> R.layout.widget_tall;
+            case DIAL -> R.layout.widget_dial;
+            case DIAL_TALL -> R.layout.widget_dial_tall;
+            case DIAL_WIDE_TALL -> R.layout.widget_dial_wide_tall;
+            case DIAL_SMALL -> R.layout.widget_dial_small;
+            case DIAL_SMALL_TALL -> R.layout.widget_dial_small_tall;
+            case COUNTDOWN -> R.layout.widget_countdown;
+            case COUNTDOWN_TALL -> R.layout.widget_countdown_tall;
+        };
     }
 
     private static RemoteViews render(Context context, WidgetModel m, Pictures pictures) {

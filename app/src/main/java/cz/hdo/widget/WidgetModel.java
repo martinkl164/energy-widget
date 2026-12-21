@@ -52,9 +52,9 @@ final class WidgetModel {
 
     /**
      * Výška (dp), od které se vysoký tvar každého vzhledu vejde bez ořezu (změřeno v demu přes všechny
-     * scénáře a hodiny). One UI hlásí u 2 řad asi 183 dp, Pixel launcher méně.
+     * scénáře a hodiny). One UI hlásí u 2 řad asi 183 dp, Pixel launcher méně. Číslo je v demo/widget-sizes.js.
      */
-    static final int TALL_MIN_HEIGHT_DP = 165;
+    static final int TALL_MIN_HEIGHT_DP = WidgetSizesTable.TALL_MIN_HEIGHT_DP;
 
     final WidgetStyle look;
     final Form form;
@@ -137,14 +137,7 @@ final class WidgetModel {
 
     /** Nejmenší šířka (dp), od které se šířka tvaru vzhledu vejde. */
     static int minWidthDp(WidgetStyle look, Width w) {
-        switch (w) {
-            case SMALL:
-                return 0;
-            case MEDIUM:
-                return look == WidgetStyle.CLASSIC ? 210 : look == WidgetStyle.DIAL ? 270 : 265;
-            default:
-                return look == WidgetStyle.DIAL ? 315 : 300;
-        }
+        return WidgetSizesTable.minWidthDp(look, w);
     }
 
     /** Nejmenší výška (dp), od které se výška tvaru vejde. */
@@ -166,9 +159,9 @@ final class WidgetModel {
     }
 
     /**
-     * Velikosti pro každý tvar, jedna tabulka na vzhled (stejná je v demu). Nízké tvary mají velikosti z 1.4.0;
-     * vysoké mají časy, úseky a data aspoň 14 sp a osu aspoň 12 sp. Rozměry v dp (pruh, kruh) mají stejné
-     * i rozložení tvaru; pruh je ve všech vysokých tvarech vzhledu stejný, výšku pohledu před Androidem 12
+     * Velikosti pro každý tvar, jedna tabulka na vzhled. Čísla nejsou tady, jsou jen v demo/widget-sizes.js
+     * (čte je i simulátor); Gradle z něj vygeneruje {@code WidgetSizesTable}, která tuhle třídu naplní. Rozměry v dp
+     * (pruh, kruh) mají stejné i rozložení tvaru, což hlídá LayoutSizesTest; výšku pohledu před Androidem 12
      * nastaví jen rozložení.
      */
     static final class Sizes {
@@ -176,84 +169,8 @@ final class WidgetModel {
         float ringLabelSp, ringLabelLongSp, ringTimeSp;
         int barDp, ringDp, periods, laterPeriods;
 
-        private static final java.util.Map<WidgetStyle, java.util.Map<Form, Sizes>> TABLE =
-                new java.util.EnumMap<>(WidgetStyle.class);
-
-        static {
-            // Barevný: nadpis, čas přepnutí, výzva bez dat, řádek pod pruhem, pruh (dp),
-            // úseků v NT, úseků po nejbližším ve VT
-            classic(Form.SMALL_COMPACT, 20, 19, 16, 12, 20, 2, 1);
-            classic(Form.MEDIUM_COMPACT, 20, 19, 16, 12, 20, 3, 2);
-            classic(Form.WIDE_COMPACT, 20, 19, 16, 12, 20, 4, 3);
-            classic(Form.SMALL_TALL, 20, 20, 17, 14, 26, 2, 1);
-            classic(Form.MEDIUM_TALL, 22, 24, 18, 14, 26, 2, 1); // 3 úseky by se při 210 dp nevešly do 2 řádků
-            classic(Form.WIDE_TALL, 22, 28, 20, 16, 26, 4, 3);
-
-            // Ciferník: kruh (dp), popisek v kruhu (delší popisek na 2×2), čas v kruhu, štítek, zbývající čas,
-            // úseky, úseků
-            dial(Form.SMALL_COMPACT, 96, 11, 9, 18, 11, 13, 12, 2);
-            dial(Form.MEDIUM_COMPACT, 104, 10, 10, 20, 11, 15, 12, 2);
-            dial(Form.WIDE_COMPACT, 104, 10, 10, 20, 11, 18, 12, 2); // 1.4.0: 20 a 13 sp přetekly při 150 dp
-            dial(Form.SMALL_TALL, 100, 12, 10, 22, 11, 15, 14, 2);
-            dial(Form.MEDIUM_TALL, 104, 11, 11, 22, 12, 16, 14, 2);
-            dial(Form.WIDE_TALL, 120, 12, 12, 26, 13, 18, 14, 2);
-
-            // Odpočet: štítek, roh, „ještě“, odpočet, „do …“, pruh (dp), osa, varování a kontext bez dat
-            countdown(Form.SMALL_COMPACT, 11, 12, 13, 22, 12, 14, 10, 12);
-            countdown(Form.MEDIUM_COMPACT, 11, 12, 15, 30, 13, 14, 10, 12);
-            countdown(Form.WIDE_COMPACT, 11, 12, 15, 30, 13, 14, 10, 12);
-            countdown(Form.SMALL_TALL, 12, 14, 14, 24, 14, 20, 12, 14);
-            countdown(Form.MEDIUM_TALL, 11, 14, 17, 34, 16, 20, 12, 14); // štítek 11 sp: jinak se roh při 265 dp nevejde
-            countdown(Form.WIDE_TALL, 12, 14, 20, 40, 18, 20, 13, 15);
-        }
-
         static Sizes of(WidgetStyle look, Form f) {
-            return TABLE.get(look).get(f);
-        }
-
-        private static void put(WidgetStyle look, Form f, Sizes z) {
-            TABLE.computeIfAbsent(look, k -> new java.util.EnumMap<>(Form.class)).put(f, z);
-        }
-
-        private static void classic(Form f, float title, float headline, float noToday, float list, int bar,
-                                    int periods, int laterPeriods) {
-            Sizes z = new Sizes();
-            z.titleSp = title;
-            z.headlineSp = headline;
-            z.noTodaySp = noToday;
-            z.listSp = list;
-            z.barDp = bar;
-            z.periods = periods;
-            z.laterPeriods = laterPeriods;
-            put(WidgetStyle.CLASSIC, f, z);
-        }
-
-        private static void dial(Form f, int ring, float label, float labelLong, float time, float title,
-                                 float headline, float list, int periods) {
-            Sizes z = new Sizes();
-            z.ringDp = ring;
-            z.ringLabelSp = label;
-            z.ringLabelLongSp = labelLong;
-            z.ringTimeSp = time;
-            z.titleSp = title;
-            z.headlineSp = headline;
-            z.listSp = list;
-            z.periods = periods;
-            put(WidgetStyle.DIAL, f, z);
-        }
-
-        private static void countdown(Form f, float title, float corner, float prefix, float headline, float sub,
-                                      int bar, float axis, float list) {
-            Sizes z = new Sizes();
-            z.titleSp = title;
-            z.cornerSp = corner;
-            z.headlinePrefixSp = prefix;
-            z.headlineSp = headline;
-            z.subSp = sub;
-            z.barDp = bar;
-            z.axisSp = axis;
-            z.listSp = list;
-            put(WidgetStyle.COUNTDOWN, f, z);
+            return WidgetSizesTable.sizes(look, f);
         }
     }
 

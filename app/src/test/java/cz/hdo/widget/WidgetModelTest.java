@@ -514,8 +514,6 @@ public class WidgetModelTest {
                 }
             }
         }
-        assertEquals(26, WidgetModel.Sizes.of(WidgetStyle.CLASSIC, WIDE_TALL).barDp); // widget_tall.xml
-        assertEquals(20, WidgetModel.Sizes.of(WidgetStyle.COUNTDOWN, WIDE_TALL).barDp); // widget_countdown_tall.xml
     }
 
     @Test public void tallFormsSayTheSameAsCompact() {
