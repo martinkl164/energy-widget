@@ -17,8 +17,8 @@ import java.util.Map;
  * <p>Uložená data se čtou a parsují jen při prvním čtení; po uložení drží modul nový stav sám,
  * takže widget a 30sekundové obnovení aplikace dostávají pořád tentýž rozvrh bez parsování JSONu.
  *
- * <p>Klíče a formát jsou ty, které ukládají všechna dosavadní vydání (soubor „hdo“): aktualizace APK
- * je musí přečíst, proto je neměnit.
+ * <p>Klíče jsou v {@link HdoPrefs} (tam i proč se nemění); formát hodnot jsou ty, které ukládají
+ * všechna dosavadní vydání, takže je aktualizace APK přečte: ani ten neměnit.
  */
 final class ScheduleSource {
 
@@ -31,16 +31,17 @@ final class ScheduleSource {
         void putAll(Map<String, String> values);
     }
 
-    private static final String KEY_EAN = "ean";
-    private static final String KEY_ROWS = "signals_json";
-    private static final String KEY_SELECTED_SIGNAL = "signal";
-
     private final Storage storage;
 
-    /** Načtený stav; null, dokud se poprvé nečte (úložiště se pak už znovu nečte ani neparsuje). */
-    private String ean;
+    /**
+     * Uložené řádky; null, dokud se úložiště poprvé nečte. Podle nich {@link #load} pozná, že už
+     * načteno je, a úložiště pak už znovu nečte ani neparsuje.
+     */
     private List<SignalRow> rows;
+    /** EAN a zvolený signál; po načtení "" bez dat. */
+    private String ean;
     private String selected;
+    /** Rozvrh z {@link #rows} a {@link #selected}; null i po načtení, pokud zvolený signál nemá data. */
     private HdoSchedule schedule;
 
     ScheduleSource(Storage storage) {
@@ -48,29 +49,29 @@ final class ScheduleSource {
     }
 
     /** Uloží nově stažená data. Zvolený signál zůstane, pokud v nich je; jinak se vybere první. */
-    synchronized void saveDownload(String ean, List<SignalRow> newRows) {
+    synchronized void saveDownload(String newEan, List<SignalRow> newRows) {
         load();
         List<String> names = SignalRow.signalNames(newRows);
-        String selected = names.contains(this.selected) ? this.selected : (names.isEmpty() ? "" : names.get(0));
+        String newSelected = names.contains(selected) ? selected : (names.isEmpty() ? "" : names.get(0));
 
         Map<String, String> values = new LinkedHashMap<>();
-        values.put(KEY_EAN, ean);
-        values.put(KEY_ROWS, toJson(newRows));
-        values.put(KEY_SELECTED_SIGNAL, selected);
+        values.put(HdoPrefs.KEY_EAN, newEan);
+        values.put(HdoPrefs.KEY_ROWS, toJson(newRows));
+        values.put(HdoPrefs.KEY_SELECTED_SIGNAL, newSelected);
         storage.putAll(values);
 
-        this.ean = ean;
-        this.rows = new ArrayList<>(newRows);
-        this.selected = selected;
-        this.schedule = HdoSchedule.fromRows(this.rows, selected);
+        ean = newEan;
+        rows = new ArrayList<>(newRows);
+        selected = newSelected;
+        rebuildSchedule();
     }
 
     /** Přepne widget na jiný signál. */
     synchronized void selectSignal(String signal) {
         load();
-        storage.putAll(Collections.singletonMap(KEY_SELECTED_SIGNAL, signal));
-        this.selected = signal;
-        this.schedule = HdoSchedule.fromRows(rows, signal);
+        storage.putAll(Collections.singletonMap(HdoPrefs.KEY_SELECTED_SIGNAL, signal));
+        selected = signal;
+        rebuildSchedule();
     }
 
     /** Rozvrh zvoleného signálu; null, pokud ještě nic není stažené. */
@@ -100,9 +101,14 @@ final class ScheduleSource {
     /** Při prvním čtení načte a rozparsuje uložená data; potom už nic. */
     private void load() {
         if (rows != null) return;
-        ean = orEmpty(storage.get(KEY_EAN));
-        selected = orEmpty(storage.get(KEY_SELECTED_SIGNAL));
-        rows = parseRows(storage.get(KEY_ROWS));
+        ean = orEmpty(storage.get(HdoPrefs.KEY_EAN));
+        selected = orEmpty(storage.get(HdoPrefs.KEY_SELECTED_SIGNAL));
+        rows = parseRows(storage.get(HdoPrefs.KEY_ROWS));
+        rebuildSchedule();
+    }
+
+    /** Rozvrh vždy odpovídá řádkům a zvolenému signálu: volat po každé změně kteréhokoli z nich. */
+    private void rebuildSchedule() {
         schedule = HdoSchedule.fromRows(rows, selected);
     }
 
