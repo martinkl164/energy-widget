@@ -9,7 +9,7 @@ The notes appear in three places:
 
 Changes not released yet go under `## Další verze (nevydáno)` at the top. Before a release rename it to `## X.Y.Z – date`: the Release workflow refuses to run while a section without a version is left.
 
-## Další verze (nevydáno)
+## 1.5.0 – 2026-12-21
 
 **Co je nového**
 - Widget lépe využije vyšší plochu, třeba 4×2 na telefonech Samsung s Androidem 12 a novějším: větší časy, úseky a data, obsah sahá od horního k dolnímu okraji a nic se neořízne.
