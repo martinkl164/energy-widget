@@ -2,6 +2,7 @@ package cz.hdo.widget;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Co widget ukáže, nezávisle na Androidu: tvar podle šířky a výšky, texty, viditelnost a velikosti.
@@ -145,10 +146,12 @@ final class WidgetModel {
         return h == Height.TALL ? TALL_MIN_HEIGHT_DP : 0;
     }
 
-    /** Co ukázat ve vzhledu look a tvaru f; s = null, když nic stažené není. */
-    static WidgetModel of(WidgetStyle look, Form f, HdoSchedule s, LocalDateTime now) {
+    /**
+     * Co ukázat ve vzhledu look a tvaru f; s = null, když nic stažené není. Stav (status = {@code TariffStatus.of(s, now)})
+     * spočítá volající jednou a předá všem vzhledům a tvarům.
+     */
+    static WidgetModel of(WidgetStyle look, Form f, HdoSchedule s, TariffStatus status, LocalDateTime now) {
         WidgetModel m = new WidgetModel(look, f);
-        TariffStatus status = TariffStatus.of(s, now);
         Sizes z = Sizes.of(look, f);
         switch (look) {
             case DIAL: m.dial(s, status, now, z); break;
@@ -194,47 +197,47 @@ final class WidgetModel {
             return;
         }
         boolean low = status.kind == TariffStatus.Kind.LOW;
-        UpcomingPeriods next = UpcomingPeriods.of(s, now);
         tone = low ? Tone.LOW : Tone.HIGH;
         title = low ? "NÍZKÝ TARIF" : "Vysoký tarif";
         headline = status.detail;
         headlineSp = z.headlineSp; // čas přepnutí je půlka odpovědi: větší a polotučně
         headlineStrong = true;
         dayBar = true;
-        if (status.expiringSoon) {
+        if (status.expiringWarning) {
             // varování nahradí řádek s úseky (celý den je vidět v pruhu); „(dál chybí data)“ už říká ono
             warning = HdoFormat.dataOnlyUntil(today, "klepněte a obnovte");
             if (!status.switches) headline = "do " + HdoFormat.when(now, status.changeAt);
-        } else if (!low && !next.isEmpty()) {
+        } else if (!low && !status.upcoming.isEmpty()) {
             // ve VT říká nejbližší NT řádek pod nadpisem, dole jsou jen úseky po něm
-            headline = classicNextNt(next, small);
-            list = classicAfterNext(next, small, z.laterPeriods);
+            headline = classicNextNt(status, small);
+            list = classicAfterNext(status, small, z.laterPeriods);
         } else {
-            list = classicUpcoming(next, z.periods);
+            list = classicUpcoming(status, z.periods);
         }
     }
 
     /** "Další NT: 11:30–12:30, 14:00–14:35, 15:30–16:15, +4 další"; max úseků podle tvaru, ať se „+N“ vejde do 2 řádků. */
-    private static String classicUpcoming(UpcomingPeriods next, int max) {
-        if (next.isEmpty()) return "Dnes už žádný NT";
-        return (next.tomorrow ? "Zítra NT: " : "Další NT: ") + next.text(max, ", ");
+    private static String classicUpcoming(TariffStatus status, int max) {
+        if (status.upcoming.isEmpty()) return "Dnes už žádný NT";
+        return (status.upcomingTomorrow ? "Zítra NT: " : "Další NT: ") + HdoFormat.periods(status.upcoming, max, ", ");
     }
 
     /** Ve VT pod nadpisem: "NT 20:00–22:00"; na 2×2 se „NT zítra 06:00–08:00“ při 19sp nevejde: jen "NT zítra". */
-    private static String classicNextNt(UpcomingPeriods next, boolean small) {
-        if (small && next.tomorrow) return "NT zítra";
-        return "NT " + (next.tomorrow ? "zítra " : "") + HdoFormat.unbreakableRanges(next.first().label());
+    private static String classicNextNt(TariffStatus status, boolean small) {
+        if (small && status.upcomingTomorrow) return "NT zítra";
+        return "NT " + (status.upcomingTomorrow ? "zítra " : "") + HdoFormat.unbreakableRanges(status.upcoming.get(0).label());
     }
 
     /**
      * Ve VT dole jen úseky po tom nejbližším (max podle tvaru): "Pak NT: 14:00–14:35, 15:30–16:15, +4 další";
      * 2×2 zítra všechny (nadpis říká jen „NT zítra“).
      */
-    private static String classicAfterNext(UpcomingPeriods next, boolean small, int max) {
-        if (small && next.tomorrow) return next.text(max + 1, ", ");
-        UpcomingPeriods rest = next.rest();
-        if (rest.isEmpty()) return next.tomorrow ? "Zítra už žádný další NT" : "Pak už dnes žádný NT";
-        return "Pak NT: " + rest.text(max, ", ");
+    private static String classicAfterNext(TariffStatus status, boolean small, int max) {
+        boolean tomorrow = status.upcomingTomorrow;
+        if (small && tomorrow) return HdoFormat.periods(status.upcoming, max + 1, ", ");
+        List<Segment> rest = status.upcoming.subList(1, status.upcoming.size());
+        if (rest.isEmpty()) return tomorrow ? "Zítra už žádný další NT" : "Pak už dnes žádný NT";
+        return "Pak NT: " + HdoFormat.periods(rest, max, ", ");
     }
 
     // ------------------------------------------------------------------ Ciferník
@@ -268,12 +271,12 @@ final class WidgetModel {
         dayBar = true;
         ringTime = dialTime(status, now);
         // „ještě“ se smí zalomit, zbývající čas ne
-        headline = "ještě " + HdoFormat.remaining(minutesLeft(status, now)).replace(' ', '\u00A0');
+        headline = "ještě " + HdoFormat.remaining(status.minutesLeft).replace(' ', '\u00A0');
         if (small) {
             // 2×2 nemá štítek: tarif říká popisek v kruhu, varování nahradí zbývající čas (čas je v kruhu)
             ringLabel = (low ? "NT " : "VT ") + (status.switches ? dialLabel(status, now) : "do");
             if (ringLabel.length() > 6) ringLabelSp = z.ringLabelLongSp;
-            if (status.expiringSoon) {
+            if (status.expiringWarning) {
                 headline = dataOnlyUntil(today);
                 headlineWarning = true;
             }
@@ -283,32 +286,27 @@ final class WidgetModel {
         // Po posledním přepnutí v datech kruh ukáže konec dat jako „do 24:00“ a varování to vysvětlí.
         title = low ? "Nízký tarif" : "Vysoký tarif";
         ringLabel = status.switches ? dialLabel(status, now) : "do";
-        UpcomingPeriods next = UpcomingPeriods.of(s, now);
-        if (!next.isEmpty()) {
+        if (!status.upcoming.isEmpty()) {
             // při docházejících datech jsou úseky vždy dnešní: vysoký tvar vynechá „další“, ať se varování vejde
             // i na dva řádky
-            if (!(status.expiringSoon && form.tall())) listHeading = next.tomorrow ? "zítra" : "další";
-            list = next.text(status.expiringSoon ? 1 : z.periods, "\n"); // ani den s mnoha úseky se nedotkne okrajů
+            if (!(status.expiringWarning && form.tall())) listHeading = status.upcomingTomorrow ? "zítra" : "další";
+            // ani den s mnoha úseky se nedotkne okrajů
+            list = HdoFormat.periods(status.upcoming, status.expiringWarning ? 1 : z.periods, "\n");
         }
-        if (status.expiringSoon) warning = dataOnlyUntil(today);
+        if (status.expiringWarning) warning = dataOnlyUntil(today);
     }
 
     /** Nad časem v kruhu: "do", "do zítra", "do so". */
     private static String dialLabel(TariffStatus status, LocalDateTime now) {
         LocalDate day = status.changeAt.toLocalDate(), today = now.toLocalDate();
-        if (day.equals(today) || isMidnightAfter(status.changeAt, today)) return "do";
+        if (day.equals(today) || status.changeAtMidnight) return "do";
         if (day.equals(today.plusDays(1))) return "do zítra";
         return "do " + HdoFormat.WEEKDAY_SHORT[day.getDayOfWeek().getValue() - 1];
     }
 
     /** Čas v kruhu; dnešní půlnoc jako "24:00". */
     private static String dialTime(TariffStatus status, LocalDateTime now) {
-        return isMidnightAfter(status.changeAt, now.toLocalDate())
-                ? "24:00" : HdoFormat.time(HdoFormat.minuteOfDay(status.changeAt));
-    }
-
-    private static boolean isMidnightAfter(LocalDateTime t, LocalDate today) {
-        return t.equals(today.plusDays(1).atStartOfDay());
+        return status.changeAtMidnight ? "24:00" : HdoFormat.time(HdoFormat.minuteOfDay(status.changeAt));
     }
 
     // ------------------------------------------------------------------ Odpočet
@@ -337,27 +335,21 @@ final class WidgetModel {
         title = low ? "Nízký tarif" : "Vysoký tarif";
         headlinePrefix = "ještě ";
         headlinePrefixSp = z.headlinePrefixSp;
-        headline = HdoFormat.remaining(minutesLeft(status, now));
+        headline = HdoFormat.remaining(status.minutesLeft);
         // bez dalšího přepnutí řekne konec dat varování; „dál chybí data“ by ho opakovalo
         if (status.switches) sub = "do " + HdoFormat.when(now, status.changeAt);
         dayBar = true;
-        axis = !small && !status.expiringSoon;
-        if (status.expiringSoon) warning = HdoFormat.dataOnlyUntil(today, "klepněte a obnovte");
+        axis = !small && !status.expiringWarning;
+        if (status.expiringWarning) warning = HdoFormat.dataOnlyUntil(today, "klepněte a obnovte");
         // Roh jen při NT (ve VT míří odpočet právě na další NT), ne při docházejících datech
         // (přednost má varování) a ne na 2×2 (není místo).
-        UpcomingPeriods next = UpcomingPeriods.of(s, now);
-        if (low && !small && !status.expiringSoon && !next.isEmpty()) {
-            corner = (next.tomorrow ? "zítra NT " : "další NT ") + HdoFormat.unbreakableRanges(next.first().label());
+        if (low && !small && !status.expiringWarning && !status.upcoming.isEmpty()) {
+            corner = (status.upcomingTomorrow ? "zítra NT " : "další NT ")
+                    + HdoFormat.unbreakableRanges(status.upcoming.get(0).label());
         }
     }
 
     // ------------------------------------------------------------------ společné
-
-    /** Celé minuty do přepnutí, zaokrouhleno dolů (hodiny ukazují celé minuty). */
-    private static long minutesLeft(TariffStatus status, LocalDateTime now) {
-        return java.time.temporal.ChronoUnit.MINUTES.between(
-                now.truncatedTo(java.time.temporal.ChronoUnit.MINUTES), status.changeAt);
-    }
 
     /** "⚠ Data jen do 21. 12." bez výzvy (Ciferník; výzvu říká klepnutí na kartu). */
     private static String dataOnlyUntil(LocalDate last) {

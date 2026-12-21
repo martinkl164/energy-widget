@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 
 /** České formátování časů a dat pro widget i aplikaci. Nezávislé na jazyku zařízení. */
@@ -71,5 +72,20 @@ final class HdoFormat {
             return minute == 0 ? "půlnoci" : "zítra " + time(minute);
         }
         return WEEKDAY_SHORT[t.getDayOfWeek().getValue() - 1] + " " + time(minute);
+    }
+
+    /**
+     * Nejvýš max úseků oddělených separator, zbytek jako „+5 další“:
+     * "11:30–12:30, 14:00–14:35, +5 další". Úsek ani „+5 další“ se nezalomí uprostřed.
+     */
+    static String periods(List<Segment> segments, int max, String separator) {
+        StringBuilder b = new StringBuilder();
+        int shown = Math.min(max, segments.size());
+        for (int i = 0; i < shown; i++) {
+            if (i > 0) b.append(separator);
+            b.append(unbreakableRanges(segments.get(i).label()));
+        }
+        if (segments.size() > shown) b.append(separator).append('+').append(segments.size() - shown).append("\u00A0další"); // „+5 další“ se nezalomí
+        return b.toString();
     }
 }

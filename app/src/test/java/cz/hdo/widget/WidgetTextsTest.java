@@ -40,21 +40,21 @@ public class WidgetTextsTest {
     }
 
     @Test public void upcomingSkipsCurrentAndPastPeriods() {
-        UpcomingPeriods next = UpcomingPeriods.of(busy(), at(20, 10, 5));
-        assertFalse(next.tomorrow);
-        assertEquals(7, next.segments.size());
-        assertEquals("11:30–12:30, 14:00–14:35, +5 další", plain(next.text(2, ", ")));
-        assertTrue("+5 další se nezalomí", next.text(2, ", ").endsWith("+5\u00A0další"));
+        TariffStatus next = TariffStatus.of(busy(), at(20, 10, 5));
+        assertFalse(next.upcomingTomorrow);
+        assertEquals(7, next.upcoming.size());
+        assertEquals("11:30–12:30, 14:00–14:35, +5 další", plain(HdoFormat.periods(next.upcoming, 2, ", ")));
+        assertTrue("+5 další se nezalomí", HdoFormat.periods(next.upcoming, 2, ", ").endsWith("+5\u00A0další"));
         // běžící úsek (09:00–09:45) se nepočítá, je vidět v „do 09:45“
-        assertEquals(7, UpcomingPeriods.of(busy(), at(20, 9, 10)).segments.size());
+        assertEquals(7, TariffStatus.of(busy(), at(20, 9, 10)).upcoming.size());
     }
 
     @Test public void upcomingFallsBackToTomorrow() {
-        UpcomingPeriods next = UpcomingPeriods.of(busy(), at(20, 23, 0));
-        assertTrue(next.tomorrow);
-        assertEquals("00:00–06:00\n13:00–15:00", plain(next.text(3, "\n")));
+        TariffStatus next = TariffStatus.of(busy(), at(20, 23, 0));
+        assertTrue(next.upcomingTomorrow);
+        assertEquals("00:00–06:00\n13:00–15:00", plain(HdoFormat.periods(next.upcoming, 3, "\n")));
         // zítřek bez dat: nic
-        assertTrue(UpcomingPeriods.of(busy(), at(21, 16, 0)).isEmpty());
+        assertTrue(TariffStatus.of(busy(), at(21, 16, 0)).upcoming.isEmpty());
     }
 
     @Test public void styleKeysAreStable() {
