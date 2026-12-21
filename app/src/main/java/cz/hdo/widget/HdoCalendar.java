@@ -27,6 +27,8 @@ final class HdoCalendar {
     private static final int TRACK = 0xFFE8EAED, CARD_LINE = 0xFFE3E6E8, GRAY_BG = 0xFFF1F3F4, WEEKEND_BG = 0xFFFDF3E6;
     private static final int MUTED = 0xFF80868B, SECONDARY = 0xFF5F6368, TEXT = 0xFF202124;
     private static final int CHIP_BG = 0xFFE6F4EA, CHIP_TEXT = 0xFF137333, CHIP_PAST = 0xFF9AA0A6;
+    /** Štítek „nové časy“: stejné oranžové jako „chybí časy“ ve widgetu. */
+    private static final int CHANGED_BG = 0xFFFEF0E1, CHANGED_TEXT = 0xFF9A4D00;
     private static final int DATE_COL_DP = 58, MAIN_PAD_LEFT_DP = 10, MAIN_PAD_RIGHT_DP = 8, BORDER_DP = 1;
     /** Sloupec se součtem hodin NT vpravo od pruhu. */
     private static final int SUM_COL_DP = 44;
@@ -53,14 +55,19 @@ final class HdoCalendar {
 
         TextView foot = text(ctx, m.footText, 12, SECONDARY, false);
         foot.setGravity(Gravity.CENTER);
-        foot.setPadding(0, dp(ctx, 6), 0, dp(ctx, 4));
+        foot.setPadding(0, dp(ctx, 6), 0, dp(ctx, 2));
         root.addView(foot);
+
+        TextView source = text(ctx, m.sourceText, 11, MUTED, false);
+        source.setGravity(Gravity.CENTER);
+        source.setPadding(0, 0, 0, dp(ctx, 4));
+        root.addView(source);
     }
 
     // ------------------------------------------------------------------ stav
 
     private static View statusCard(Context ctx, CalendarModel m) {
-        String title = m.statusTitle, sub = m.statusDetail, warning = m.statusWarning;
+        String title = m.statusTitle, sub = m.statusDetail, warning = m.statusWarning, notice = m.statusNotice;
         int color = ctx.getColor(m.tone == CalendarModel.StatusTone.LOW ? R.color.tariff_low
                 : m.tone == CalendarModel.StatusTone.HIGH ? R.color.tariff_high : R.color.tariff_expired);
 
@@ -90,6 +97,11 @@ final class HdoCalendar {
             TextView warningText = text(ctx, warning, 13, Color.WHITE, true);
             warningText.setPadding(0, dp(ctx, 6), 0, 0);
             texts.addView(warningText);
+        }
+        if (notice != null) {
+            TextView noticeText = text(ctx, notice, 13, Color.WHITE, true);
+            noticeText.setPadding(0, dp(ctx, 6), 0, 0);
+            texts.addView(noticeText);
         }
         card.addView(texts);
 
@@ -174,6 +186,7 @@ final class HdoCalendar {
                 case PAST: chips.addView(chip(ctx, c.label, GRAY_BG, CHIP_PAST, true)); break;
                 case NONE:
                 case MISSING: chips.addView(chip(ctx, c.label, GRAY_BG, SECONDARY, false)); break;
+                case CHANGED: chips.addView(chip(ctx, c.label, CHANGED_BG, CHANGED_TEXT, false)); break;
                 default: chips.addView(chip(ctx, c.label, CHIP_BG, CHIP_TEXT, false));
             }
         }
