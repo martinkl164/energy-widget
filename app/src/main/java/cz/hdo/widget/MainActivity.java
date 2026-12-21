@@ -398,14 +398,14 @@ public class MainActivity extends Activity {
     private void showCalendar() {
         HdoSchedule s = HdoStore.load(this);
         LocalDateTime now = LocalDateTime.now();
-        TariffStatus status = TariffStatus.of(s, now);
-        HdoCalendar.renderStatus(statusBox, status, now.toLocalDate());
-        HdoCalendar.render(calendar, s, status, now);
-        dataSection.setVisibility(s == null ? View.GONE : View.VISIBLE);
+        CalendarModel model = CalendarModel.of(s, now);
+        HdoCalendar.renderStatus(statusBox, model);
+        HdoCalendar.render(calendar, model);
+        dataSection.setVisibility(model.calendarShown ? View.VISIBLE : View.GONE);
 
         // Formulář patří nahoru, jen když je potřeba stahovat; jinak je hlavní kalendář.
-        boolean needDownload = status.needsFreshData();
-        setupTitle.setText(s == null ? "Stáhnout časy od ČEZ" : "Obnovit časy od ČEZ");
+        boolean needDownload = model.downloadOnTop;
+        setupTitle.setText(model.downloadTitle);
         int setupIndex = content.indexOfChild(setup), dataIndex = content.indexOfChild(dataSection);
         if (needDownload != setupIndex < dataIndex) {
             content.removeView(setup);
