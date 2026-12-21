@@ -67,14 +67,13 @@ final class CalendarModelFixture {
     /** Všechna pole modelu, i prázdná: obrazovka čte každé z nich. */
     private static Map<String, Object> shown(CalendarModel m) {
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("statusShown", m.statusShown);
+        out.put("hasData", m.hasData);
         out.put("tone", m.tone);
         out.put("statusTitle", m.statusTitle);
         out.put("statusDetail", m.statusDetail);
         out.put("statusWarning", m.statusWarning);
         out.put("downloadOnTop", m.downloadOnTop);
         out.put("downloadTitle", m.downloadTitle);
-        out.put("calendarShown", m.calendarShown);
         List<Object> days = new ArrayList<>();
         for (CalendarModel.Day d : m.days) {
             Map<String, Object> day = new LinkedHashMap<>();
@@ -83,9 +82,9 @@ final class CalendarModelFixture {
             day.put("month", d.month);
             day.put("today", d.today);
             day.put("weekend", d.weekend);
-            day.put("noData", d.noData);
             day.put("total", d.total);
             day.put("nowMinute", d.nowMinute);
+            day.put("activeSegment", d.activeSegment);
             List<Object> segments = new ArrayList<>();
             for (Segment g : d.segments) segments.add(List.of(g.start, g.end));
             day.put("segments", segments);
@@ -100,7 +99,7 @@ final class CalendarModelFixture {
             days.add(day);
         }
         out.put("days", days);
-        out.put("foot", m.foot);
+        out.put("footText", m.footText);
         return out;
     }
 }

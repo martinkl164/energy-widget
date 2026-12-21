@@ -53,66 +53,66 @@ public class CalendarModelTest {
 
     @Test public void noDataShowsOnlyTheDownloadForm() {
         CalendarModel m = model(null, at(20, 10, 0));
-        assertFalse(m.statusShown);
+        assertFalse(m.hasData);
+        assertNull(m.tone);
         assertNull(m.statusTitle);
-        assertFalse(m.calendarShown);
+        assertNull(m.statusDetail);
+        assertNull(m.statusWarning);
         assertTrue(m.days.isEmpty());
-        assertNull(m.foot);
+        assertNull(m.footText);
         assertTrue(m.downloadOnTop);
         assertEquals("Stáhnout časy od ČEZ", m.downloadTitle);
     }
 
     @Test public void lowTariffCard() {
         CalendarModel m = model(usual(), at(20, 13, 30));
-        assertTrue(m.statusShown);
-        assertEquals(CalendarModel.Tone.LOW, m.tone);
+        assertTrue(m.hasData);
+        assertEquals(CalendarModel.StatusTone.LOW, m.tone);
         assertEquals("Teď běží nízký tarif", m.statusTitle);
         assertEquals("do 15:00", m.statusDetail);
-        assertEquals("", m.statusWarning);
+        assertNull(m.statusWarning);
         assertFalse(m.downloadOnTop);
         assertEquals("Obnovit časy od ČEZ", m.downloadTitle);
-        assertTrue(m.calendarShown);
     }
 
     @Test public void highTariffCard() {
         CalendarModel m = model(usual(), at(20, 10, 0));
-        assertEquals(CalendarModel.Tone.HIGH, m.tone);
+        assertEquals(CalendarModel.StatusTone.HIGH, m.tone);
         assertEquals("Teď běží vysoký tarif", m.statusTitle);
         assertEquals("NT od 13:00", m.statusDetail);
-        assertEquals("", m.statusWarning);
+        assertNull(m.statusWarning);
         assertFalse(m.downloadOnTop);
     }
 
     @Test public void expiringSoonWarnsAndPutsTheFormOnTop() {
         CalendarModel m = model(usual(), at(22, 10, 0));
-        assertEquals(CalendarModel.Tone.HIGH, m.tone);
+        assertEquals(CalendarModel.StatusTone.HIGH, m.tone);
         assertEquals("⚠ Data jen do 22. 12. – obnovte je níže", m.statusWarning);
         assertTrue(m.downloadOnTop);
-        assertTrue(m.calendarShown);
     }
 
     @Test public void missingTodayCard() {
         CalendarModel m = model(gap(), at(19, 10, 0));
-        assertEquals(CalendarModel.Tone.EXPIRED, m.tone);
+        assertEquals(CalendarModel.StatusTone.EXPIRED, m.tone);
         assertEquals("Dnes chybí časy", m.statusTitle);
         assertEquals("stáhněte nové časy níže", m.statusDetail);
-        assertEquals("", m.statusWarning);
+        assertNull(m.statusWarning);
         assertTrue(m.downloadOnTop);
     }
 
     @Test public void expiredCard() {
         CalendarModel m = model(usual(), at(23, 10, 0));
-        assertEquals(CalendarModel.Tone.EXPIRED, m.tone);
+        assertEquals(CalendarModel.StatusTone.EXPIRED, m.tone);
         assertEquals("Časy vypršely", m.statusTitle);
         assertEquals("stáhněte nové časy níže", m.statusDetail);
         assertTrue(m.downloadOnTop);
         assertTrue(m.days.isEmpty());
-        assertEquals("Data platila do úterý 22. 12. Opište nový kód a stáhněte aktuální časy.", m.foot);
+        assertEquals("Data platila do úterý 22. 12. Opište nový kód a stáhněte aktuální časy.", m.footText);
     }
 
     @Test public void appAndWidgetSayTheSameForMissingTodayAndExpired() {
-        assertEquals(WidgetModel.NoToday.title(TariffStatus.Kind.MISSING_TODAY), model(gap(), at(19, 10, 0)).statusTitle);
-        assertEquals(WidgetModel.NoToday.title(TariffStatus.Kind.EXPIRED), model(usual(), at(23, 10, 0)).statusTitle);
+        assertEquals(TariffStatus.NoToday.title(TariffStatus.Kind.MISSING_TODAY), model(gap(), at(19, 10, 0)).statusTitle);
+        assertEquals(TariffStatus.NoToday.title(TariffStatus.Kind.EXPIRED), model(usual(), at(23, 10, 0)).statusTitle);
     }
 
     // ------------------------------------------------------------------ řádky dnů
@@ -131,6 +131,26 @@ public class CalendarModelTest {
         assertFalse(monday.today);
         assertFalse(monday.weekend);
         assertNull(monday.nowMinute);
+    }
+
+    @Test public void weekendDayThatIsNotToday() {
+        CalendarModel.Day sunday = model(usual(), at(19, 10, 0)).days.get(1); // 19. 12. je sobota, 20. neděle
+        assertEquals("neděle", sunday.name);
+        assertTrue(sunday.weekend);
+        assertFalse(sunday.today);
+    }
+
+    @Test public void activeSegmentIsTheRunningOneOnlyToday() {
+        assertEquals(Integer.valueOf(1), model(usual(), at(20, 13, 30)).days.get(0).activeSegment);
+        assertNull(model(usual(), at(20, 10, 0)).days.get(0).activeSegment);
+        assertNull(model(usual(), at(20, 13, 30)).days.get(1).activeSegment);
+    }
+
+    @Test public void activeSegmentChangesOnTheExactMinute() {
+        assertNull(model(usual(), at(20, 12, 59)).days.get(0).activeSegment);
+        assertEquals(Integer.valueOf(1), model(usual(), at(20, 13, 0)).days.get(0).activeSegment);
+        assertEquals(Integer.valueOf(1), model(usual(), at(20, 14, 59)).days.get(0).activeSegment);
+        assertNull(model(usual(), at(20, 15, 0)).days.get(0).activeSegment);
     }
 
     @Test public void chipsArePastActiveFutureAtAGivenMinute() {
@@ -168,7 +188,6 @@ public class CalendarModelTest {
         assertEquals("žádný NT", today.chips.get(0).label);
         assertEquals(CalendarModel.ChipState.NONE, today.chips.get(0).state);
         assertEquals("0 h", today.total);
-        assertFalse(today.noData);
     }
 
     @Test public void dayWithoutDataHasNoTotalNoSegmentsAndNoNowMarker() {
@@ -176,16 +195,16 @@ public class CalendarModelTest {
         assertEquals(3, m.days.size()); // 19., 20., 21.
         CalendarModel.Day today = m.days.get(0);
         assertTrue(today.today);
-        assertTrue(today.noData);
-        assertEquals("", today.total);
+        assertNull(today.total);
+        assertNull(today.activeSegment);
         assertTrue(today.segments.isEmpty());
         assertNull(today.nowMinute);
         assertEquals("chybí data", today.chips.get(0).label);
         assertEquals(CalendarModel.ChipState.MISSING, today.chips.get(0).state);
-        assertFalse(m.days.get(2).noData);
+        assertNotNull(m.days.get(2).total);
     }
 
     @Test public void footSaysUntilWhenTheDataLasts() {
-        assertEquals("Platí do úterý 22. 12. Pak sem znovu opište kód.", model(usual(), at(20, 10, 0)).foot);
+        assertEquals("Platí do úterý 22. 12. Pak sem znovu opište kód.", model(usual(), at(20, 10, 0)).footText);
     }
 }

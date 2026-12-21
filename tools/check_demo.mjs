@@ -1,9 +1,10 @@
 // Checks that the simulator (demo/index.html) computes what the Java computes.
 //
 // The unit tests write golden fixtures to app/src/test/fixtures: the input of every widget scenario
-// (schedule, "now", look, form) with every model field the widget shows, the calendar model of the app screen, the form for each widget size,
-// and the hours texts. This script runs the demo's model block (between "#region model" and
-// "#endregion model" in its script) in Node and compares every field, naming the scenario and the field.
+// (schedule, "now", look, form) with every model field the widget shows, the form for each widget size,
+// the hours texts and the calendar model of the app screen. This script runs the demo's model block
+// (between "#region model" and "#endregion model" in its script) in Node and compares every field,
+// naming the scenario and the field.
 //
 // Usage (from the repo root, after ./gradlew testDebugUnitTest):  node tools/check_demo.mjs [repo dir, default .]
 import { existsSync, readFileSync } from "node:fs";
