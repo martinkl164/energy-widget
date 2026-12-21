@@ -37,7 +37,7 @@ The widget has three looks. Pick one in the app under the ⋮ menu → Vzhled wi
 - **Ciferník** (dial): a dark card with the day as a ring and the next switch time in the middle, plus the time left and the next periods.
 - **Odpočet** (countdown): a light card with a big time-left figure, the switch time under it and the day bar with an hour scale.
 
-Each look has a layout for the widths 2×2, 3×2 and 4×2, each in a short and a tall form. The short form is for launchers with short cells (Pixel), the tall one for taller space (Samsung One UI, 4×3 and larger): larger times and dates, with the content reaching from the top to the bottom edge. On Android 12 and newer the launcher picks the one that fits the widget, also after a resize or a rotation. With a large system font the widget gets a smaller layout in which the text fits in full.
+Each look has a layout for the widths 2×2, 3×2 and 4×2, each in a short and a tall form. The short form is for launchers with short cells (Pixel), the tall one for taller space (Samsung One UI, 4×3 and larger): larger times and dates, with the content reaching from the top to the bottom edge. On Android 12 and newer the launcher picks the one that fits the widget, also after a resize or a rotation. Older Android has one layout for both orientations, so it goes by the lower (landscape) height, so that the widget fits in both. With a large system font the widget gets a smaller layout in which the text fits in full.
 
 Barevný is shown below. The bar is today from midnight to midnight: light blocks are the low tariff, the black-and-white line is now.
 

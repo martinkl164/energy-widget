@@ -35,7 +35,7 @@ Widget má tři vzhledy. Vyberete je v aplikaci v nabídce ⋮ → Vzhled widget
 - **Ciferník**: tmavá karta, celý den jako kruh s časem dalšího přepnutí, vedle zbývající čas a další úseky.
 - **Odpočet**: světlá karta, velký zbývající čas, pod ním čas přepnutí a lišta dne s hodinami.
 
-Každý vzhled má rozložení pro šířku 2×2, 3×2 a 4×2, každé v nízké a vysoké podobě. Nízká je pro spouštěče s nízkými buňkami (Pixel), vysoká pro vyšší plochu (Samsung One UI, 4×3 a větší): větší časy a data, obsah sahá od horního k dolnímu okraji. Na Androidu 12 a novějším si spouštěč sám vybere tu, která se do widgetu vejde, i po změně velikosti nebo otočení. Při velkém písmu v systému dostane widget menší rozložení, ve kterém se text vejde celý.
+Každý vzhled má rozložení pro šířku 2×2, 3×2 a 4×2, každé v nízké a vysoké podobě. Nízká je pro spouštěče s nízkými buňkami (Pixel), vysoká pro vyšší plochu (Samsung One UI, 4×3 a větší): větší časy a data, obsah sahá od horního k dolnímu okraji. Na Androidu 12 a novějším si spouštěč sám vybere tu, která se do widgetu vejde, i po změně velikosti nebo otočení. Starší Android má jedno rozložení pro obě otočení, tak se řídí nižší výškou (na šířku), aby se widget vešel v obou. Při velkém písmu v systému dostane widget menší rozložení, ve kterém se text vejde celý.
 
 Níže je Barevný. Lišta je dnešek od půlnoci do půlnoci: světlé úseky jsou nízký tarif, černobílá čára je teď.
 

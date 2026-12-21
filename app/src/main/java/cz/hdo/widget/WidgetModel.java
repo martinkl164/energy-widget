@@ -89,7 +89,7 @@ final class WidgetModel {
     String list;
     /** Velikost řádku s úseky, varování a kontextu bez dat. */
     float listSp;
-    /** Kolik úseků NT vypsat, než zbytek řekne „+N další“ (Barevný, Ciferník). */
+    /** Kolik úseků NT vypsat, než zbytek řekne „+N další“ (Barevný v NT, Ciferník; Barevný ve VT viz Sizes.laterPeriods). */
     int periods;
     /** „⚠ Data jen do …“; u Barevného místo řádku s úseky. */
     String warning;

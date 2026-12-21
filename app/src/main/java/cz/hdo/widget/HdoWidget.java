@@ -88,7 +88,8 @@ public class HdoWidget extends AppWidgetProvider {
 
     /**
      * Android 12+: všechny tvary vzhledu, spouštěč ukáže ten, který se vejde (i po změně velikosti a otočení).
-     * Starší: tvar podle rozměrů, které spouštěč hlásí na výšku (šířka nejmenší, výška největší).
+     * Starší: jedno rozložení pro obě otočení, tak tvar podle nejmenších rozměrů (šířka na výšku, výška na šířku);
+     * vysoký tvar by se při otočení na šířku ořízl.
      *
      * <p>Meze tvarů jsou pro běžné písmo; s větším písmem v systému roste text, ne widget, tak se meze
      * zvětší ve stejném poměru (viz {@link WidgetModel#form(WidgetStyle, int, int, float)}).
@@ -108,7 +109,7 @@ public class HdoWidget extends AppWidgetProvider {
             return new RemoteViews(bySize);
         }
         int widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
-        int heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+        int heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
         return render(context, WidgetModel.of(look, WidgetModel.form(look, widthDp, heightDp, fontScale), s, now),
                 pictures);
     }

@@ -456,6 +456,20 @@ public class WidgetModelTest {
         }
     }
 
+    @Test public void barHeightIsTheSameInEveryFormOfOneHeight() {
+        // HdoWidget kreslí pruh jen ve dvou výškách a rozložení mají výšku pevně: tabulka se nesmí rozejít
+        for (WidgetStyle look : new WidgetStyle[] {WidgetStyle.CLASSIC, WidgetStyle.COUNTDOWN}) {
+            for (WidgetModel.Height h : WidgetModel.Height.values()) {
+                int medium = WidgetModel.Sizes.of(look, WidgetModel.Form.of(WidgetModel.Width.MEDIUM, h)).barDp;
+                for (WidgetModel.Width w : WidgetModel.Width.values()) {
+                    assertEquals(look + " " + w + " " + h, medium, WidgetModel.Sizes.of(look, WidgetModel.Form.of(w, h)).barDp);
+                }
+            }
+        }
+        assertEquals(26, WidgetModel.Sizes.of(WidgetStyle.CLASSIC, WIDE_TALL).barDp); // widget_tall.xml
+        assertEquals(20, WidgetModel.Sizes.of(WidgetStyle.COUNTDOWN, WIDE_TALL).barDp); // widget_countdown_tall.xml
+    }
+
     @Test public void tallFormsSayTheSameAsCompact() {
         // vysoký tvar je větší, ne jiný; výjimky jsou v testech níž
         for (WidgetStyle look : WidgetStyle.values()) {
@@ -476,7 +490,8 @@ public class WidgetModelTest {
                     assertEquals(where, a.warning, b.warning);
                     assertEquals(where, a.dayBar, b.dayBar);
                     assertEquals(where, a.axis, b.axis);
-                    boolean fewerClassicPeriods = look == WidgetStyle.CLASSIC && w == WidgetModel.Width.MEDIUM;
+                    // jen úseky NT (s pruhem dne), texty bez dat jsou stejné
+                    boolean fewerClassicPeriods = look == WidgetStyle.CLASSIC && w == WidgetModel.Width.MEDIUM && a.dayBar;
                     if (!fewerClassicPeriods) assertEquals(where, a.list, b.list);
                     boolean dialEnding = look == WidgetStyle.DIAL && a.warning != null;
                     if (!dialEnding) assertEquals(where, a.listHeading, b.listHeading);

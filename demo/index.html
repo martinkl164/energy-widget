@@ -665,7 +665,7 @@ function dialLabel(st, now) {
 /** čas v kruhu; dnešní půlnoc jako "24:00" */
 const dialTime = (st, now) => isMidnightAfter(st.target, dayStart(now)) ? "24:00" : fmt(minuteOfDay(st.target));
 
-/** zbývající čas, který se nezalomí uprostřed: "11 h 45 min" (HdoFormat.unbreakableRemaining) */
+/** zbývající čas, který se nezalomí uprostřed: "11 h 45 min" (WidgetModel.dial: mezery → U+00A0) */
 const unbreakLeft = t => t.replaceAll(" ", "\u00A0");
 
 /** co widget ukáže ve vzhledu k a tvaru f ({ width, height } z form()) */
@@ -830,7 +830,8 @@ function renderCountdown(m, s, now) {
   big.innerHTML = (m.headlinePrefix ? `<small style="font-size:${m.headlinePrefixSp}px">${m.headlinePrefix}</small>` : "") + esc(m.headline);
   big.style.fontSize = m.headlineSp + "px";
   // bez řádku „do …“ drží odstup nad pruhem velký čas
-  big.style.marginBottom = m.sub == null && m.dayBar ? "8px" : "";
+  // bez řádku „do …“ drží odstup nad pruhem velký čas (vysoký tvar má nad pruhem volné místo)
+  big.style.marginBottom = m.sub == null && m.dayBar && m.form.height !== "tall" ? "8px" : "";
   show($("cAt"), m.sub); $("cAt").style.fontSize = m.subSp + "px";
   $("cGrid").classList.toggle("hidden", !m.dayBar);
   if (m.dayBar) drawGrid($("cGrid"), s.segments(dayStart(now)), minuteOfDay(now));
