@@ -30,14 +30,14 @@ The switching times change every day, and ČEZ publishes them only about a week 
 The widget has three looks. Pick one in the app under the ⋮ menu → Vzhled widgetu; the choice applies to every widget on the home screen.
 
 <p align="center">
-  <img src="docs/img/looks.png" width="840" alt="The three widget looks in low tariff: Barevný (a green card with the day bar), Ciferník (a dark card with a 24-hour ring showing 14:30) and Odpočet (a light card with a big “ještě 1 h”)">
+  <img src="docs/img/looks.png" width="840" alt="The three widget looks at 4×2 on a tall home screen, in low tariff: Barevný (a green card with the day bar), Ciferník (a dark card with a 24-hour ring showing 14:30) and Odpočet (a light card with a big “ještě 1 h”)">
 </p>
 
 - **Barevný** (coloured): the whole card in the tariff's colour, the day bar and the next low-tariff periods (the original look).
 - **Ciferník** (dial): a dark card with the day as a ring and the next switch time in the middle, plus the time left and the next periods.
 - **Odpočet** (countdown): a light card with a big time-left figure, the switch time under it and the day bar with an hour scale.
 
-Each look has an arrangement for 2×2, 3×2 and 4×2. On Android 12 and newer the launcher picks the one that fits the widget, also after a resize or a rotation.
+Each look has a layout for the widths 2×2, 3×2 and 4×2, each in a short and a tall form. The short form is for launchers with short cells (Pixel), the tall one for taller space (Samsung One UI, 4×3 and larger): larger times and dates, with the content reaching from the top to the bottom edge. On Android 12 and newer the launcher picks the one that fits the widget, also after a resize or a rotation. Older Android has one layout for both orientations, so it goes by the lower (landscape) height, so that the widget fits in both. With a large system font the widget gets a smaller layout in which the text fits in full.
 
 Barevný is shown below. The bar is today from midnight to midnight: light blocks are the low tariff, the black-and-white line is now.
 
@@ -63,7 +63,7 @@ Tap the widget to open the app: what's on now, then one card per day with its lo
 
 ## Try it in the browser
 
-The [simulator](https://martinkl164.github.io/energy-widget/demo/) runs the same logic as the app. You can move the time or play a whole day, switch data scenarios (fresh, ending today, expired, missing tomorrow, missing today, a day with many switches), widget looks and sizes, and go through the download with a fake CAPTCHA.
+The [simulator](https://martinkl164.github.io/energy-widget/demo/) runs the same logic as the app. You can move the time or play a whole day, switch data scenarios (fresh, ending today, expired, missing tomorrow, missing today, a day with many switches), widget looks, widths and heights, and go through the download with a fake CAPTCHA.
 
 [![The simulator: a phone with the widget next to time and scenario controls](docs/img/simulator.png)](https://martinkl164.github.io/energy-widget/demo/)
 
@@ -131,7 +131,7 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 | `TariffStatus` | one status for the widget and the calendar: text, next redraw, data ending |
 | `TariffBar` | draws the day bar (widget and calendar) |
 | `WidgetStyle` | the widget looks (Barevný, Ciferník, Odpočet) and their saved keys |
-| `WidgetModel` | what the widget shows: the arrangement for its size, texts, visibility and text sizes for each look; no Android, unit-tested |
+| `WidgetModel` | what the widget shows: the form for its width and height (2×2, 3×2, 4×2 × short, tall), texts, visibility, and text, bar and ring sizes from one table per look; no Android, unit-tested |
 | `UpcomingPeriods` | the upcoming low-tariff periods ("Další NT: …, +5 další") |
 | `TariffDial` | draws the 24-hour ring of the Ciferník look |
 | `HdoWidget`, `WidgetAlarms` | copies the model onto the widget and schedules redraws (switches, midnight, the line for now; every minute for Ciferník and Odpočet) |

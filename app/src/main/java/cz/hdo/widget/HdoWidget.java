@@ -34,6 +34,13 @@ public class HdoWidget extends AppWidgetProvider {
 
     private static final int BAR_W = 720, BAR_H = 48;
     private static final int COUNTDOWN_BAR_H = 42;
+    /**
+     * Pruh je navržený v BAR_W × BAR_H px pro 20 dp vysoký a asi 300 dp široký pohled (2,4 px na dp), kruh v DIAL_PX.
+     * Na hustší obrazovce (S25 Ultra QHD+: 3,5 px na dp) se oba nakreslí úměrně větší, ať zůstanou ostré
+     * i v největším tvaru. Výška pruhu v obrázku na 1 dp (obrázek se roztáhne na výšku pohledu z rozložení):
+     */
+    private static final float BAR_PX_PER_DP = BAR_H / 20f, COUNTDOWN_BAR_PX_PER_DP = COUNTDOWN_BAR_H / 14f;
+    private static final int[] AXIS = {R.id.axis0, R.id.axis6, R.id.axis12, R.id.axis18, R.id.axis24};
     private static final int DIAL_PX = 360;
 
     @Override
@@ -84,39 +91,60 @@ public class HdoWidget extends AppWidgetProvider {
     }
 
     /**
-     * Android 12+: všechna rozložení vzhledu, spouštěč ukáže to, které se vejde (i po změně velikosti a otočení).
-     * Starší: rozložení podle šířky, kterou spouštěč hlásí na výšku.
+     * Android 12+: všechny tvary vzhledu, spouštěč ukáže ten, který se vejde (i po změně velikosti a otočení).
+     * Starší: jedno rozložení pro obě otočení, tak tvar podle nejmenších rozměrů (šířka na výšku, výška na šířku);
+     * vysoký tvar by se při otočení na šířku ořízl.
+     *
+     * <p>Meze tvarů jsou pro běžné písmo; s větším písmem v systému roste text, ne widget, tak se meze
+     * zvětší ve stejném poměru (viz {@link WidgetModel#form(WidgetStyle, int, int, float)}).
      */
     private static RemoteViews views(Context context, WidgetStyle look, Bundle options,
                                      HdoSchedule s, LocalDateTime now, Pictures pictures) {
+        float fontScale = context.getResources().getConfiguration().fontScale;
         if (Build.VERSION.SDK_INT >= 31) {
-            // spouštěč vybere rozložení s největší šířkou, která se do widgetu vejde (výška 0 = libovolná)
+            // spouštěč vybere tvar, jehož nejmenší rozměry se do widgetu vejdou a jsou mu nejblíž
+            float scale = Math.max(1f, fontScale);
             Map<SizeF, RemoteViews> bySize = new LinkedHashMap<>();
-            for (WidgetModel.Arrangement a : WidgetModel.Arrangement.values()) {
-                int minWidth = WidgetModel.minWidthDp(look, a);
-                if (minWidth == Integer.MAX_VALUE) continue; // vzhled toto rozložení nemá
-                bySize.put(new SizeF(minWidth, 0), render(context, WidgetModel.of(look, a, s, now), pictures));
+            for (WidgetModel.Form f : WidgetModel.Form.values()) {
+                SizeF min = new SizeF(WidgetModel.minWidthDp(look, f.width) * scale,
+                        WidgetModel.minHeightDp(f.height) * scale);
+                bySize.put(min, render(context, WidgetModel.of(look, f, s, now), pictures));
             }
             return new RemoteViews(bySize);
         }
         int widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
-        return render(context, WidgetModel.of(look, WidgetModel.arrangement(look, widthDp), s, now), pictures);
+        int heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
+        return render(context, WidgetModel.of(look, WidgetModel.form(look, widthDp, heightDp, fontScale), s, now),
+                pictures);
+    }
+
+    /** Rozložení tvaru: vysoké tvary mají vlastní (výšku pohledů před Androidem 12 nastaví jen rozložení). */
+    private static int layout(WidgetModel m) {
+        boolean tall = m.form.tall();
+        switch (m.look) {
+            case DIAL:
+                if (m.width() == WidgetModel.Width.SMALL) {
+                    return tall ? R.layout.widget_dial_small_tall : R.layout.widget_dial_small;
+                }
+                if (!tall) return R.layout.widget_dial;
+                return m.width() == WidgetModel.Width.WIDE ? R.layout.widget_dial_wide_tall : R.layout.widget_dial_tall;
+            case COUNTDOWN:
+                return tall ? R.layout.widget_countdown_tall : R.layout.widget_countdown;
+            default:
+                return tall ? R.layout.widget_tall : R.layout.widget;
+        }
     }
 
     private static RemoteViews render(Context context, WidgetModel m, Pictures pictures) {
-        RemoteViews v;
+        RemoteViews v = new RemoteViews(context.getPackageName(), layout(m));
         switch (m.look) {
             case DIAL:
-                v = new RemoteViews(context.getPackageName(),
-                        m.arrangement == WidgetModel.Arrangement.SMALL ? R.layout.widget_dial_small : R.layout.widget_dial);
                 renderDial(context, v, m, pictures);
                 break;
             case COUNTDOWN:
-                v = new RemoteViews(context.getPackageName(), R.layout.widget_countdown);
                 renderCountdown(context, v, m, pictures);
                 break;
             default:
-                v = new RemoteViews(context.getPackageName(), R.layout.widget);
                 renderClassic(context, v, m, pictures);
         }
         v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(context, 0,
@@ -131,6 +159,7 @@ public class HdoWidget extends AppWidgetProvider {
         v.setInt(R.id.root, "setBackgroundResource", m.tone == WidgetModel.Tone.LOW ? R.drawable.bg_low
                 : m.tone == WidgetModel.Tone.WARNING ? R.drawable.bg_expired : R.drawable.bg_high);
         v.setTextViewText(R.id.status, m.title);
+        v.setTextViewTextSize(R.id.status, TypedValue.COMPLEX_UNIT_SP, m.titleSp);
         CharSequence detail = m.headline;
         if (m.headlineStrong) {
             SpannableStringBuilder d = new SpannableStringBuilder();
@@ -139,9 +168,10 @@ public class HdoWidget extends AppWidgetProvider {
         }
         v.setTextViewText(R.id.detail, detail);
         v.setTextViewTextSize(R.id.detail, TypedValue.COMPLEX_UNIT_SP, m.headlineSp);
-        setPicture(v, R.id.bar, m.dayBar ? pictures.bar : null, pictures.description);
+        setPicture(v, R.id.bar, m.dayBar ? pictures.bar(m.form) : null, pictures.description);
         // varování nahradí řádek s úseky; kontext bez dat má odstup od výzvy
         setText(v, R.id.today, m.warning != null ? m.warning : m.list);
+        v.setTextViewTextSize(R.id.today, TypedValue.COMPLEX_UNIT_SP, m.listSp);
         v.setViewPadding(R.id.today, 0, m.gapAboveList ? dp(context, 6) : 0, 0, 0);
     }
 
@@ -154,11 +184,12 @@ public class HdoWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.dial_label, m.ringLabel);
         v.setTextViewTextSize(R.id.dial_label, TypedValue.COMPLEX_UNIT_SP, m.ringLabelSp);
         v.setTextViewText(R.id.dial_time, m.ringTime);
+        v.setTextViewTextSize(R.id.dial_time, TypedValue.COMPLEX_UNIT_SP, m.ringTimeSp);
         v.setTextViewText(R.id.detail, m.headline);
         v.setTextViewTextSize(R.id.detail, TypedValue.COMPLEX_UNIT_SP, m.headlineSp);
         v.setTextColor(R.id.detail, context.getColor(m.headlineWarning ? R.color.dial_warn : R.color.dial_text));
 
-        if (m.arrangement == WidgetModel.Arrangement.SMALL) {
+        if (m.width() == WidgetModel.Width.SMALL) {
             // 2×2 nemá štítek: tarif říká barva popisku v kruhu
             v.setTextColor(R.id.dial_label, context.getColor(m.tone == WidgetModel.Tone.LOW ? R.color.dial_low
                     : m.tone == WidgetModel.Tone.HIGH ? R.color.dial_high_label : R.color.dial_muted));
@@ -167,6 +198,7 @@ public class HdoWidget extends AppWidgetProvider {
         v.setInt(R.id.chip, "setBackgroundResource", m.tone == WidgetModel.Tone.LOW ? R.drawable.chip_low
                 : m.tone == WidgetModel.Tone.HIGH ? R.drawable.chip_high : R.drawable.chip_expired);
         v.setTextViewText(R.id.chip, m.title);
+        v.setTextViewTextSize(R.id.chip, TypedValue.COMPLEX_UNIT_SP, m.titleSp);
 
         // pod sebou: „další“ / „zítra“, úseky, varování
         SpannableStringBuilder b = new SpannableStringBuilder();
@@ -187,8 +219,9 @@ public class HdoWidget extends AppWidgetProvider {
     // ------------------------------------------------------------------ Odpočet
 
     private static void renderCountdown(Context context, RemoteViews v, WidgetModel m, Pictures pictures) {
-        // 2×2 a 3×2 sdílí layout: po změně velikosti musí odsazení vrátit zpět
-        int side = dp(context, m.arrangement == WidgetModel.Arrangement.SMALL ? 12 : 16), top = dp(context, 12);
+        // 2×2 a širší sdílí layout: po změně velikosti musí odsazení vrátit zpět
+        boolean small = m.width() == WidgetModel.Width.SMALL, tall = m.form.tall();
+        int side = dp(context, small ? 12 : tall ? 14 : 16), top = dp(context, tall ? 14 : 12);
         v.setViewPadding(R.id.root, side, top, side, top);
         int chipBackground, chipText;
         switch (m.tone) {
@@ -199,7 +232,9 @@ public class HdoWidget extends AppWidgetProvider {
         v.setInt(R.id.chip, "setBackgroundResource", chipBackground);
         v.setTextColor(R.id.chip, context.getColor(chipText));
         v.setTextViewText(R.id.chip, "● " + m.title);
+        v.setTextViewTextSize(R.id.chip, TypedValue.COMPLEX_UNIT_SP, m.titleSp);
         setText(v, R.id.next, m.corner);
+        v.setTextViewTextSize(R.id.next, TypedValue.COMPLEX_UNIT_SP, m.cornerSp);
 
         SpannableStringBuilder big = new SpannableStringBuilder();
         if (m.headlinePrefix != null) {
@@ -211,24 +246,36 @@ public class HdoWidget extends AppWidgetProvider {
         v.setTextViewTextSize(R.id.big, TypedValue.COMPLEX_UNIT_SP, m.headlineSp);
         setText(v, R.id.at, m.sub);
         v.setTextViewTextSize(R.id.at, TypedValue.COMPLEX_UNIT_SP, m.subSp);
-        // bez řádku „do …“ drží odstup nad pruhem velký čas
-        v.setViewPadding(R.id.big, 0, 0, 0, m.sub == null && m.dayBar ? dp(context, 8) : 0);
+        // bez řádku „do …“ drží odstup nad pruhem velký čas (vysoký tvar má nad pruhem volné místo)
+        v.setViewPadding(R.id.big, 0, 0, 0, m.sub == null && m.dayBar && !tall ? dp(context, 8) : 0);
 
-        setPicture(v, R.id.bar, m.dayBar ? pictures.bar : null, pictures.description);
+        setPicture(v, R.id.bar, m.dayBar ? pictures.bar(m.form) : null, pictures.description);
         v.setViewVisibility(R.id.axis, m.axis ? View.VISIBLE : View.GONE);
+        for (int id : AXIS) v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, m.axisSp);
         // varování oranžově, kontext bez dat šedě
         setText(v, R.id.warn, m.warning != null ? m.warning : m.list);
+        v.setTextViewTextSize(R.id.warn, TypedValue.COMPLEX_UNIT_SP, m.listSp);
         v.setTextColor(R.id.warn, context.getColor(m.warning != null ? R.color.countdown_warn : R.color.text_secondary));
     }
 
     // ------------------------------------------------------------------ obrázky
 
-    /** Pruh dne a kruh, nakreslené jednou pro všechna rozložení a widgety. */
+    /**
+     * Pruh dne a kruh, nakreslené jednou pro všechna rozložení a widgety. Pruh je ve dvou výškách (nízké
+     * a vysoké tvary), ať se roztažením na výšku pohledu nezdeformuje ryska „teď“.
+     */
     private static final class Pictures {
-        Bitmap bar, dial, emptyDial;
+        Bitmap compactBar, tallBar, dial, emptyDial;
         String description;
+        /** Kolikrát větší než návrh: hustota obrazovky proti 2,4 px na dp, nikdy menší než návrh. */
+        final float scale;
+
+        Bitmap bar(WidgetModel.Form f) {
+            return f.tall() ? tallBar : compactBar;
+        }
 
         Pictures(Context context, WidgetStyle look, HdoSchedule s, TariffStatus status, LocalDateTime now) {
+            scale = Math.max(1f, context.getResources().getDisplayMetrics().density / BAR_PX_PER_DP);
             if (!status.hasToday()) {
                 if (look == WidgetStyle.DIAL) emptyDial = dial(context, null, null);
                 return;
@@ -240,15 +287,21 @@ public class HdoWidget extends AppWidgetProvider {
                 case DIAL:
                     dial = dial(context, s.segments(today), minute);
                     break;
-                case COUNTDOWN:
-                    bar = Bitmap.createBitmap(BAR_W, COUNTDOWN_BAR_H, Bitmap.Config.ARGB_8888);
-                    TariffBar.draw(new Canvas(bar), BAR_W, COUNTDOWN_BAR_H, s.segments(today), minute,
-                            countdownBarStyle(context));
-                    break;
-                default:
-                    bar = Bitmap.createBitmap(BAR_W, BAR_H, Bitmap.Config.ARGB_8888);
-                    TariffBar.draw(new Canvas(bar), BAR_W, BAR_H, s.segments(today), minute,
-                            classicBarStyle(context, status.kind == TariffStatus.Kind.LOW));
+                default: {
+                    // výška pruhu v dp je stejná ve všech nízkých a ve všech vysokých tvarech vzhledu
+                    boolean countdown = look == WidgetStyle.COUNTDOWN, low = status.kind == TariffStatus.Kind.LOW;
+                    for (WidgetModel.Form f : new WidgetModel.Form[] {
+                            WidgetModel.Form.MEDIUM_COMPACT, WidgetModel.Form.MEDIUM_TALL}) {
+                        int barDp = WidgetModel.Sizes.of(look, f).barDp;
+                        int w = Math.round(BAR_W * scale);
+                        int h = Math.round(barDp * (countdown ? COUNTDOWN_BAR_PX_PER_DP : BAR_PX_PER_DP) * scale);
+                        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                        TariffBar.draw(new Canvas(b), w, h, s.segments(today), minute,
+                                countdown ? countdownBarStyle(context, h, scale) : classicBarStyle(context, low, h, scale));
+                        if (f.tall()) tallBar = b;
+                        else compactBar = b;
+                    }
+                }
             }
         }
 
@@ -258,13 +311,22 @@ public class HdoWidget extends AppWidgetProvider {
             c.segment = context.getColor(R.color.dial_segment);
             c.dot = context.getColor(R.color.dial_dot);
             c.dotOutline = context.getColor(R.color.dial_dot_outline);
-            Bitmap b = Bitmap.createBitmap(DIAL_PX, DIAL_PX, Bitmap.Config.ARGB_8888);
-            TariffDial.draw(new Canvas(b), DIAL_PX, segments, minute, c);
+            // největší kruh ze všech tvarů v px obrazovky, aspoň návrh
+            int px = Math.max(DIAL_PX, Math.round(maxRingDp() * context.getResources().getDisplayMetrics().density));
+            Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+            TariffDial.draw(new Canvas(b), px, segments, minute, c);
             return b;
         }
     }
 
-    private static TariffBar.Style classicBarStyle(Context context, boolean low) {
+    private static int maxRingDp() {
+        int max = 0;
+        for (WidgetModel.Form f : WidgetModel.Form.values()) max = Math.max(max, WidgetModel.Sizes.of(WidgetStyle.DIAL, f).ringDp);
+        return max;
+    }
+
+    /** Pruh Barevného; heightPx výška obrázku, k zvětšení návrhu (rysky a čára „teď“ v px návrhu × k). */
+    private static TariffBar.Style classicBarStyle(Context context, boolean low, int heightPx, float k) {
         TariffBar.Style st = new TariffBar.Style();
         int segment = context.getColor(low ? R.color.classic_bar_segment_low : R.color.tariff_low_light);
         st.trackColor = context.getColor(R.color.classic_bar_track);
@@ -273,33 +335,34 @@ public class HdoWidget extends AppWidgetProvider {
         st.tickColor = context.getColor(R.color.classic_bar_tick);
         st.markerColor = context.getColor(R.color.classic_bar_marker);
         st.markerOutlineColor = context.getColor(R.color.classic_bar_marker_outline);
-        st.trackHeight = 28;
-        st.tickWidth = 2;
-        st.tickInset = 6;
-        st.markerWidth = 4;
-        st.markerOutline = 2;
-        st.markerRadius = 2;
+        st.trackHeight = heightPx * 28f / BAR_H; // stopa 28 ze 48 px, zbytek je pro čáru „teď“
+        st.tickWidth = 2 * k;
+        st.tickInset = 6 * k;
+        st.markerWidth = 4 * k;
+        st.markerOutline = 2 * k;
+        st.markerRadius = 2 * k;
         st.pastFade = 0.55f;
-        st.minSegmentWidth = 6;
+        st.minSegmentWidth = 6 * k;
         return st;
     }
 
-    private static TariffBar.Style countdownBarStyle(Context context) {
+    /** Pruh Odpočtu; heightPx výška obrázku, k zvětšení návrhu. */
+    private static TariffBar.Style countdownBarStyle(Context context, int heightPx, float k) {
         TariffBar.Style st = new TariffBar.Style();
         st.trackColor = context.getColor(R.color.countdown_bar_track);
         st.segmentColor = context.getColor(R.color.tariff_low);
         st.activeSegmentColor = st.segmentColor;
         st.tickColor = context.getColor(R.color.countdown_bar_tick); // rysky po 6 h jako úzké mezery v pruhu
-        st.trackHeight = COUNTDOWN_BAR_H;
-        st.tickWidth = 3;
+        st.trackHeight = heightPx;
+        st.tickWidth = 3 * k;
         st.tickInset = 0;
         st.markerColor = context.getColor(R.color.countdown_bar_marker);
         st.markerOutlineColor = context.getColor(R.color.countdown_bar_marker_outline);
-        st.markerWidth = 5;
-        st.markerOutline = 3;
-        st.markerRadius = 1;
+        st.markerWidth = 5 * k;
+        st.markerOutline = 3 * k;
+        st.markerRadius = 1 * k;
         st.pastFade = 0.6f;
-        st.minSegmentWidth = 4; // i 15 min úsek je vidět
+        st.minSegmentWidth = 4 * k; // i 15 min úsek je vidět
         return st;
     }
 

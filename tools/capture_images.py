@@ -72,8 +72,9 @@ with sync_playwright() as p:
     pal[0].save(out / "widget-day.gif", save_all=True, append_images=pal[1:], duration=90, loop=0,
                 optimize=True, disposal=1)
 
-    # 4) the three looks side by side (3×2), each with transparent corners
-    page.click('#sizes [data-size="w3"]')
+    # 4) the three looks side by side at 4×2 on a tall home screen (One UI, the tall form), transparent corners
+    page.click('#sizes [data-size="w4"]')
+    page.click('#heights [data-h="183"]')
     cards = []
     for look, el in (("classic", "#widget"), ("dial", "#widgetB"), ("countdown", "#widgetC")):
         page.evaluate(f"setLook('{look}')")
@@ -84,6 +85,7 @@ with sync_playwright() as p:
         img.putalpha(mask)
         cards.append(img)
     page.evaluate("setLook('classic')")
+    page.click('#heights [data-h="150"]')
     gap = 32
     looks = Image.new("RGBA", (sum(c.width for c in cards) + gap * (len(cards) - 1), max(c.height for c in cards)), (0, 0, 0, 0))
     x = 0

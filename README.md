@@ -28,14 +28,14 @@ Widget na plochu Androidu pro zákazníky ČEZ Distribuce s **HDO** (hromadné d
 Widget má tři vzhledy. Vyberete je v aplikaci v nabídce ⋮ → Vzhled widgetu; volba platí pro všechny widgety na ploše.
 
 <p align="center">
-  <img src="docs/img/looks.png" width="840" alt="Tři vzhledy widgetu při nízkém tarifu: Barevný (zelená karta s lištou dne), Ciferník (tmavá karta s 24h kruhem a časem 14:30) a Odpočet (světlá karta s velkým „ještě 1 h“)">
+  <img src="docs/img/looks.png" width="840" alt="Tři vzhledy widgetu 4×2 na vysoké ploše při nízkém tarifu: Barevný (zelená karta s lištou dne), Ciferník (tmavá karta s 24h kruhem a časem 14:30) a Odpočet (světlá karta s velkým „ještě 1 h“)">
 </p>
 
 - **Barevný**: celá karta v barvě tarifu, lišta dne a další úseky NT (původní vzhled).
 - **Ciferník**: tmavá karta, celý den jako kruh s časem dalšího přepnutí, vedle zbývající čas a další úseky.
 - **Odpočet**: světlá karta, velký zbývající čas, pod ním čas přepnutí a lišta dne s hodinami.
 
-Každý vzhled má rozložení pro 2×2, 3×2 a 4×2. Na Androidu 12 a novějším si spouštěč sám vybere to, které se do widgetu vejde, i po změně velikosti nebo otočení.
+Každý vzhled má rozložení pro šířku 2×2, 3×2 a 4×2, každé v nízké a vysoké podobě. Nízká je pro spouštěče s nízkými buňkami (Pixel), vysoká pro vyšší plochu (Samsung One UI, 4×3 a větší): větší časy a data, obsah sahá od horního k dolnímu okraji. Na Androidu 12 a novějším si spouštěč sám vybere tu, která se do widgetu vejde, i po změně velikosti nebo otočení. Starší Android má jedno rozložení pro obě otočení, tak se řídí nižší výškou (na šířku), aby se widget vešel v obou. Při velkém písmu v systému dostane widget menší rozložení, ve kterém se text vejde celý.
 
 Níže je Barevný. Lišta je dnešek od půlnoci do půlnoci: světlé úseky jsou nízký tarif, černobílá čára je teď.
 
@@ -61,7 +61,7 @@ Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý
 
 ## Vyzkoušejte v prohlížeči
 
-[Simulátor](https://martinkl164.github.io/energy-widget/demo/) používá stejnou logiku jako aplikace. Můžete posouvat čas nebo přehrát celý den, přepínat scénáře dat (čerstvá, končí dnes, vypršela, chybí zítřek, chybí dnešek, den s mnoha přepnutími), vzhledy a velikosti widgetu a vyzkoušet si stažení s falešnou CAPTCHA.
+[Simulátor](https://martinkl164.github.io/energy-widget/demo/) používá stejnou logiku jako aplikace. Můžete posouvat čas nebo přehrát celý den, přepínat scénáře dat (čerstvá, končí dnes, vypršela, chybí zítřek, chybí dnešek, den s mnoha přepnutími), vzhledy, šířky a výšky widgetu a vyzkoušet si stažení s falešnou CAPTCHA.
 
 [![Simulátor: telefon s widgetem vedle ovládání času a scénářů](docs/img/simulator.png)](https://martinkl164.github.io/energy-widget/demo/)
 
@@ -129,7 +129,7 @@ Obrázky do README se nahrávají ze simulátoru: `python tools/capture_images.p
 | `TariffStatus` | jeden stav pro widget i kalendář: text, další překreslení, docházející data |
 | `TariffBar` | kreslí lištu dne (widget i kalendář) |
 | `WidgetStyle` | vzhledy widgetu (Barevný, Ciferník, Odpočet) a jejich uložené klíče |
-| `WidgetModel` | co widget ukáže: rozložení podle velikosti, texty, viditelnost a velikosti písma pro každý vzhled; bez Androidu, testuje se |
+| `WidgetModel` | co widget ukáže: tvar podle šířky a výšky (2×2, 3×2, 4×2 × nízký, vysoký), texty, viditelnost a velikosti písma, pruhu a kruhu z tabulky pro každý vzhled; bez Androidu, testuje se |
 | `UpcomingPeriods` | nadcházející úseky NT („Další NT: …, +5 další“) |
 | `TariffDial` | kreslí 24h kruh vzhledu Ciferník |
 | `HdoWidget`, `WidgetAlarms` | přenese model do widgetu a plánuje překreslení (přepnutí, půlnoc, čára „teď“; Ciferník a Odpočet každou minutu) |
