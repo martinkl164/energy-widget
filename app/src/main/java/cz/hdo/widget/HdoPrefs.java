@@ -16,6 +16,9 @@ final class HdoPrefs {
     static final String KEY_EAN = "ean";
     static final String KEY_ROWS = "signals_json";
     static final String KEY_SELECTED_SIGNAL = "signal";
+    // ScheduleSource: den posledního stažení ("2026-12-21") a dny se změněnými časy (JSON: signál → dny)
+    static final String KEY_DOWNLOADED_ON = "downloaded_on";
+    static final String KEY_CHANGED_DAYS = "changed_days";
 
     // HdoStore: kontrola verze a vzhled widgetu
     static final String KEY_LATEST_VERSION = "latest_version";

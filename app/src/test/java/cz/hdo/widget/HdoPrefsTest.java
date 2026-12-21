@@ -31,6 +31,8 @@ public class HdoPrefsTest {
         expected.put("KEY_EAN", "ean");
         expected.put("KEY_ROWS", "signals_json");
         expected.put("KEY_SELECTED_SIGNAL", "signal");
+        expected.put("KEY_DOWNLOADED_ON", "downloaded_on");
+        expected.put("KEY_CHANGED_DAYS", "changed_days");
         expected.put("KEY_LATEST_VERSION", "latest_version");
         expected.put("KEY_UPDATE_CHECKED_AT", "update_checked_at");
         expected.put("KEY_WIDGET_STYLE", "widget_style");

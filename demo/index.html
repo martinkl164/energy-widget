@@ -188,8 +188,10 @@
   .chip.active { background: var(--nt); color: #fff; }
   .chip.past { background: #f1f3f4; color: #9aa0a6; text-decoration: line-through; }
   .chip.none, .chip.missing { background: #f1f3f4; color: #5f6368; }
+  .chip.changed { background: #FEF0E1; color: #9A4D00; }
   .cal-sum { width: 44px; flex: none; text-align: right; font-size: 11px; color: #80868b; font-variant-numeric: tabular-nums; }
-  .cal-foot { font-size: 12px; color: #5f6368; text-align: center; margin: 6px 0 4px; }
+  .cal-foot { font-size: 12px; color: #5f6368; text-align: center; margin: 6px 0 2px; }
+  .cal-source { font-size: 11px; color: #80868b; text-align: center; margin: 0 0 4px; }
   .hidden { display: none !important; }
 
   /* ---------- ovládací panel ---------- */
@@ -330,6 +332,7 @@
         <button data-sc="gap">Chybí zítřek</button>
         <button data-sc="missingToday">Chybí dnešek</button>
         <button data-sc="busy">Hodně přepnutí</button>
+        <button data-sc="changed">ČEZ změnil časy</button>
       </div>
       <div style="margin-top:12px" class="seg" id="sizes">
         <span class="note" style="align-self:center">Velikost widgetu:</span>
@@ -674,7 +677,7 @@ function classicAfterNext(st, small, max) {
 const MON = ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"];
 const WD_LONG = ["neděle", "pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota"];
 
-function calendarDay(d, segs, isToday, nowMin) {
+function calendarDay(d, segs, isToday, nowMin, changed) {
   const missing = segs === null;
   const m = { name: isToday ? "Dnes" : WD_LONG[d.getDay()], dayOfMonth: d.getDate() + ".", month: MON[d.getMonth()],
               today: isToday, weekend: d.getDay() === 0 || d.getDay() === 6, total: null,
@@ -687,19 +690,33 @@ function calendarDay(d, segs, isToday, nowMin) {
     if (isToday && g.contains(nowMin)) m.activeSegment = i;
     m.chips.push({ label: g.label(), state: isToday && g.contains(nowMin) ? "ACTIVE" : isToday && g.isOverAt(nowMin) ? "PAST" : "FUTURE" });
   });
+  if (changed) m.chips.push({ label: "nové časy", state: "CHANGED" });
   m.total = hoursText(total);
   m.segments = segs.map(g => [g.start, g.end]);
   m.nowMinute = isToday ? nowMin : null;
   return m;
 }
 
-function calendarModel(s, now) {
+/* "Staženo dnes. Časy jsou plán ČEZ…"; bez dne stažení jen ta druhá věta (CalendarModel.sourceText) */
+function sourceText(today, downloadedOn) {
+  const when = downloadedOn === null ? ""
+    : downloadedOn === key(today) ? "Staženo dnes. "
+    : downloadedOn === key(addDays(today, -1)) ? "Staženo včera. "
+    : `Staženo ${dayMonth(fromKey(downloadedOn))} `;
+  return when + "Časy jsou plán ČEZ, tarif ve skutečnosti přepíná signál HDO v elektroměru.";
+}
+
+/* downloadedOn: "2026-12-21" nebo null; changed: dny se změněnými časy jako "2026-12-24", vzestupně (ScheduleSource.changedDays) */
+function calendarModel(s, now, downloadedOn = null, changed = []) {
   const st = tariffStatus(s, now), downloadTitle = s ? "Obnovit časy od ČEZ" : "Stáhnout časy od ČEZ";
   if (st.kind === "none") return { hasData: false, tone: null, statusTitle: null, statusDetail: null, statusWarning: null,
-    downloadOnTop: true, downloadTitle, days: [], footText: null };
+    statusNotice: null, downloadOnTop: true, downloadTitle, days: [], footText: null, sourceText: null };
   const today = dayStart(now), nowMin = minuteOfDay(now), low = st.kind === "low", high = st.kind === "high";
+  const first = changed.length ? changed[0] : null; // klíče "YYYY-MM-DD" se řadí jako data
+  const statusNotice = first === null || first < key(today) ? null
+    : "ČEZ změnil vaše časy – nové platí " + (first === key(today) ? "už dnes" : "od " + dayMonth(fromKey(first)));
   const days = [];
-  for (let d = today; d <= s.lastDate(); d = addDays(d, 1)) days.push(calendarDay(d, s.segments(d), key(d) === key(today), nowMin));
+  for (let d = today; d <= s.lastDate(); d = addDays(d, 1)) days.push(calendarDay(d, s.segments(d), key(d) === key(today), nowMin, changed.includes(key(d))));
   const last = s.lastDate(), lastText = WD_LONG[last.getDay()] + " " + dayMonth(last);
   return {
     hasData: true,
@@ -707,9 +724,11 @@ function calendarModel(s, now) {
     statusTitle: low ? "Teď běží nízký tarif" : high ? "Teď běží vysoký tarif" : NO_TODAY[st.kind].title,
     statusDetail: low || high ? st.detail : "stáhněte nové časy níže",
     statusWarning: st.expiringWarning ? dataOnlyUntil(today, "obnovte je níže") : null,
+    statusNotice,
     downloadOnTop: st.needsFreshData, downloadTitle, days,
     footText: st.kind === "expired" ? `Data platila do ${lastText} Opište nový kód a stáhněte aktuální časy.`
                                 : `Platí do ${lastText} Pak sem znovu opište kód.`,
+    sourceText: sourceText(today, downloadedOn),
   };
 }
 
@@ -747,9 +766,11 @@ function busyCez(start, days) {
 const state = {
   now: new Date(Math.floor(Date.now() / MIN) * MIN),
   signals: null, signal: "a1b4dp04", ean: "859182400123456789",
+  downloadedOn: null, changed: [], // den posledního stažení a dny se změněnými časy (ScheduleSource)
   exact: true, playing: null, lastWidget: "", captcha: "",
 };
 state.signals = fakeCez(dayStart(state.now), 7);
+state.downloadedOn = key(dayStart(state.now));
 
 /** názvy signálů v datech, abecedně (port z SignalRow.signalNames) */
 const signalNames = rows => [...new Set(rows.map(o => o.signal))].sort();
@@ -1006,7 +1027,12 @@ function download() {
   setTimeout(() => {
     $("download").disabled = false;
     if (code.toUpperCase() !== state.captcha) { setMsg("Kód z obrázku nesouhlasí. Opište prosím nový."); newCaptcha(); return; }
+    // stejné odběrné místo: dřív označené změny, které ještě platí, zůstanou (ScheduleChanges.find);
+    // simulovaný ČEZ dává pořád tytéž časy, takže nové změny nenajde
+    const today = key(dayStart(state.now));
+    state.changed = ean === state.ean ? state.changed.filter(k => k >= today) : [];
     state.ean = ean;
+    state.downloadedOn = today;
     state.signals = fakeCez(dayStart(state.now), 7);
     // zvolený signál zůstane, pokud v nových datech je; jinak první (port z ScheduleSource.saveDownload)
     const names = signalNames(state.signals);
@@ -1030,7 +1056,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 
 function renderAppPreview(s) {
   $("exactBtn").classList.toggle("hidden", state.exact);
-  const P = $("appPreview"), m = calendarModel(s, state.now);
+  const P = $("appPreview"), m = calendarModel(s, state.now, state.downloadedOn, state.changed);
   $("appData").classList.toggle("hidden", !m.hasData); // bez dat jen formulář (MainActivity: dataSection GONE)
   $("setup").classList.toggle("first", m.downloadOnTop);
   $("setupTitle").textContent = m.downloadTitle;
@@ -1038,8 +1064,9 @@ function renderAppPreview(s) {
   if (!m.hasData) $("appStatus").innerHTML = "";
   else {
     const warn = m.statusWarning ? `<span class="warn">${esc(m.statusWarning)}</span>` : "";
+    const notice = m.statusNotice ? `<span class="warn">${esc(m.statusNotice)}</span>` : "";
     $("appStatus").innerHTML = `<div class="cal-now ${m.tone.toLowerCase()}"><span class="dot"></span>
-      <div><b>${esc(m.statusTitle)}</b><small>${esc(m.statusDetail)}</small>${warn}</div></div>`;
+      <div><b>${esc(m.statusTitle)}</b><small>${esc(m.statusDetail)}</small>${warn}${notice}</div></div>`;
   }
   if (!m.hasData) { P.innerHTML = ""; return; } // bez dat je nahoře jen formulář
 
@@ -1052,7 +1079,7 @@ function renderAppPreview(s) {
     const ticks = [6, 12, 18].map(h => `<u style="left:${h / 24 * 100}%"></u>`).join("");
     // bez dat pro den: prázdný pruh bez čáry „teď“ (jako HdoCalendar)
     const marker = day.nowMinute !== null ? `<i style="width:${day.nowMinute / 14.4}%"></i><em style="left:${day.nowMinute / 14.4}%"></em>` : "";
-    const chips = day.chips.map(c => `<span class="chip ${{ ACTIVE: "active", PAST: "past", NONE: "none", MISSING: "missing", FUTURE: "" }[c.state]}">${esc(c.label)}</span>`).join("");
+    const chips = day.chips.map(c => `<span class="chip ${{ ACTIVE: "active", PAST: "past", NONE: "none", MISSING: "missing", CHANGED: "changed", FUTURE: "" }[c.state]}">${esc(c.label)}</span>`).join("");
     html += `<div class="cal-day ${day.today ? "today" : ""} ${day.weekend ? "weekend" : ""}">
       <div class="cal-date"><span>${day.name}</span><b>${day.dayOfMonth}</b><small>${day.month}</small></div>
       <div class="cal-main">
@@ -1060,7 +1087,7 @@ function renderAppPreview(s) {
         <div class="cal-chips">${chips}</div>
       </div></div>`;
   }
-  html += `<div class="cal-foot">${esc(m.footText)}</div>`;
+  html += `<div class="cal-foot">${esc(m.footText)}</div><div class="cal-source">${esc(m.sourceText)}</div>`;
   P.innerHTML = html;
 }
 
@@ -1089,7 +1116,11 @@ document.querySelectorAll("#scenarios button").forEach(b => b.onclick = () => {
   const without = (rows, day) => rows.filter(o => key(parseDatum(o.datum)) !== key(day));
   state.signals = { fresh: fakeCez(today, 7), ending: fakeCez(addDays(today, -6), 7), expired: fakeCez(addDays(today, -8), 7), none: null,
     gap: without(fakeCez(today, 7), addDays(today, 1)), missingToday: without(fakeCez(addDays(today, -1), 7), today),
-    busy: busyCez(today, 7) }[b.dataset.sc];
+    busy: busyCez(today, 7), changed: fakeCez(today, 7) }[b.dataset.sc];
+  // kdy se stahovalo: první den dat, „po instalaci“ nic; ČEZ změnil časy pozítří a den po něm
+  const firstDay = { ending: -6, expired: -8, missingToday: -1 }[b.dataset.sc] ?? 0;
+  state.downloadedOn = b.dataset.sc === "none" ? null : key(addDays(today, firstDay));
+  state.changed = b.dataset.sc === "changed" ? [key(addDays(today, 2)), key(addDays(today, 3))] : [];
   markScenario(b.dataset.sc); renderSignals(); render();
 });
 document.querySelectorAll("#heights button").forEach(b => b.onclick = () => {

@@ -31,6 +31,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -332,7 +333,7 @@ public class MainActivity extends Activity {
             boolean ok = false;
             try {
                 List<SignalRow> rows = session.fetchRows(eanText, code);
-                scheduleSource.saveDownload(eanText, rows);
+                scheduleSource.saveDownload(eanText, rows, LocalDate.now());
                 result = "Staženo.";
                 ok = true;
             } catch (CezApi.CezException e) {
@@ -401,7 +402,7 @@ public class MainActivity extends Activity {
     private void showCalendar() {
         HdoSchedule s = scheduleSource.schedule();
         LocalDateTime now = LocalDateTime.now();
-        CalendarModel model = CalendarModel.of(s, now);
+        CalendarModel model = CalendarModel.of(s, now, scheduleSource.downloadedOn(), scheduleSource.changedDays());
         HdoCalendar.renderStatus(statusBox, model);
         HdoCalendar.render(calendar, model);
         dataSection.setVisibility(model.hasData ? View.VISIBLE : View.GONE);

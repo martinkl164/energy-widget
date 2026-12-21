@@ -9,6 +9,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import org.junit.Test;
 
@@ -22,14 +23,14 @@ public class ScheduleSourceTest {
 
     @Test public void firstSavePicksTheFirstSignal() {
         ScheduleSource source = new ScheduleSource(new MemoryStorage());
-        source.saveDownload(EAN, Arrays.asList(row("TOPENI", "10:00-12:00"), row("BOJLER", "00:00-06:00")));
+        source.saveDownload(EAN, Arrays.asList(row("TOPENI", "10:00-12:00"), row("BOJLER", "00:00-06:00")), DEC17);
         assertEquals("BOJLER", source.selectedSignal());
         assertEquals(Arrays.asList("BOJLER", "TOPENI"), source.signals());
     }
 
     @Test public void switchingTheSignalShowsItsSchedule() {
         ScheduleSource source = new ScheduleSource(new MemoryStorage());
-        source.saveDownload(EAN, Arrays.asList(row("BOJLER", "00:00-06:00"), row("TOPENI", "10:00-12:00")));
+        source.saveDownload(EAN, Arrays.asList(row("BOJLER", "00:00-06:00"), row("TOPENI", "10:00-12:00")), DEC17);
         source.selectSignal("TOPENI");
         assertEquals("TOPENI", source.selectedSignal());
         assertTrue(source.schedule().isLow(DEC17.atTime(11, 0)));
@@ -38,18 +39,18 @@ public class ScheduleSourceTest {
 
     @Test public void reDownloadKeepsAChosenSignalThatIsStillPresent() {
         ScheduleSource source = new ScheduleSource(new MemoryStorage());
-        source.saveDownload(EAN, Arrays.asList(row("BOJLER", "00:00-06:00"), row("TOPENI", "10:00-12:00")));
+        source.saveDownload(EAN, Arrays.asList(row("BOJLER", "00:00-06:00"), row("TOPENI", "10:00-12:00")), DEC17);
         source.selectSignal("TOPENI");
-        source.saveDownload(EAN, Arrays.asList(row("BOJLER", "01:00-05:00"), row("TOPENI", "13:00-15:00")));
+        source.saveDownload(EAN, Arrays.asList(row("BOJLER", "01:00-05:00"), row("TOPENI", "13:00-15:00")), DEC17);
         assertEquals("TOPENI", source.selectedSignal());
         assertTrue(source.schedule().isLow(DEC17.atTime(14, 0)));
     }
 
     @Test public void reDownloadFallsBackToTheFirstSignalWhenTheChosenOneDisappeared() {
         ScheduleSource source = new ScheduleSource(new MemoryStorage());
-        source.saveDownload(EAN, Arrays.asList(row("BOJLER", "00:00-06:00"), row("TOPENI", "10:00-12:00")));
+        source.saveDownload(EAN, Arrays.asList(row("BOJLER", "00:00-06:00"), row("TOPENI", "10:00-12:00")), DEC17);
         source.selectSignal("TOPENI");
-        source.saveDownload(EAN, Arrays.asList(row("VYTAPENI", "13:00-15:00"), row("BOJLER2", "01:00-05:00")));
+        source.saveDownload(EAN, Arrays.asList(row("VYTAPENI", "13:00-15:00"), row("BOJLER2", "01:00-05:00")), DEC17);
         assertEquals("BOJLER2", source.selectedSignal());
         assertTrue(source.schedule().isLow(DEC17.atTime(2, 0)));
         assertFalse(source.schedule().isLow(DEC17.atTime(14, 0)));
@@ -111,7 +112,7 @@ public class ScheduleSourceTest {
     /** Po aktualizaci aplikace načte nové vydání stejná data a nové stažení drží zvolený signál z nich. */
     @Test public void reDownloadAfterUpdateKeepsTheSignalChosenInTheOldRelease() {
         ScheduleSource source = new ScheduleSource(storedByCurrentRelease());
-        source.saveDownload(EAN, Arrays.asList(row("BOJLER", "00:00-06:00"), row("TOPENI", "13:00-15:00")));
+        source.saveDownload(EAN, Arrays.asList(row("BOJLER", "00:00-06:00"), row("TOPENI", "13:00-15:00")), DEC17);
         assertEquals("TOPENI", source.selectedSignal());
     }
 
@@ -119,7 +120,7 @@ public class ScheduleSourceTest {
     @Test public void savedDataLoadsInTheNextProcess() {
         MemoryStorage storage = new MemoryStorage();
         ScheduleSource first = new ScheduleSource(storage);
-        first.saveDownload(EAN, Arrays.asList(row("BOJLER", "00:00-06:00"), row("TOPENI", "10:00-12:00")));
+        first.saveDownload(EAN, Arrays.asList(row("BOJLER", "00:00-06:00"), row("TOPENI", "10:00-12:00")), DEC17);
         first.selectSignal("TOPENI");
 
         ScheduleSource next = new ScheduleSource(storage);
@@ -134,12 +135,116 @@ public class ScheduleSourceTest {
         HdoSchedule loaded = source.schedule();
         assertSame(loaded, source.schedule());
 
-        source.saveDownload(EAN, Arrays.asList(row("TOPENI", "13:00-15:00")));
+        source.saveDownload(EAN, Arrays.asList(row("TOPENI", "13:00-15:00")), DEC17);
         HdoSchedule saved = source.schedule();
         assertNotSame(loaded, saved);
         assertSame(saved, source.schedule());
 
         source.selectSignal("TOPENI");
         assertSame(source.schedule(), source.schedule());
+    }
+
+    // ------------------------------------------------------------------ změny časů od ČEZ
+
+    private static SignalRow on(String signal, int day, String casy) {
+        return new SignalRow(signal, LocalDate.of(2026, 12, day), casy);
+    }
+
+    private static List<LocalDate> days(int... days) {
+        List<LocalDate> out = new java.util.ArrayList<>();
+        for (int d : days) out.add(LocalDate.of(2026, 12, d));
+        return out;
+    }
+
+    @Test public void firstDownloadHasNoChangesAndRemembersTheDay() {
+        ScheduleSource source = new ScheduleSource(new MemoryStorage());
+        assertNull(source.downloadedOn());
+        source.saveDownload(EAN, Arrays.asList(on("BOJLER", 17, "00:00-06:00")), DEC17);
+        assertEquals(DEC17, source.downloadedOn());
+        assertTrue(source.changedDays().isEmpty());
+    }
+
+    /** ČEZ posunul NT na 19. 12.; 18. 12. zůstal, 21. 12. je nový den dopředu, ne změna. */
+    @Test public void reDownloadMarksOnlyDaysWhoseTimesChanged() {
+        ScheduleSource source = new ScheduleSource(new MemoryStorage());
+        source.saveDownload(EAN, Arrays.asList(on("BOJLER", 18, "00:00-06:00"), on("BOJLER", 19, "00:00-06:00")), DEC17);
+        source.saveDownload(EAN, Arrays.asList(on("BOJLER", 18, "00:00-06:00"), on("BOJLER", 19, "01:00-07:00"),
+                on("BOJLER", 21, "02:00-08:00")), LocalDate.of(2026, 12, 18));
+        assertEquals(days(19), new java.util.ArrayList<>(source.changedDays()));
+        assertEquals(LocalDate.of(2026, 12, 18), source.downloadedOn());
+    }
+
+    /** Stejné časy jinak zapsané ("0:00-6:00", rozdělené na dva řádky) změna nejsou. */
+    @Test public void sameTimesWrittenDifferentlyAreNoChange() {
+        ScheduleSource source = new ScheduleSource(new MemoryStorage());
+        source.saveDownload(EAN, Arrays.asList(on("BOJLER", 18, "00:00-06:00; 13:00-15:00")), DEC17);
+        source.saveDownload(EAN, Arrays.asList(on("BOJLER", 18, "0:00-6:00"), on("BOJLER", 18, "13:00-15:00")), DEC17);
+        assertTrue(source.changedDays().isEmpty());
+    }
+
+    /** Minulé dny se neporovnávají: na nich už nezáleží. */
+    @Test public void daysBeforeTheDownloadAreNotCompared() {
+        ScheduleSource source = new ScheduleSource(new MemoryStorage());
+        source.saveDownload(EAN, Arrays.asList(on("BOJLER", 17, "00:00-06:00"), on("BOJLER", 18, "00:00-06:00")), DEC17);
+        source.saveDownload(EAN, Arrays.asList(on("BOJLER", 17, "01:00-07:00"), on("BOJLER", 18, "01:00-07:00")),
+                LocalDate.of(2026, 12, 18));
+        assertEquals(days(18), new java.util.ArrayList<>(source.changedDays()));
+    }
+
+    /** Druhé stažení téhož dne už nic nového nenajde, ale změnu z prvního nezapomene. */
+    @Test public void aSecondDownloadKeepsTheChangeFoundByTheFirst() {
+        ScheduleSource source = new ScheduleSource(new MemoryStorage());
+        source.saveDownload(EAN, Arrays.asList(on("BOJLER", 19, "00:00-06:00")), DEC17);
+        source.saveDownload(EAN, Arrays.asList(on("BOJLER", 19, "01:00-07:00")), DEC17);
+        source.saveDownload(EAN, Arrays.asList(on("BOJLER", 19, "01:00-07:00")), DEC17);
+        assertEquals(days(19), new java.util.ArrayList<>(source.changedDays()));
+        // o den později už 19. 12. pořád platí; po něm se zapomene
+        source.saveDownload(EAN, Arrays.asList(on("BOJLER", 20, "01:00-07:00")), LocalDate.of(2026, 12, 20));
+        assertTrue(source.changedDays().isEmpty());
+    }
+
+    @Test public void changesBelongToTheirSignal() {
+        ScheduleSource source = new ScheduleSource(new MemoryStorage());
+        source.saveDownload(EAN, Arrays.asList(on("BOJLER", 18, "00:00-06:00"), on("TOPENI", 18, "10:00-12:00")), DEC17);
+        source.saveDownload(EAN, Arrays.asList(on("BOJLER", 18, "00:00-06:00"), on("TOPENI", 18, "11:00-13:00")), DEC17);
+        assertEquals("BOJLER", source.selectedSignal());
+        assertTrue(source.changedDays().isEmpty());
+        source.selectSignal("TOPENI");
+        assertEquals(days(18), new java.util.ArrayList<>(source.changedDays()));
+    }
+
+    /** Jiný EAN je jiné odběrné místo: jeho časy nejsou „změna“. */
+    @Test public void anotherEanIsNotAChange() {
+        ScheduleSource source = new ScheduleSource(new MemoryStorage());
+        source.saveDownload(EAN, Arrays.asList(on("BOJLER", 18, "00:00-06:00")), DEC17);
+        source.saveDownload("859182400999999999", Arrays.asList(on("BOJLER", 18, "01:00-07:00")), DEC17);
+        assertTrue(source.changedDays().isEmpty());
+    }
+
+    @Test public void changesAndTheDownloadDayLoadInTheNextProcess() {
+        MemoryStorage storage = new MemoryStorage();
+        ScheduleSource first = new ScheduleSource(storage);
+        first.saveDownload(EAN, Arrays.asList(on("BOJLER", 19, "00:00-06:00")), DEC17);
+        first.saveDownload(EAN, Arrays.asList(on("BOJLER", 19, "01:00-07:00")), DEC17);
+
+        ScheduleSource next = new ScheduleSource(storage);
+        assertEquals(DEC17, next.downloadedOn());
+        assertEquals(days(19), new java.util.ArrayList<>(next.changedDays()));
+    }
+
+    /** Data z vydání, které den stažení a změny neukládalo: bez data, bez změn. */
+    @Test public void dataFromAnOlderReleaseHasNoDownloadDayOrChanges() {
+        ScheduleSource source = new ScheduleSource(storedByCurrentRelease());
+        assertNull(source.downloadedOn());
+        assertEquals(Collections.emptySet(), source.changedDays());
+    }
+
+    @Test public void unreadableChangesMeanNoChanges() {
+        MemoryStorage stored = storedByCurrentRelease();
+        stored.values.put("changed_days", "not json");
+        stored.values.put("downloaded_on", "yesterday");
+        ScheduleSource source = new ScheduleSource(stored);
+        assertNull(source.downloadedOn());
+        assertTrue(source.changedDays().isEmpty());
     }
 }
