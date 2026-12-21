@@ -1,0 +1,22 @@
+# HDO widget
+
+Android home-screen widget showing ČEZ HDO tariff times. Shared as an APK with a few friends through GitHub Releases, not Google Play.
+
+## Czech first
+Write user-facing text in Czech first, English second. Keep each pair in sync:
+- README.md (CZ) ↔ README.en.md (EN)
+- navod-instalace.html (CZ) ↔ install-guide.html (EN). After editing either, regenerate its PDF:
+  `msedge --headless=new --no-pdf-header-footer --print-to-pdf=<abs>.pdf file:///<abs>.html`
+- index.html: Czech in the markup, English in its script's EN dictionary.
+
+README, landing page and both guides keep the as-is / own-risk disclaimer and the step to turn Auto Blocker and unknown sources back on.
+
+## Demo mirrors the Java
+demo/index.html is a hand port of HdoSchedule, TariffStatus, TariffBar and the HdoWidget texts. Every change to that logic or text lands in the demo in the same change. After a visual change, regenerate docs/img with `python tools/capture_images.py .` (it drives the installed Edge).
+
+## Releases
+To release: add a CHANGELOG.md section, then run the "Release" workflow with X.Y.Z. versionCode comes from the version (X*10000+Y*100+Z).
+The key in signing/ is permanent so that every update installs over the last one. If signing/ is missing, ask for the offline backup.
+
+## Feedback
+Feedback goes by email to support@hopsell.app. The app opens a prefilled email, which carries no EAN or ČEZ data.
