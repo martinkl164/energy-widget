@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
     private final ExecutorService network = Executors.newSingleThreadExecutor();
     /** Relace s ČEZ k právě zobrazenému obrázku s kódem (kód platí jen v ní). */
     private CezApi cezSession;
+    /** Stažené časy a zvolený signál; jedna instance pro celý proces, sdílená s widgetem. */
+    private ScheduleSource scheduleSource;
 
     private final Handler calendarTicker = new Handler(Looper.getMainLooper());
     private final Runnable calendarTick = new Runnable() {
@@ -82,6 +84,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        scheduleSource = HdoStore.scheduleSource(this);
 
         ean = findViewById(R.id.ean);
         captchaImage = findViewById(R.id.captcha_image);
@@ -101,7 +104,7 @@ public class MainActivity extends Activity {
         setupTitle = findViewById(R.id.setup_title);
         updateBanner = findViewById(R.id.update_banner);
 
-        ean.setText(HdoStore.schedules(this).ean());
+        ean.setText(scheduleSource.ean());
         showVersion();
         showUpdateBanner(); // z uložené kontroly, tedy hned a i bez internetu
 
@@ -329,7 +332,7 @@ public class MainActivity extends Activity {
             boolean ok = false;
             try {
                 List<SignalRow> rows = session.fetchRows(eanText, code);
-                HdoStore.schedules(this).saveDownload(eanText, rows);
+                scheduleSource.saveDownload(eanText, rows);
                 result = "Staženo.";
                 ok = true;
             } catch (CezApi.CezException e) {
@@ -354,8 +357,7 @@ public class MainActivity extends Activity {
     }
 
     private void refreshSignalPicker() {
-        ScheduleSource source = HdoStore.schedules(this);
-        List<String> names = source.signals();
+        List<String> names = scheduleSource.signals();
         signalBox.setVisibility(names.size() > 1 ? View.VISIBLE : View.GONE);
         if (names.size() < 2) return;
 
@@ -363,11 +365,11 @@ public class MainActivity extends Activity {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         signalSpinner.setOnItemSelectedListener(null);
         signalSpinner.setAdapter(adapter);
-        signalSpinner.setSelection(Math.max(names.indexOf(source.selectedSignal()), 0), false);
+        signalSpinner.setSelection(Math.max(names.indexOf(scheduleSource.selectedSignal()), 0), false);
         signalSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-                source.selectSignal(names.get(pos));
+                scheduleSource.selectSignal(names.get(pos));
                 onDataChanged();
             }
 
@@ -397,7 +399,7 @@ public class MainActivity extends Activity {
     }
 
     private void showCalendar() {
-        HdoSchedule s = HdoStore.schedules(this).schedule();
+        HdoSchedule s = scheduleSource.schedule();
         LocalDateTime now = LocalDateTime.now();
         CalendarModel model = CalendarModel.of(s, now);
         HdoCalendar.renderStatus(statusBox, model);
