@@ -122,4 +122,41 @@ final class TariffStatus {
     boolean hasToday() {
         return kind == Kind.LOW || kind == Kind.HIGH;
     }
+
+    /** Texty bez dnešních časů, společné widgetu i aplikaci: co se stalo, co udělat a kontext. */
+    static final class NoToday {
+        private NoToday() {}
+
+        static String title(TariffStatus.Kind kind) {
+            switch (kind) {
+                case NO_DATA: return "Bez časů NT";
+                case EXPIRED: return "Časy vypršely";
+                default: return "Dnes chybí časy";
+            }
+        }
+
+        /** Do štítku: „Dnes chybí časy“ se do štítku 3×2 nevejde. */
+        static String chipTitle(TariffStatus.Kind kind) {
+            return kind == TariffStatus.Kind.MISSING_TODAY ? "Chybí časy" : title(kind);
+        }
+
+        static String action(TariffStatus.Kind kind) {
+            return kind == TariffStatus.Kind.NO_DATA ? "Klepněte a stáhněte je" : "Klepněte a\u00A0obnovte";
+        }
+
+        /** "Platily do 16. 12.", "Další jsou až od 21. 12.", "Stačí EAN z vyúčtování"; "" když není co říct. */
+        static String context(TariffStatus.Kind kind, HdoSchedule s, LocalDate today) {
+            switch (kind) {
+                case NO_DATA:
+                    return "Stačí EAN z vyúčtování";
+                case EXPIRED:
+                    return "Platily do " + HdoFormat.unbreakableDate(s.lastDate());
+                default:
+                    for (LocalDate d = today.plusDays(1); !d.isAfter(today.plusDays(30)); d = d.plusDays(1)) {
+                        if (s.hasData(d)) return "Další jsou až od " + HdoFormat.unbreakableDate(d);
+                    }
+                    return "";
+            }
+        }
+    }
 }

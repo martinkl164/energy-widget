@@ -543,7 +543,7 @@ function form(k, widthDp, heightDp, fontScale = 1) {
 /* Velikosti pro každý tvar (WidgetModel.Sizes) z widget-sizes.js; klíč je "šířka.výška" (např. "medium.tall"). */
 const SIZES = WIDGET_SIZES.sizes;
 
-/* bez dnešních dat: co se stalo, co udělat, kontext; společné všem vzhledům (WidgetModel.NoToday) */
+/* bez dnešních dat: co se stalo, co udělat, kontext; společné všem vzhledům (TariffStatus.NoToday) */
 const NO_TODAY = {
   none: { title: "Bez časů NT", action: "Klepněte a stáhněte je" },
   expired: { title: "Časy vypršely", action: "Klepněte a\u00A0obnovte" },
@@ -667,6 +667,50 @@ function classicAfterNext(st, small, max) {
   const rest = st.upcoming.slice(1);
   if (!rest.length) return st.upcomingTomorrow ? "Zítra už žádný další NT" : "Pak už dnes žádný NT";
   return "Pak NT: " + periodsText(rest, max, ", ");
+}
+
+/* ======================= model hlavní obrazovky (port z CalendarModel.java) ======================= */
+/* Co ukáže aplikace: karta stavu, formulář nahoře, řádek pro každý den, patička. Vykreslení jen přenese model. */
+const MON = ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"];
+const WD_LONG = ["neděle", "pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota"];
+
+function calendarDay(d, segs, isToday, nowMin) {
+  const missing = segs === null;
+  const m = { name: isToday ? "Dnes" : WD_LONG[d.getDay()], dayOfMonth: d.getDate() + ".", month: MON[d.getMonth()],
+              today: isToday, weekend: d.getDay() === 0 || d.getDay() === 6, total: null,
+              segments: [], nowMinute: null, activeSegment: null, chips: [] };
+  if (missing) { m.chips.push({ label: "chybí data", state: "MISSING" }); return m; }
+  if (!segs.length) m.chips.push({ label: "žádný NT", state: "NONE" });
+  let total = 0;
+  segs.forEach((g, i) => {
+    total += g.length();
+    if (isToday && g.contains(nowMin)) m.activeSegment = i;
+    m.chips.push({ label: g.label(), state: isToday && g.contains(nowMin) ? "ACTIVE" : isToday && g.isOverAt(nowMin) ? "PAST" : "FUTURE" });
+  });
+  m.total = hoursText(total);
+  m.segments = segs.map(g => [g.start, g.end]);
+  m.nowMinute = isToday ? nowMin : null;
+  return m;
+}
+
+function calendarModel(s, now) {
+  const st = tariffStatus(s, now), downloadTitle = s ? "Obnovit časy od ČEZ" : "Stáhnout časy od ČEZ";
+  if (st.kind === "none") return { hasData: false, tone: null, statusTitle: null, statusDetail: null, statusWarning: null,
+    downloadOnTop: true, downloadTitle, days: [], footText: null };
+  const today = dayStart(now), nowMin = minuteOfDay(now), low = st.kind === "low", high = st.kind === "high";
+  const days = [];
+  for (let d = today; d <= s.lastDate(); d = addDays(d, 1)) days.push(calendarDay(d, s.segments(d), key(d) === key(today), nowMin));
+  const last = s.lastDate(), lastText = WD_LONG[last.getDay()] + " " + dayMonth(last);
+  return {
+    hasData: true,
+    tone: low ? "LOW" : high ? "HIGH" : "EXPIRED",
+    statusTitle: low ? "Teď běží nízký tarif" : high ? "Teď běží vysoký tarif" : NO_TODAY[st.kind].title,
+    statusDetail: low || high ? st.detail : "stáhněte nové časy níže",
+    statusWarning: st.expiringWarning ? dataOnlyUntil(today, "obnovte je níže") : null,
+    downloadOnTop: st.needsFreshData, downloadTitle, days,
+    footText: st.kind === "expired" ? `Data platila do ${lastText} Opište nový kód a stáhněte aktuální časy.`
+                                : `Platí do ${lastText} Pak sem znovu opište kód.`,
+  };
 }
 
 /* #endregion model */
@@ -982,62 +1026,41 @@ function renderSignals() {
   sel.innerHTML = names.map(n => `<option ${n === state.signal ? "selected" : ""}>${n}</option>`).join("");
 }
 
-const MON = ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"];
-const WD_LONG = ["neděle", "pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota"];
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function renderAppPreview(s) {
   $("exactBtn").classList.toggle("hidden", state.exact);
-  const P = $("appPreview");
-  // formulář nahoru, jen když je potřeba stahovat (jako MainActivity.showCalendar)
-  const status = tariffStatus(s, state.now);
-  $("appData").classList.toggle("hidden", !s); // bez dat jen formulář (MainActivity: dataSection GONE)
-  $("setup").classList.toggle("first", status.needsFreshData);
-  $("setupTitle").textContent = s ? "Obnovit časy od ČEZ" : "Stáhnout časy od ČEZ";
-  const today = dayStart(state.now), nowMin = minuteOfDay(state.now);
+  const P = $("appPreview"), m = calendarModel(s, state.now);
+  $("appData").classList.toggle("hidden", !m.hasData); // bez dat jen formulář (MainActivity: dataSection GONE)
+  $("setup").classList.toggle("first", m.downloadOnTop);
+  $("setupTitle").textContent = m.downloadTitle;
   // stav teď: samostatně nahoře (HdoCalendar.renderStatus)
-  if (!s) $("appStatus").innerHTML = "";
-  else if (status.kind === "low" || status.kind === "high") {
-    const low = status.kind === "low";
-    const warn = status.expiringWarning ? `<span class="warn">${esc(dataOnlyUntil(today, "obnovte je níže"))}</span>` : "";
-    $("appStatus").innerHTML = `<div class="cal-now ${status.kind}"><span class="dot"></span>
-      <div><b>${low ? "Teď běží nízký tarif" : "Teď běží vysoký tarif"}</b><small>${esc(status.detail)}</small>${warn}</div></div>`;
-  } else {
-    const title = status.kind === "missingToday" ? "Dnes chybí data" : "Data vypršela";
-    $("appStatus").innerHTML = `<div class="cal-now expired"><span class="dot"></span><div><b>${title}</b><small>stáhněte nové časy níže</small></div></div>`;
+  if (!m.hasData) $("appStatus").innerHTML = "";
+  else {
+    const warn = m.statusWarning ? `<span class="warn">${esc(m.statusWarning)}</span>` : "";
+    $("appStatus").innerHTML = `<div class="cal-now ${m.tone.toLowerCase()}"><span class="dot"></span>
+      <div><b>${esc(m.statusTitle)}</b><small>${esc(m.statusDetail)}</small>${warn}</div></div>`;
   }
-  if (!s) { P.innerHTML = ""; return; } // bez dat je nahoře jen formulář
-
-  let html = "";
+  if (!m.hasData) { P.innerHTML = ""; return; } // bez dat je nahoře jen formulář
 
   // osa hodin
-  html += `<div class="cal-axis"><span></span><div>${[0, 6, 12, 18, 24].map(h => `<i style="left:${h / 24 * 100}%">${h}</i>`).join("")}</div></div>`;
-
-  for (let d = today; d <= s.lastDate(); d = addDays(d, 1)) {
-    const isToday = key(d) === key(today), isWeekend = d.getDay() === 0 || d.getDay() === 6;
-    const daySegs = s.segments(d), missing = daySegs === null, segs = daySegs || [];
-    const total = segs.reduce((sum, g) => sum + g.length(), 0);
-    const active = g => isToday && g.contains(nowMin), past = g => isToday && g.isOverAt(nowMin);
-    const bars = segs.map(g =>
-      `<b class="${active(g) ? "active" : ""}" style="left:${g.start / 14.4}%;width:${g.length() / 14.4}%"></b>`).join("");
+  let html = `<div class="cal-axis"><span></span><div>${[0, 6, 12, 18, 24].map(h => `<i style="left:${h / 24 * 100}%">${h}</i>`).join("")}</div></div>`;
+  for (const day of m.days) {
+    const bars = day.segments.map(([start, end], i) => {
+      return `<b class="${i === day.activeSegment ? "active" : ""}" style="left:${start / 14.4}%;width:${(end - start) / 14.4}%"></b>`;
+    }).join("");
     const ticks = [6, 12, 18].map(h => `<u style="left:${h / 24 * 100}%"></u>`).join("");
     // bez dat pro den: prázdný pruh bez čáry „teď“ (jako HdoCalendar)
-    const marker = isToday && !missing ? `<i style="width:${nowMin / 14.4}%"></i><em style="left:${nowMin / 14.4}%"></em>` : "";
-    const chips = missing ? `<span class="chip missing">chybí data</span>` : segs.length
-      ? segs.map(g => `<span class="chip ${active(g) ? "active" : ""} ${past(g) ? "past" : ""}">${g.label()}</span>`).join("")
-      : `<span class="chip none">žádný NT</span>`;
-    html += `<div class="cal-day ${isToday ? "today" : ""} ${isWeekend ? "weekend" : ""}">
-      <div class="cal-date"><span>${isToday ? "Dnes" : WD_LONG[d.getDay()]}</span><b>${d.getDate()}.</b><small>${MON[d.getMonth()]}</small></div>
+    const marker = day.nowMinute !== null ? `<i style="width:${day.nowMinute / 14.4}%"></i><em style="left:${day.nowMinute / 14.4}%"></em>` : "";
+    const chips = day.chips.map(c => `<span class="chip ${{ ACTIVE: "active", PAST: "past", NONE: "none", MISSING: "missing", FUTURE: "" }[c.state]}">${esc(c.label)}</span>`).join("");
+    html += `<div class="cal-day ${day.today ? "today" : ""} ${day.weekend ? "weekend" : ""}">
+      <div class="cal-date"><span>${day.name}</span><b>${day.dayOfMonth}</b><small>${day.month}</small></div>
       <div class="cal-main">
-        <div class="cal-row"><div class="cal-track">${bars}${ticks}${marker}</div><span class="cal-sum">${missing ? "" : hoursText(total)}</span></div>
+        <div class="cal-row"><div class="cal-track">${bars}${ticks}${marker}</div><span class="cal-sum">${day.total ?? ""}</span></div>
         <div class="cal-chips">${chips}</div>
       </div></div>`;
   }
-
-  const last = s.lastDate(), lastText = WD_LONG[last.getDay()] + " " + dayMonth(last);
-  html += `<div class="cal-foot">${status.kind === "expired"
-    ? `Data platila do ${lastText} Opište nový kód a stáhněte aktuální časy.`
-    : `Platí do ${lastText} Pak sem znovu opište kód.`}</div>`;
+  html += `<div class="cal-foot">${esc(m.footText)}</div>`;
   P.innerHTML = html;
 }
 

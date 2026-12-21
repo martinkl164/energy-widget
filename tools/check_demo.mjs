@@ -2,8 +2,9 @@
 //
 // The unit tests write golden fixtures to app/src/test/fixtures: the input of every widget scenario
 // (schedule, "now", look, form) with every model field the widget shows, the form for each widget size,
-// and the hours texts. This script runs the demo's model block (between "#region model" and
-// "#endregion model" in its script) in Node and compares every field, naming the scenario and the field.
+// the hours texts and the calendar model of the app screen. This script runs the demo's model block
+// (between "#region model" and "#endregion model" in its script) in Node and compares every field,
+// naming the scenario and the field.
 //
 // Usage (from the repo root, after ./gradlew testDebugUnitTest):  node tools/check_demo.mjs [repo dir, default .]
 import { existsSync, readFileSync } from "node:fs";
@@ -39,7 +40,7 @@ function loadModel() {
   const sizesFile = join(repo, "demo", "widget-sizes.js");
   vm.runInContext(readFileSync(sizesFile, "utf8"), context, { filename: "demo/widget-sizes.js" });
   vm.runInContext(html.slice(start, end), context, { filename: "demo/index.html", lineOffset });
-  return vm.runInContext("({ Schedule, form, tariffStatus, widgetModel, hoursText })", context);
+  return vm.runInContext("({ Schedule, form, tariffStatus, widgetModel, hoursText, calendarModel })", context);
 }
 
 /** Like the fixtures: invisible characters as \uXXXX, so a missing no-break space shows. */
@@ -60,8 +61,19 @@ const formName = f => (f.width + "_" + f.height).toUpperCase();
 /** The demo's model values in Java's terms: the tone is a key there ("low"), an enum here (LOW). */
 const fromDemo = { tone: t => t?.toUpperCase() };
 
+/** Deep comparison of the calendar model: names the path of every differing field, e.g. days[1].chips[0].state. */
+function compare(path, actual, expected, out) {
+  if (expected !== null && typeof expected === "object") {
+    if (actual === null || typeof actual !== "object") { out.push(`${path} is ${printable(actual)} in the demo, Java has ${printable(expected)}`); return; }
+    const keys = Array.isArray(expected) ? expected.keys() : Object.keys(expected);
+    for (const k of keys) compare(`${path}${Array.isArray(expected) ? `[${k}]` : "." + k}`, actual[k], expected[k], out);
+    if (Array.isArray(expected) && actual.length !== expected.length) out.push(`${path} has ${actual.length} items in the demo, Java has ${expected.length}`);
+    if (!Array.isArray(expected)) for (const k of Object.keys(actual)) if (!(k in expected)) out.push(`${path}.${k} is only in the demo`);
+  } else if (actual !== expected) out.push(`${path} is ${printable(actual)} in the demo, Java has ${printable(expected)}`);
+}
+
 const demo = loadModel();
-const widget = readFixture("widget-model.json"), format = readFixture("hdo-format.json");
+const widget = readFixture("widget-model.json"), format = readFixture("hdo-format.json"), calendar = readFixture("calendar-model.json");
 const failures = [];
 
 for (const c of widget.forms) {
@@ -96,7 +108,20 @@ for (const c of format.hours) {
   if (actual !== c.text) failures.push(`hours ${c.minutes} min: demo gives ${printable(actual)}, Java ${printable(c.text)}`);
 }
 
-const checked = `${widget.scenarios.length} widget scenarios, ${widget.forms.length} forms, ${format.hours.length} hours texts`;
+for (const c of calendar.scenarios) {
+  const name = `calendar ${c.schedule ?? "(no data)"} ${c.now}`;
+  const schedule = c.schedule == null ? null : new demo.Schedule(new Map(Object.entries(calendar.schedules[c.schedule])));
+  let m;
+  try {
+    m = demo.calendarModel(schedule, localDateTime(c.now));
+  } catch (e) {
+    failures.push(`${name}: the demo throws ${e.stack}`);
+    continue;
+  }
+  compare(name, m, c.model, failures);
+}
+
+const checked = `${widget.scenarios.length} widget scenarios, ${calendar.scenarios.length} calendar scenarios, ${widget.forms.length} forms, ${format.hours.length} hours texts`;
 if (failures.length) {
   console.error(failures.join("\n"));
   console.error(`\ndemo/index.html differs from the Java in ${failures.length} place(s) (${checked}).`);
