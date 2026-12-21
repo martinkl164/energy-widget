@@ -124,7 +124,9 @@ Obrázky do README se nahrávají ze simulátoru: `python tools/capture_images.p
 |---|---|
 | `CezApi` | stahuje CAPTCHA a časy nízkého tarifu z ČEZ; čte formáty data ČEZ |
 | `SignalRow` | jeden řádek časů (signál, datum, časy), čtený z odpovědi ČEZ i z uložených dat |
-| `HdoStore` | uložené řádky, EAN, vybraný signál a vzhled widgetu |
+| `ScheduleSource` | uložené řádky, EAN a vybraný signál; rozvrh z nich parsuje jednou a drží ho; bez Androidu, testuje se |
+| `HdoStore` | soubor s uloženými daty v telefonu: vzhled widgetu, kontrola verze a úložiště pro `ScheduleSource` |
+| `HdoPrefs` | všechny klíče souboru s uloženými daty na jednom místě; existující se nemění, hlídá to test |
 | `HdoSchedule` | úseky nízkého tarifu po dnech: běží teď, další přepnutí, mezery v datech |
 | `TariffStatus` | jeden stav pro widget i kalendář: text, další překreslení, docházející data |
 | `TariffBar` | kreslí lištu dne (widget i kalendář) |
