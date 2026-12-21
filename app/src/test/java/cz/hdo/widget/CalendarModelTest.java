@@ -5,8 +5,11 @@ import static org.junit.Assert.*;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import org.junit.AfterClass;
 import org.junit.Rule;
 import org.junit.Test;
@@ -206,5 +209,63 @@ public class CalendarModelTest {
 
     @Test public void footSaysUntilWhenTheDataLasts() {
         assertEquals("Platí do úterý 22. 12. Pak sem znovu opište kód.", model(usual(), at(20, 10, 0)).footText);
+    }
+
+    // ------------------------------------------------------------------ odkud jsou časy a změny od ČEZ
+
+    private static Set<LocalDate> changed(int... days) {
+        Set<LocalDate> out = new TreeSet<>();
+        for (int day : days) out.add(d(day));
+        return out;
+    }
+
+    private static CalendarModel model(HdoSchedule s, LocalDateTime now, LocalDate downloadedOn, Set<LocalDate> changed) {
+        return FIXTURE.model(s, now, downloadedOn, changed);
+    }
+
+    @Test public void sourceSaysWhenTheTimesWereDownloaded() {
+        String plan = "Časy jsou plán ČEZ, tarif ve skutečnosti přepíná signál HDO v elektroměru.";
+        assertEquals("Staženo dnes. " + plan, model(usual(), at(20, 10, 0), d(20), Collections.emptySet()).sourceText);
+        assertEquals("Staženo včera. " + plan, model(usual(), at(20, 10, 0), d(19), Collections.emptySet()).sourceText);
+        assertEquals("Staženo 18. 12. " + plan, model(usual(), at(20, 10, 0), d(18), Collections.emptySet()).sourceText);
+    }
+
+    /** Data stažená starší verzí aplikace den stažení nemají. */
+    @Test public void sourceWithoutTheDownloadDay() {
+        assertEquals("Časy jsou plán ČEZ, tarif ve skutečnosti přepíná signál HDO v elektroměru.",
+                model(usual(), at(20, 10, 0)).sourceText);
+        assertNull(model(null, at(20, 10, 0)).sourceText);
+    }
+
+    @Test public void noChangeNoNoticeNoChip() {
+        CalendarModel m = model(usual(), at(20, 10, 0), d(20), Collections.emptySet());
+        assertNull(m.statusNotice);
+        for (CalendarModel.Day day : m.days) {
+            for (CalendarModel.Chip c : day.chips) assertNotEquals(CalendarModel.ChipState.CHANGED, c.state);
+        }
+    }
+
+    /** ČEZ změnil 21. a 22. 12.: karta to řekne a ty dny mají štítek „nové časy“ za úseky. */
+    @Test public void changedDaysAreAnnouncedAndMarked() {
+        CalendarModel m = model(usual(), at(20, 10, 0), d(20), changed(21, 22));
+        assertEquals("ČEZ změnil vaše časy – nové platí od 21. 12.", m.statusNotice);
+        assertTrue(m.days.get(0).chips.stream().noneMatch(c -> c.state == CalendarModel.ChipState.CHANGED));
+        CalendarModel.Chip last = m.days.get(1).chips.get(m.days.get(1).chips.size() - 1);
+        assertEquals("nové časy", last.label);
+        assertEquals(CalendarModel.ChipState.CHANGED, last.state);
+        assertEquals(CalendarModel.ChipState.CHANGED, m.days.get(2).chips.get(m.days.get(2).chips.size() - 1).state);
+    }
+
+    @Test public void changeFromTodaySaysToday() {
+        CalendarModel m = model(usual(), at(20, 10, 0), d(20), changed(20));
+        assertEquals("ČEZ změnil vaše časy – nové platí už dnes", m.statusNotice);
+        assertEquals("nové časy", m.days.get(0).chips.get(m.days.get(0).chips.size() - 1).label);
+    }
+
+    /** Když první změněný den nastal, karta už nic neříká; zbylé změněné dny štítek mají dál. */
+    @Test public void noticeEndsOnceTheChangeHasStarted() {
+        CalendarModel m = model(usual(), at(21, 10, 0), d(20), changed(20, 22));
+        assertNull(m.statusNotice);
+        assertEquals("nové časy", m.days.get(1).chips.get(m.days.get(1).chips.size() - 1).label);
     }
 }

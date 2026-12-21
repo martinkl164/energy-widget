@@ -57,6 +57,7 @@ Tap the widget to open the app: what's on now, then one card per day with its lo
 - With valid times the calendar is right at the top. When the times are running out or missing, the download form moves to the top and the status card says so.
 - Weekends are tinted; a day ČEZ didn't publish shows “chybí data”. If that day is today, the widget turns orange and asks for a refresh.
 - Several HDO signals (boiler, heating)? Pick the one the widget should follow.
+- The times are ČEZ Distribuce's plan. The tariff is actually switched by the HDO signal at the meter, and ČEZ may move the low-tariff window at any time (the total length stays). When a new download brings different times, the status card says “ČEZ změnil vaše časy” and the affected days get a “nové časy” tag. The bottom line shows when the times were downloaded.
 - Only your EAN leaves the phone, and only to ČEZ.
 
 <br clear="right">
