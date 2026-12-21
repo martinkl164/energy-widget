@@ -36,7 +36,6 @@ public class WidgetTextsTest {
         assertEquals("45 min", HdoFormat.remaining(45));
         assertEquals("1 h", HdoFormat.remaining(60));
         assertEquals("2 h 15 min", HdoFormat.remaining(135));
-        assertEquals("0 min", HdoFormat.remaining(-3));
     }
 
     @Test public void upcomingSkipsCurrentAndPastPeriods() {

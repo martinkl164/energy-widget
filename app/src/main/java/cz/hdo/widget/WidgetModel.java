@@ -206,7 +206,7 @@ final class WidgetModel {
         if (status.expiringWarning) {
             // varování nahradí řádek s úseky (celý den je vidět v pruhu); „(dál chybí data)“ už říká ono
             warning = HdoFormat.dataOnlyUntil(today, "klepněte a obnovte");
-            if (!status.switches) headline = "do " + HdoFormat.when(now, status.changeAt);
+            if (!status.switches) headline = "do " + status.changeWhen(now);
         } else if (!low && !status.upcoming.isEmpty()) {
             // ve VT říká nejbližší NT řádek pod nadpisem, dole jsou jen úseky po něm
             headline = classicNextNt(status, small);
@@ -225,7 +225,7 @@ final class WidgetModel {
     /** Ve VT pod nadpisem: "NT 20:00–22:00"; na 2×2 se „NT zítra 06:00–08:00“ při 19sp nevejde: jen "NT zítra". */
     private static String classicNextNt(TariffStatus status, boolean small) {
         if (small && status.upcomingTomorrow) return "NT zítra";
-        return "NT " + (status.upcomingTomorrow ? "zítra " : "") + HdoFormat.unbreakableRanges(status.upcoming.get(0).label());
+        return "NT " + (status.upcomingTomorrow ? "zítra " : "") + HdoFormat.unbreakableLabel(status.upcoming.get(0));
     }
 
     /**
@@ -269,7 +269,7 @@ final class WidgetModel {
         boolean low = status.kind == TariffStatus.Kind.LOW;
         tone = low ? Tone.LOW : Tone.HIGH;
         dayBar = true;
-        ringTime = dialTime(status, now);
+        ringTime = dialTime(status);
         // „ještě“ se smí zalomit, zbývající čas ne
         headline = "ještě " + HdoFormat.remaining(status.minutesLeft).replace(' ', '\u00A0');
         if (small) {
@@ -277,7 +277,7 @@ final class WidgetModel {
             ringLabel = (low ? "NT " : "VT ") + (status.switches ? dialLabel(status, now) : "do");
             if (ringLabel.length() > 6) ringLabelSp = z.ringLabelLongSp;
             if (status.expiringWarning) {
-                headline = dataOnlyUntil(today);
+                headline = HdoFormat.dataOnlyUntil(today);
                 headlineWarning = true;
             }
             return;
@@ -293,7 +293,7 @@ final class WidgetModel {
             // ani den s mnoha úseky se nedotkne okrajů
             list = HdoFormat.periods(status.upcoming, status.expiringWarning ? 1 : z.periods, "\n");
         }
-        if (status.expiringWarning) warning = dataOnlyUntil(today);
+        if (status.expiringWarning) warning = HdoFormat.dataOnlyUntil(today);
     }
 
     /** Nad časem v kruhu: "do", "do zítra", "do so". */
@@ -305,7 +305,7 @@ final class WidgetModel {
     }
 
     /** Čas v kruhu; dnešní půlnoc jako "24:00". */
-    private static String dialTime(TariffStatus status, LocalDateTime now) {
+    private static String dialTime(TariffStatus status) {
         return status.changeAtMidnight ? "24:00" : HdoFormat.time(HdoFormat.minuteOfDay(status.changeAt));
     }
 
@@ -337,7 +337,7 @@ final class WidgetModel {
         headlinePrefixSp = z.headlinePrefixSp;
         headline = HdoFormat.remaining(status.minutesLeft);
         // bez dalšího přepnutí řekne konec dat varování; „dál chybí data“ by ho opakovalo
-        if (status.switches) sub = "do " + HdoFormat.when(now, status.changeAt);
+        if (status.switches) sub = "do " + status.changeWhen(now);
         dayBar = true;
         axis = !small && !status.expiringWarning;
         if (status.expiringWarning) warning = HdoFormat.dataOnlyUntil(today, "klepněte a obnovte");
@@ -345,16 +345,11 @@ final class WidgetModel {
         // (přednost má varování) a ne na 2×2 (není místo).
         if (low && !small && !status.expiringWarning && !status.upcoming.isEmpty()) {
             corner = (status.upcomingTomorrow ? "zítra NT " : "další NT ")
-                    + HdoFormat.unbreakableRanges(status.upcoming.get(0).label());
+                    + HdoFormat.unbreakableLabel(status.upcoming.get(0));
         }
     }
 
     // ------------------------------------------------------------------ společné
-
-    /** "⚠ Data jen do 21. 12." bez výzvy (Ciferník; výzvu říká klepnutí na kartu). */
-    private static String dataOnlyUntil(LocalDate last) {
-        return "⚠ Data jen do " + HdoFormat.unbreakableDate(last);
-    }
 
     private static String lowerFirst(String s) {
         return Character.toLowerCase(s.charAt(0)) + s.substring(1);

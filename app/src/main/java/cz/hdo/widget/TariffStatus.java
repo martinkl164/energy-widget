@@ -2,6 +2,7 @@ package cz.hdo.widget;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -9,6 +10,9 @@ import java.util.List;
 
 /** Stav tarifu v jednom okamžiku. Počítá se na jednom místě pro widget i aplikaci. */
 final class TariffStatus {
+
+    /** ČEZ HDO je jen české: zbývající čas se počítá ve skutečných minutách tohoto pásma (přechod letní/zimní čas). */
+    private static final ZoneId ZONE = ZoneId.of("Europe/Prague");
 
     /** MISSING_TODAY: pro dnešek ČEZ časy nedal, ale pro některý další den ano. */
     enum Kind { NO_DATA, EXPIRED, MISSING_TODAY, LOW, HIGH }
@@ -62,7 +66,8 @@ final class TariffStatus {
     static TariffStatus of(HdoSchedule s, LocalDateTime now) {
         if (s == null) return without(Kind.NO_DATA, null, false);
         LocalDate today = now.toLocalDate();
-        LocalDateTime midnight = today.plusDays(1).atStartOfDay();
+        LocalDate tomorrow = today.plusDays(1);
+        LocalDateTime midnight = tomorrow.atStartOfDay();
         if (!s.hasData(today)) {
             return s.lastDate().isAfter(today)
                     ? without(Kind.MISSING_TODAY, midnight, true)
@@ -74,32 +79,44 @@ final class TariffStatus {
         String detail;
         LocalDateTime changeAt;
         if (next != null) {
-            detail = (low ? "do " : "NT od ") + HdoFormat.when(now, next);
             changeAt = next;
+            detail = (low ? "do " : "NT od ") + changeWhen(now, changeAt, midnight);
         } else {
             LocalDateTime end = s.dataEnd(now);
-            detail = (low ? "do " : "bez NT do ") + HdoFormat.when(now, end) + " (dál chybí data)";
             changeAt = end;
+            detail = (low ? "do " : "bez NT do ") + changeWhen(now, changeAt, midnight) + " (dál chybí data)";
         }
         LocalDateTime redraw = changeAt.isBefore(midnight) ? changeAt : midnight;
-        boolean expiring = !s.hasData(today.plusDays(1));
+        boolean expiring = !s.hasData(tomorrow);
 
         int minute = HdoFormat.minuteOfDay(now);
         List<Segment> later = new ArrayList<>();
         for (Segment g : s.segments(today)) {
             if (g.start > minute) later.add(g);
         }
-        boolean tomorrow = false;
+        boolean fromTomorrow = false;
         if (later.isEmpty()) {
-            List<Segment> tomorrows = s.segments(today.plusDays(1));
+            List<Segment> tomorrows = s.segments(tomorrow);
             if (tomorrows != null) {
                 later = tomorrows;
-                tomorrow = true;
+                fromTomorrow = true;
             }
         }
-        long left = ChronoUnit.MINUTES.between(now.truncatedTo(ChronoUnit.MINUTES), changeAt);
+        // skutečně uplynulé minuty (ne na hodinách), od celé minuty; nikdy záporné
+        long left = Math.max(0, ChronoUnit.MINUTES.between(
+                now.truncatedTo(ChronoUnit.MINUTES).atZone(ZONE), changeAt.atZone(ZONE)));
         return new TariffStatus(low ? Kind.LOW : Kind.HIGH, detail, redraw, expiring, changeAt, next != null,
-                left, changeAt.equals(midnight), later, tomorrow);
+                left, changeAt.equals(midnight), later, fromTomorrow);
+    }
+
+    /** Kdy nastane changeAt z pohledu now: "15:00", "půlnoci", "zítra 06:00", "so 06:00". Pravidlo „půlnoc“ je jen tady. */
+    private static String changeWhen(LocalDateTime now, LocalDateTime changeAt, LocalDateTime midnight) {
+        return changeAt.equals(midnight) ? "půlnoci" : HdoFormat.when(now, changeAt);
+    }
+
+    /** Kdy nastane changeAt z pohledu now (LOW/HIGH): "15:00", "půlnoci", "zítra 06:00", "so 06:00". */
+    String changeWhen(LocalDateTime now) {
+        return changeAtMidnight ? "půlnoci" : HdoFormat.when(now, changeAt);
     }
 
     /** Appka má nabídnout stažení: dnešní časy chybí, nebo brzy dojdou. */
