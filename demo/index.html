@@ -89,7 +89,7 @@
   .wc-big { font-size: 30px; font-weight: 700; line-height: 1.15; margin: 6px 0 0; font-variant-numeric: tabular-nums; letter-spacing: -.5px;
             white-space: nowrap; overflow: hidden; } /* jeden řádek bez „…“ jako maxLines="1" */
   .wc-at { font-size: 13px; color: #5F6368; margin-bottom: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wc-big small { font-weight: 500; color: #5F6368; letter-spacing: 0; margin-right: 4px; }
+  .wc-big small { font-weight: 500; color: #5F6368; letter-spacing: 0; } /* mezeru za „ještě “ dává text jako v HdoWidget */
   .wc canvas { width: 100%; height: 14px; display: block; }
   .wc-axis i { font-style: normal; }
   .wc-axis { display: flex; justify-content: space-between; font-size: 10px; color: #70757A; margin-top: 3px; font-variant-numeric: tabular-nums; }
@@ -375,6 +375,8 @@
 </main>
 
 <script>
+/* #region model – jen čistá logika bez stránky: tools/check_demo.mjs ji spouští v Node proti zlatým souborům z testů Javy */
+
 /* ======================= formátování (port z HdoFormat.java) ======================= */
 const MIN = 60000, DAY_MIN = 1440;
 const WD = ["ne", "po", "út", "st", "čt", "pá", "so"];
@@ -394,6 +396,13 @@ function whenText(now, t) {
   if (key(td) === key(today)) return time;
   if (key(td) === key(addDays(today, 1))) return time === "00:00" ? "půlnoci" : "zítra " + time;
   return WD[t.getDay()] + " " + time;
+}
+
+/* délka v hodinách jako HdoFormat.hours: 600 → "10 h", 630 → "10,5 h", 615 → "10,25 h"; setiny zaokrouhlené
+   polovinou nahoru v celých číslech (jako BigDecimal HALF_UP), ne v plovoucí čárce */
+function hoursText(min) {
+  const hundredths = Math.floor((min * 100 + 30) / 60), whole = Math.floor(hundredths / 100), frac = hundredths % 100;
+  return (frac ? whole + "," + String(frac).padStart(2, "0").replace(/0$/, "") : String(whole)) + " h";
 }
 
 /* ======================= logika (port z HdoSchedule.java a Segment.java) ======================= */
@@ -481,58 +490,6 @@ class Schedule {
   }
 }
 
-/* ======================= simulovaná data ČEZ ======================= */
-function fakeCez(start, days) {
-  const out = [];
-  for (let i = 0; i < days; i++) {
-    const d = addDays(start, i), seed = d.getDate();
-    const datum = d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear();
-    const a = seed % 2, b = seed % 3;
-    out.push({ signal: "a1b4dp04", den: WD[d.getDay()], datum,
-      casy: `00:00-0${5 + a}:${b === 0 ? "30" : "00"}; ${12 + b}:00-${14 + b}:30; 2${a}:00-2${2 + a}:00` });
-    out.push({ signal: "a3b7dp01", den: WD[d.getDay()], datum,
-      casy: `00:00-08:00; ${10 + a}:00-${13 + a}:00; ${16 + b}:00-${18 + b}:00; 22:00-24:00` });
-  }
-  return out;
-}
-
-/** den s mnoha krátkými úseky NT (např. signál pro tepelné čerpadlo), oba signály stejné */
-function busyCez(start, days) {
-  const out = [];
-  for (let i = 0; i < days; i++) {
-    const d = addDays(start, i), sh = d.getDate() % 2 ? 0 : 15;
-    const datum = d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear();
-    const casy = `00:00-02:00; 03:${pad(sh)}-04:30; 06:${pad(15 + sh)}-07:15; 09:00-09:45; 11:30-12:30; 14:00-14:${pad(20 + sh)}; ` +
-                 `15:30-16:15; 17:00-18:00; 19:${pad(sh)}-19:45; 20:30-21:15; 22:30-24:00`;
-    for (const signal of ["a1b4dp04", "a3b7dp01"]) out.push({ signal, den: WD[d.getDay()], datum, casy });
-  }
-  return out;
-}
-
-/* ======================= stav simulátoru ======================= */
-const state = {
-  now: new Date(Math.floor(Date.now() / MIN) * MIN),
-  signals: null, signal: "a1b4dp04", ean: "859182400123456789",
-  exact: true, playing: null, lastWidget: "", captcha: "",
-};
-state.signals = fakeCez(dayStart(state.now), 7);
-
-/** názvy signálů v datech, abecedně (port z SignalRow.signalNames) */
-const signalNames = rows => [...new Set(rows.map(o => o.signal))].sort();
-
-/* rozvrh zvoleného signálu (port z HdoSchedule.fromRows) */
-function schedule() {
-  if (!state.signals) return null;
-  const byDate = new Map();
-  for (const o of state.signals) {
-    if (o.signal !== state.signal) continue;
-    let k;
-    try { k = key(parseDatum(o.datum)); } catch { continue; } // nečitelné datum: řádek přeskočit (jako SignalRow.listFromJson)
-    byDate.set(k, byDate.has(k) ? byDate.get(k) + "; " + o.casy : o.casy);
-  }
-  return byDate.size ? new Schedule(byDate) : null;
-}
-
 /* stav tarifu (port z TariffStatus.java): sdílí widget, panel i kalendář */
 function tariffStatus(s, now) {
   const today = dayStart(now), midnight = addDays(today, 1);
@@ -549,35 +506,8 @@ function tariffStatus(s, now) {
            expiringSoon: !s.has(midnight), target, hasNext: !!next }; // target = TariffStatus.changeAt, hasNext = .switches
 }
 
-/* ======================= widget (port z HdoWidget.java a TariffBar.java) ======================= */
-
-function drawBar(cv, segs, now, low) {
-  const c = cv.getContext("2d"), w = 720, h = 48, top = 10, bottom = h - 10, r = (bottom - top) / 2;
-  c.clearRect(0, 0, w, h);
-  const pill = (x1, y1, x2, y2, rad, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x1, y1, x2 - x1, y2 - y1, Math.min(rad, (x2 - x1) / 2)); c.fill(); };
-  pill(0, top, w, bottom, r, "rgba(255,255,255,0.25)");
-  for (const g of segs) { const x1 = w * g.start / DAY_MIN; pill(x1, top, Math.max(w * g.end / DAY_MIN, Math.min(x1 + 6, w)), bottom, r, low ? "#FFFFFF" : "#4CD07D"); }
-  c.fillStyle = "rgba(0,0,0,0.376)";
-  for (let hr = 6; hr < 24; hr += 6) { const x = w * hr / 24; c.fillRect(x - 1, top + 6, 2, bottom - top - 12); }
-  const x = w * minuteOfDay(now) / DAY_MIN;
-  // uběhlá část dne vybledne (TariffBar pastFade 0.55, PorterDuff DST_OUT)
-  c.globalCompositeOperation = "destination-out"; c.fillStyle = "rgba(0,0,0,0.55)"; c.fillRect(0, 0, x, h);
-  c.globalCompositeOperation = "source-over";
-  pill(x - 4, 0, x + 4, h, 4, "#000"); pill(x - 2, 2, x + 2, h - 2, 2, "#fff");
-}
-
-const $ = id => document.getElementById(id);
-
 /* ======================= model widgetu (port z WidgetModel.java) ======================= */
 /* Co widget ukáže: tvar podle šířky a výšky, texty, viditelnost, velikosti písma. Vykreslení jen přenese model. */
-const LOOKS = [
-  { k: "classic", name: "Barevný", desc: "barva podle tarifu", el: "widget" },
-  { k: "dial", name: "Ciferník", desc: "tmavý, 24h kruh", el: "widgetB" },
-  { k: "countdown", name: "Odpočet", desc: "světlý, zbývající čas", el: "widgetC" },
-];
-let look = new URLSearchParams(location.search).get("look");
-if (!LOOKS.some(v => v.k === look)) look = "classic";
-
 /** šířky (dp), od kterých se tvar vzhledu vejde (WidgetModel.minWidthDp) */
 const MIN_WIDTH = { classic: { medium: 210, wide: 300 }, dial: { medium: 270, wide: 315 }, countdown: { medium: 265, wide: 300 } };
 /** výška (dp), od které widget dostane vysoký tvar (WidgetModel.TALL_MIN_HEIGHT_DP) */
@@ -726,7 +656,7 @@ function widgetModel(k, f, s, now) {
   if (nt) return Object.assign(m, { tone: "warning", title: nt.chip || nt.title,
                                     headline: st.kind === "none" ? "Stáhněte časy" : "Obnovte časy", list: noTodayContext(st.kind, s, today) });
   // stav říká jen štítek; zbytek je pro oba tarify stejný: „ještě 2 h“ a pod tím „do 13:00“
-  Object.assign(m, { tone: st.kind, title: low ? "Nízký tarif" : "Vysoký tarif", headlinePrefix: "ještě", headlinePrefixSp: z.headlinePrefixSp,
+  Object.assign(m, { tone: st.kind, title: low ? "Nízký tarif" : "Vysoký tarif", headlinePrefix: "ještě ", headlinePrefixSp: z.headlinePrefixSp,
                      headline: leftText(now, st.target), sub: st.hasNext ? "do " + whenText(now, st.target) : null,
                      dayBar: true, axis: !small && !st.expiringSoon });
   if (st.expiringSoon) m.warning = dataOnlyUntil(today);
@@ -734,6 +664,117 @@ function widgetModel(k, f, s, now) {
   if (low && !small && !st.expiringSoon && u.segs.length) m.corner = (u.tomorrow ? "zítra NT " : "další NT ") + unbreak(u.segs[0].label());
   return m;
 }
+
+/** úseky NT, které teprve začnou: zbytek dneška, jinak zítřek (port z UpcomingPeriods) */
+function upcoming(s, now) {
+  const nowMin = minuteOfDay(now), later = s.segments(dayStart(now)).filter(g => g.start > nowMin);
+  if (later.length) return { tomorrow: false, segs: later };
+  const next = s.segments(addDays(dayStart(now), 1));
+  return { tomorrow: !!next, segs: next || [] };
+}
+/** "11:30–12:30, 14:00–14:35, +5 další" (UpcomingPeriods.text); úsek se nezalomí uprostřed */
+function upcomingText(u, max, sep) {
+  const shown = u.segs.slice(0, max).map(g => unbreak(g.label()));
+  if (u.segs.length > max) shown.push("+" + (u.segs.length - max) + "\u00A0další"); // „+5 další“ se nezalomí
+  return shown.join(sep);
+}
+/** řádek pod pruhem v Barevném; max úseků podle tvaru (2×2 dva, ať se „+N“ vejde do 2 řádků) */
+function classicUpcoming(u, max) {
+  if (!u.segs.length) return "Dnes už žádný NT";
+  return (u.tomorrow ? "Zítra NT: " : "Další NT: ") + upcomingText(u, max, ", ");
+}
+const unbreak = label => label.replace("–", "\u2060–\u2060");
+/** ve VT pod nadpisem: "NT 20:00–22:00"; 2×2 zítra jen "NT zítra", jinak by se zalomil */
+const classicNextNt = (u, small) => small && u.tomorrow ? "NT zítra" : "NT " + (u.tomorrow ? "zítra " : "") + unbreak(u.segs[0].label());
+/** ve VT dole jen úseky po tom nejbližším (max podle tvaru); 2×2 zítra všechny */
+function classicAfterNext(u, small, max) {
+  if (small && u.tomorrow) return upcomingText(u, max + 1, ", ");
+  const rest = { tomorrow: u.tomorrow, segs: u.segs.slice(1) };
+  if (!rest.segs.length) return u.tomorrow ? "Zítra už žádný další NT" : "Pak už dnes žádný NT";
+  return "Pak NT: " + upcomingText(rest, max, ", ");
+}
+
+/* #endregion model */
+
+/* ======================= simulovaná data ČEZ ======================= */
+function fakeCez(start, days) {
+  const out = [];
+  for (let i = 0; i < days; i++) {
+    const d = addDays(start, i), seed = d.getDate();
+    const datum = d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear();
+    const a = seed % 2, b = seed % 3;
+    out.push({ signal: "a1b4dp04", den: WD[d.getDay()], datum,
+      casy: `00:00-0${5 + a}:${b === 0 ? "30" : "00"}; ${12 + b}:00-${14 + b}:30; 2${a}:00-2${2 + a}:00` });
+    out.push({ signal: "a3b7dp01", den: WD[d.getDay()], datum,
+      casy: `00:00-08:00; ${10 + a}:00-${13 + a}:00; ${16 + b}:00-${18 + b}:00; 22:00-24:00` });
+  }
+  return out;
+}
+
+/** den s mnoha krátkými úseky NT (např. signál pro tepelné čerpadlo), oba signály stejné */
+function busyCez(start, days) {
+  const out = [];
+  for (let i = 0; i < days; i++) {
+    const d = addDays(start, i), sh = d.getDate() % 2 ? 0 : 15;
+    const datum = d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear();
+    const casy = `00:00-02:00; 03:${pad(sh)}-04:30; 06:${pad(15 + sh)}-07:15; 09:00-09:45; 11:30-12:30; 14:00-14:${pad(20 + sh)}; ` +
+                 `15:30-16:15; 17:00-18:00; 19:${pad(sh)}-19:45; 20:30-21:15; 22:30-24:00`;
+    for (const signal of ["a1b4dp04", "a3b7dp01"]) out.push({ signal, den: WD[d.getDay()], datum, casy });
+  }
+  return out;
+}
+
+/* ======================= stav simulátoru ======================= */
+const state = {
+  now: new Date(Math.floor(Date.now() / MIN) * MIN),
+  signals: null, signal: "a1b4dp04", ean: "859182400123456789",
+  exact: true, playing: null, lastWidget: "", captcha: "",
+};
+state.signals = fakeCez(dayStart(state.now), 7);
+
+/** názvy signálů v datech, abecedně (port z SignalRow.signalNames) */
+const signalNames = rows => [...new Set(rows.map(o => o.signal))].sort();
+
+/* rozvrh zvoleného signálu (port z HdoSchedule.fromRows) */
+function schedule() {
+  if (!state.signals) return null;
+  const byDate = new Map();
+  for (const o of state.signals) {
+    if (o.signal !== state.signal) continue;
+    let k;
+    try { k = key(parseDatum(o.datum)); } catch { continue; } // nečitelné datum: řádek přeskočit (jako SignalRow.listFromJson)
+    byDate.set(k, byDate.has(k) ? byDate.get(k) + "; " + o.casy : o.casy);
+  }
+  return byDate.size ? new Schedule(byDate) : null;
+}
+
+/* ======================= widget (port z HdoWidget.java a TariffBar.java) ======================= */
+
+function drawBar(cv, segs, now, low) {
+  const c = cv.getContext("2d"), w = 720, h = 48, top = 10, bottom = h - 10, r = (bottom - top) / 2;
+  c.clearRect(0, 0, w, h);
+  const pill = (x1, y1, x2, y2, rad, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x1, y1, x2 - x1, y2 - y1, Math.min(rad, (x2 - x1) / 2)); c.fill(); };
+  pill(0, top, w, bottom, r, "rgba(255,255,255,0.25)");
+  for (const g of segs) { const x1 = w * g.start / DAY_MIN; pill(x1, top, Math.max(w * g.end / DAY_MIN, Math.min(x1 + 6, w)), bottom, r, low ? "#FFFFFF" : "#4CD07D"); }
+  c.fillStyle = "rgba(0,0,0,0.376)";
+  for (let hr = 6; hr < 24; hr += 6) { const x = w * hr / 24; c.fillRect(x - 1, top + 6, 2, bottom - top - 12); }
+  const x = w * minuteOfDay(now) / DAY_MIN;
+  // uběhlá část dne vybledne (TariffBar pastFade 0.55, PorterDuff DST_OUT)
+  c.globalCompositeOperation = "destination-out"; c.fillStyle = "rgba(0,0,0,0.55)"; c.fillRect(0, 0, x, h);
+  c.globalCompositeOperation = "source-over";
+  pill(x - 4, 0, x + 4, h, 4, "#000"); pill(x - 2, 2, x + 2, h - 2, 2, "#fff");
+}
+
+const $ = id => document.getElementById(id);
+
+/* vzhledy widgetu; zvolený vzhled je v adrese (?look=…) */
+const LOOKS = [
+  { k: "classic", name: "Barevný", desc: "barva podle tarifu", el: "widget" },
+  { k: "dial", name: "Ciferník", desc: "tmavý, 24h kruh", el: "widgetB" },
+  { k: "countdown", name: "Odpočet", desc: "světlý, zbývající čas", el: "widgetC" },
+];
+let look = new URLSearchParams(location.search).get("look");
+if (!LOOKS.some(v => v.k === look)) look = "classic";
 
 /* ======================= vykreslení (port z HdoWidget.java) ======================= */
 const toneClass = t => ({ low: "low", high: "high", neutral: "high", warning: "expired" })[t];
@@ -868,35 +909,6 @@ function setLook(k) {
   applyLook(); render();
 }
 
-/** úseky NT, které teprve začnou: zbytek dneška, jinak zítřek (port z UpcomingPeriods) */
-function upcoming(s, now) {
-  const nowMin = minuteOfDay(now), later = s.segments(dayStart(now)).filter(g => g.start > nowMin);
-  if (later.length) return { tomorrow: false, segs: later };
-  const next = s.segments(addDays(dayStart(now), 1));
-  return { tomorrow: !!next, segs: next || [] };
-}
-/** "11:30–12:30, 14:00–14:35, +5 další" (UpcomingPeriods.text); úsek se nezalomí uprostřed */
-function upcomingText(u, max, sep) {
-  const shown = u.segs.slice(0, max).map(g => unbreak(g.label()));
-  if (u.segs.length > max) shown.push("+" + (u.segs.length - max) + "\u00A0další"); // „+5 další“ se nezalomí
-  return shown.join(sep);
-}
-/** řádek pod pruhem v Barevném; max úseků podle tvaru (2×2 dva, ať se „+N“ vejde do 2 řádků) */
-function classicUpcoming(u, max) {
-  if (!u.segs.length) return "Dnes už žádný NT";
-  return (u.tomorrow ? "Zítra NT: " : "Další NT: ") + upcomingText(u, max, ", ");
-}
-const unbreak = label => label.replace("–", "\u2060–\u2060");
-/** ve VT pod nadpisem: "NT 20:00–22:00"; 2×2 zítra jen "NT zítra", jinak by se zalomil */
-const classicNextNt = (u, small) => small && u.tomorrow ? "NT zítra" : "NT " + (u.tomorrow ? "zítra " : "") + unbreak(u.segs[0].label());
-/** ve VT dole jen úseky po tom nejbližším (max podle tvaru); 2×2 zítra všechny */
-function classicAfterNext(u, small, max) {
-  if (small && u.tomorrow) return upcomingText(u, max + 1, ", ");
-  const rest = { tomorrow: u.tomorrow, segs: u.segs.slice(1) };
-  if (!rest.segs.length) return u.tomorrow ? "Zítra už žádný další NT" : "Pak už dnes žádný NT";
-  return "Pak NT: " + upcomingText(rest, max, ", ");
-}
-
 /* ======================= panel ======================= */
 function fmtDT(d) { return WD[d.getDay()] + " " + dayMonth(d) + " " + fmt(minuteOfDay(d)); }
 
@@ -997,9 +1009,6 @@ function renderSignals() {
 const MON = ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"];
 const WD_LONG = ["neděle", "pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota"];
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-/* délka v hodinách jako HdoFormat.hours: 600 → "10 h", 630 → "10,5 h", 615 → "10,25 h" */
-const hoursText = min => String(Math.round(min / 60 * 100) / 100).replace(".", ",") + " h";
 
 function renderAppPreview(s) {
   $("exactBtn").classList.toggle("hidden", state.exact);

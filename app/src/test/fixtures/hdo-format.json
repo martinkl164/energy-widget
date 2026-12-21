@@ -1,0 +1,16 @@
+{
+  "about": "Vytváří HdoFormatTest (./gradlew testDebugUnitTest), neupravovat ručně. demo/index.html musí dát totéž: node tools/check_demo.mjs",
+  "hours": [
+    {"minutes": 600, "text": "10 h"},
+    {"minutes": 630, "text": "10,5 h"},
+    {"minutes": 615, "text": "10,25 h"},
+    {"minutes": 0, "text": "0 h"},
+    {"minutes": 1440, "text": "24 h"},
+    {"minutes": 1, "text": "0,02 h"},
+    {"minutes": 5, "text": "0,08 h"},
+    {"minutes": 25, "text": "0,42 h"},
+    {"minutes": 35, "text": "0,58 h"},
+    {"minutes": 440, "text": "7,33 h"},
+    {"minutes": 460, "text": "7,67 h"}
+  ]
+}

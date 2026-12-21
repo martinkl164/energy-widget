@@ -136,7 +136,7 @@ Obrázky do README se nahrávají ze simulátoru: `python tools/capture_images.p
 | `HdoCalendar`, `MainActivity` | obrazovka aplikace s kalendářem |
 | `HdoFormat`, `Segment` | české texty časů a dat; jeden úsek nízkého tarifu ve dni |
 
-`demo/index.html` je ruční přepis stejné logiky do JavaScriptu a drží se v souladu s kódem v Javě.
+`demo/index.html` je ruční přepis stejné logiky do JavaScriptu a drží se v souladu s kódem v Javě. Hlídá to CI: unit testy zapíšou zlaté soubory do `app/src/test/fixtures` a `node tools/check_demo.mjs` ověří, že simulátor dá pro každý scénář stejné texty a velikosti.
 
 ## Vyloučení odpovědnosti
 

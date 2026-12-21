@@ -14,6 +14,8 @@ README, landing page and both guides keep the as-is / own-risk disclaimer and th
 ## Demo mirrors the Java
 demo/index.html is a hand port of HdoSchedule, TariffStatus, TariffBar and the HdoWidget texts. Every change to that logic or text lands in the demo in the same change. After a visual change, regenerate docs/img with `python tools/capture_images.py .` (it drives the installed Edge).
 
+CI checks the port. `./gradlew testDebugUnitTest` rewrites the golden fixtures in app/src/test/fixtures (WidgetModelTest, HdoFormatTest); commit them. Then `node tools/check_demo.mjs` runs the demo's `#region model` block against them and names every mismatched scenario and field. Keep that block plain logic with no DOM; a new test scenario needs a named schedule (`schedule("name", …)`).
+
 ## Releases
 To release: add a CHANGELOG.md section, then run the "Release" workflow with X.Y.Z. versionCode comes from the version (X*10000+Y*100+Z).
 The key in signing/ is permanent so that every update installs over the last one. If signing/ is missing, ask for the offline backup.
