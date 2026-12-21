@@ -118,20 +118,18 @@ public class HdoWidget extends AppWidgetProvider {
                 pictures);
     }
 
-    /** Rozložení tvaru: vysoké tvary mají vlastní (výšku pohledů před Androidem 12 nastaví jen rozložení). */
+    /** Rozložení tvaru (výběr viz {@link WidgetLayouts}). */
     private static int layout(WidgetModel m) {
-        boolean tall = m.form.tall();
-        switch (m.look) {
-            case DIAL:
-                if (m.width() == WidgetModel.Width.SMALL) {
-                    return tall ? R.layout.widget_dial_small_tall : R.layout.widget_dial_small;
-                }
-                if (!tall) return R.layout.widget_dial;
-                return m.width() == WidgetModel.Width.WIDE ? R.layout.widget_dial_wide_tall : R.layout.widget_dial_tall;
-            case COUNTDOWN:
-                return tall ? R.layout.widget_countdown_tall : R.layout.widget_countdown;
-            default:
-                return tall ? R.layout.widget_tall : R.layout.widget;
+        switch (WidgetLayouts.of(m.look, m.form)) {
+            case DIAL_SMALL_TALL: return R.layout.widget_dial_small_tall;
+            case DIAL_SMALL: return R.layout.widget_dial_small;
+            case DIAL: return R.layout.widget_dial;
+            case DIAL_WIDE_TALL: return R.layout.widget_dial_wide_tall;
+            case DIAL_TALL: return R.layout.widget_dial_tall;
+            case COUNTDOWN_TALL: return R.layout.widget_countdown_tall;
+            case COUNTDOWN: return R.layout.widget_countdown;
+            case CLASSIC_TALL: return R.layout.widget_tall;
+            default: return R.layout.widget;
         }
     }
 

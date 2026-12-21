@@ -100,4 +100,6 @@ dependencies {
 // testy přepisují zlaté soubory pro demo (GoldenFixture): smazaný nebo ručně upravený soubor je spustí znovu
 tasks.withType(Test).configureEach {
     outputs.dir(layout.projectDirectory.dir('src/test/fixtures'))
+    // LayoutSizesTest čte rozložení ze zdrojů: změna rozměru v XML musí test spustit znovu
+    inputs.dir(layout.projectDirectory.dir('src/main/res/layout')).withPathSensitivity(PathSensitivity.RELATIVE)
 }
