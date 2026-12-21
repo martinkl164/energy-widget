@@ -2,6 +2,7 @@ package cz.hdo.widget;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import java.io.File;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -16,7 +17,8 @@ import org.w3c.dom.NodeList;
  * Barevného a Odpočtu a průměr kruhu Ciferníku. Rozložení může sloužit víc tvarům (widget.xml všem nízkým
  * Barevného), pak se musí shodovat s tabulkou v každém z nich.
  *
- * <p>Velikosti písma (sp) se nekontrolují: za běhu je přepíše model a v jednom rozložení má víc pohledů
+ * <p>Velikosti písma (textSize v sp) v rozloženích se nekontrolují: jsou jen výchozí a náhled ve výběru widgetů
+ * (widget.xml je initialLayout i previewLayout), za běhu je přepíše model. V jednom rozložení má víc pohledů
  * a každý jiné pole tabulky, takže by nešlo jednoznačně říct, který údaj kam patří.
  */
 public class LayoutSizesTest {
@@ -25,9 +27,9 @@ public class LayoutSizesTest {
     // Gradle spouští testy v adresáři modulu (app/)
     private static final File LAYOUTS = new File("src/main/res/layout");
 
-    private static Document parse(WidgetLayouts layout) throws Exception {
+    private static Document parse(WidgetLayout layout) throws Exception {
         File file = new File(LAYOUTS, layout.fileName + ".xml");
-        assertEquals(file.getAbsolutePath() + " chybí (testy se spouštějí v adresáři modulu app)", true, file.isFile());
+        assertTrue(file.getAbsolutePath() + " chybí (testy se spouštějí v adresáři modulu app)", file.isFile());
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
         return factory.newDocumentBuilder().parse(file);
@@ -43,7 +45,7 @@ public class LayoutSizesTest {
         return null;
     }
 
-    private static void check(WidgetLayouts layout, WidgetStyle look, WidgetModel.Form form, Element view,
+    private static void check(WidgetLayout layout, WidgetStyle look, WidgetModel.Form form, Element view,
                               String id, String attribute, int tableDp, String field) {
         String xml = view.getAttributeNS(ANDROID, attribute);
         assertEquals(layout.fileName + ".xml, pohled " + id + ", android:" + attribute + " (tabulka: " + look
@@ -53,7 +55,7 @@ public class LayoutSizesTest {
     @Test public void barHeightMatchesTheTable() throws Exception {
         for (WidgetStyle look : new WidgetStyle[] {WidgetStyle.CLASSIC, WidgetStyle.COUNTDOWN}) {
             for (WidgetModel.Form form : WidgetModel.Form.values()) {
-                WidgetLayouts layout = WidgetLayouts.of(look, form);
+                WidgetLayout layout = WidgetLayout.of(look, form);
                 Element bar = byId(parse(layout), "@+id/bar");
                 assertNotNull(layout.fileName + ".xml nemá pohled @+id/bar", bar);
                 check(layout, look, form, bar, "@+id/bar", "layout_height", WidgetModel.Sizes.of(look, form).barDp, "barDp");
@@ -63,11 +65,12 @@ public class LayoutSizesTest {
 
     @Test public void dialRingMatchesTheTable() throws Exception {
         for (WidgetModel.Form form : WidgetModel.Form.values()) {
-            WidgetLayouts layout = WidgetLayouts.of(WidgetStyle.DIAL, form);
+            WidgetLayout layout = WidgetLayout.of(WidgetStyle.DIAL, form);
             Element dial = byId(parse(layout), "@+id/dial");
             assertNotNull(layout.fileName + ".xml nemá pohled @+id/dial", dial);
             // kruh určuje jeho rodič, obrázek ho jen vyplní
             Node parent = dial.getParentNode();
+            assertTrue(layout.fileName + ".xml: rodič @+id/dial není pohled", parent instanceof Element);
             Element ring = (Element) parent;
             int dp = WidgetModel.Sizes.of(WidgetStyle.DIAL, form).ringDp;
             check(layout, WidgetStyle.DIAL, form, ring, "(rodič @+id/dial)", "layout_width", dp, "ringDp");

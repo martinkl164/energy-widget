@@ -95,14 +95,14 @@ abstract class GenerateWidgetSizes extends DefaultTask {
     @OutputDirectory
     abstract DirectoryProperty getOutputDir()
 
-    // pole tabulky podle vzhledu: sp jsou float, dp a počty int
+    // pole tabulky podle vzhledu: float: velikosti písma (sp), int: rozměry (dp) a počty
     static final Map<String, Map<String, List<String>>> FIELDS = [
-            classic  : [sp: ['titleSp', 'headlineSp', 'noTodaySp', 'listSp'],
-                        dp: ['barDp', 'periods', 'laterPeriods']],
-            dial     : [sp: ['ringLabelSp', 'ringLabelLongSp', 'ringTimeSp', 'titleSp', 'headlineSp', 'listSp'],
-                        dp: ['ringDp', 'periods']],
-            countdown: [sp: ['titleSp', 'cornerSp', 'headlinePrefixSp', 'headlineSp', 'subSp', 'axisSp', 'listSp'],
-                        dp: ['barDp']],
+            classic  : [float: ['titleSp', 'headlineSp', 'noTodaySp', 'listSp'],
+                        int: ['barDp', 'periods', 'laterPeriods']],
+            dial     : [float: ['ringLabelSp', 'ringLabelLongSp', 'ringTimeSp', 'titleSp', 'headlineSp', 'listSp'],
+                        int: ['ringDp', 'periods']],
+            countdown: [float: ['titleSp', 'cornerSp', 'headlinePrefixSp', 'headlineSp', 'subSp', 'axisSp', 'listSp'],
+                        int: ['barDp']],
     ]
     static final List<String> FORMS = ['small', 'medium', 'wide'].collectMany { w -> ['compact', 'tall'].collect { h -> w + '.' + h } }
 
@@ -167,13 +167,13 @@ abstract class GenerateWidgetSizes extends DefaultTask {
                 def row = rows[form]
                 if (row == null) fail(file.name, "sizes.${look}: chybí tvar '${form}'")
                 def where = "sizes.${look}.${form}"
-                (row.keySet() - fields.sp - fields.dp - ['note']).each { fail(file.name, "${where}: neznámé pole '${it}'") }
+                (row.keySet() - fields.float - fields.int - ['note']).each { fail(file.name, "${where}: neznámé pole '${it}'") }
                 src << "        z = new WidgetModel.Sizes();\n"
-                fields.sp.each { f ->
+                fields.float.each { f ->
                     if (!(row[f] instanceof Number)) fail(file.name, "${where}: pole '${f}' chybí nebo není číslo")
                     src << "        z.${f} = ${row[f]}f;\n"
                 }
-                fields.dp.each { f ->
+                fields.int.each { f ->
                     if (!(row[f] instanceof Integer)) fail(file.name, "${where}: pole '${f}' chybí nebo není celé číslo")
                     src << "        z.${f} = ${row[f]};\n"
                 }

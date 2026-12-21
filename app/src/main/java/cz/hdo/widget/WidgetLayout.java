@@ -5,7 +5,7 @@ package cz.hdo.widget;
  * že pevné rozměry v rozloženích sedí s tabulkou velikostí (viz LayoutSizesTest); {@link HdoWidget}
  * z výsledku jen vybere {@code R.layout}.
  */
-enum WidgetLayouts {
+enum WidgetLayout {
     CLASSIC("widget"), CLASSIC_TALL("widget_tall"),
     DIAL("widget_dial"), DIAL_TALL("widget_dial_tall"), DIAL_WIDE_TALL("widget_dial_wide_tall"),
     DIAL_SMALL("widget_dial_small"), DIAL_SMALL_TALL("widget_dial_small_tall"),
@@ -14,12 +14,12 @@ enum WidgetLayouts {
     /** Název souboru v res/layout bez „.xml“. */
     final String fileName;
 
-    WidgetLayouts(String fileName) {
+    WidgetLayout(String fileName) {
         this.fileName = fileName;
     }
 
     /** Rozložení tvaru: vysoké tvary mají vlastní (výšku pohledů před Androidem 12 nastaví jen rozložení). */
-    static WidgetLayouts of(WidgetStyle look, WidgetModel.Form form) {
+    static WidgetLayout of(WidgetStyle look, WidgetModel.Form form) {
         boolean tall = form.tall();
         switch (look) {
             case DIAL:

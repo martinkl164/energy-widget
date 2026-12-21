@@ -16,7 +16,7 @@ demo/index.html is a hand port of HdoSchedule, TariffStatus, TariffBar and the H
 
 CI checks the port. `./gradlew testDebugUnitTest` rewrites the golden fixtures in app/src/test/fixtures (WidgetModelTest, HdoFormatTest); commit them. Then `node tools/check_demo.mjs` runs the demo's `#region model` block against them and names every mismatched scenario and field. Keep that block plain logic with no DOM; a new test scenario needs a named schedule (`schedule("name", …)`).
 
-Sizes (text sp, bar dp, ring dp, period counts, min widths) live only in `demo/widget-sizes.js`: strict JSON in a one-line JS assignment. The demo loads it with a script tag, Gradle generates `WidgetSizesTable.java` from it for `WidgetModel.Sizes`, and `LayoutSizesTest` checks the fixed dp values in the layout XML against it. Change a size there, never in two places.
+Sizes (text sp, bar dp, ring dp, period counts, min widths) live only in `demo/widget-sizes.js`: strict JSON in a one-line JS assignment. The demo loads it with a script tag, Gradle generates `WidgetSizesTable.java` from it for `WidgetModel.Sizes`, and `LayoutSizesTest` checks the fixed dp values in the layout XML against it. It is the single source for everything the widget renders at runtime and for the fixed dp in the layouts; the `textSize` sp in layout XML are only defaults and the widget-picker preview (widget.xml), overridden at runtime and not checked. Change a size there, never in two places.
 
 ## Releases
 To release: add a CHANGELOG.md section, then run the "Release" workflow with X.Y.Z. versionCode comes from the version (X*10000+Y*100+Z).

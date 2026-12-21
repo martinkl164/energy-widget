@@ -118,19 +118,19 @@ public class HdoWidget extends AppWidgetProvider {
                 pictures);
     }
 
-    /** Rozložení tvaru (výběr viz {@link WidgetLayouts}). */
+    /** Rozložení tvaru (výběr viz {@link WidgetLayout}); nová hodnota bez rozložení se nepřeloží. */
     private static int layout(WidgetModel m) {
-        switch (WidgetLayouts.of(m.look, m.form)) {
-            case DIAL_SMALL_TALL: return R.layout.widget_dial_small_tall;
-            case DIAL_SMALL: return R.layout.widget_dial_small;
-            case DIAL: return R.layout.widget_dial;
-            case DIAL_WIDE_TALL: return R.layout.widget_dial_wide_tall;
-            case DIAL_TALL: return R.layout.widget_dial_tall;
-            case COUNTDOWN_TALL: return R.layout.widget_countdown_tall;
-            case COUNTDOWN: return R.layout.widget_countdown;
-            case CLASSIC_TALL: return R.layout.widget_tall;
-            default: return R.layout.widget;
-        }
+        return switch (WidgetLayout.of(m.look, m.form)) {
+            case CLASSIC -> R.layout.widget;
+            case CLASSIC_TALL -> R.layout.widget_tall;
+            case DIAL -> R.layout.widget_dial;
+            case DIAL_TALL -> R.layout.widget_dial_tall;
+            case DIAL_WIDE_TALL -> R.layout.widget_dial_wide_tall;
+            case DIAL_SMALL -> R.layout.widget_dial_small;
+            case DIAL_SMALL_TALL -> R.layout.widget_dial_small_tall;
+            case COUNTDOWN -> R.layout.widget_countdown;
+            case COUNTDOWN_TALL -> R.layout.widget_countdown_tall;
+        };
     }
 
     private static RemoteViews render(Context context, WidgetModel m, Pictures pictures) {
