@@ -3,9 +3,9 @@ name: Test
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', '*.html', '*.pdf', 'docs/**', 'demo/**', 'tools/**']
+    paths-ignore: ['**.md', '*.html', '*.pdf', 'docs/**', 'tools/*.py']
   pull_request:
-    paths-ignore: ['**.md', '*.html', '*.pdf', 'docs/**', 'demo/**', 'tools/**']
+    paths-ignore: ['**.md', '*.html', '*.pdf', 'docs/**', 'tools/*.py']
 
 permissions:
   contents: read
@@ -22,3 +22,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Unit tests and debug build
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+      # The unit tests have just rewritten app/src/test/fixtures from the Java; the demo must give the same.
+      - name: Simulator matches the widget model
+        run: node tools/check_demo.mjs
+      - name: Fixtures are committed
+        run: |
+          if [ -n "$(git status --porcelain -- app/src/test/fixtures)" ]; then
+            echo "::error::The unit tests changed app/src/test/fixtures. Run ./gradlew testDebugUnitTest and commit the fixtures."
+            git status --short -- app/src/test/fixtures
+            git --no-pager diff --stat -- app/src/test/fixtures
+            exit 1
+          fi

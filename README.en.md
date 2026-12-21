@@ -138,7 +138,7 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 | `HdoCalendar`, `MainActivity` | the app screen with the calendar |
 | `HdoFormat`, `Segment` | Czech time and date texts; one low-tariff block of a day |
 
-`demo/index.html` is a hand port of the same logic to JavaScript and is kept in sync with the Java code.
+`demo/index.html` is a hand port of the same logic to JavaScript and is kept in sync with the Java code. CI checks this: the unit tests write golden fixtures to `app/src/test/fixtures`, and `node tools/check_demo.mjs` verifies that the simulator gives the same texts and sizes for every scenario.
 
 ## Disclaimer
 
