@@ -101,7 +101,7 @@ public class MainActivity extends Activity {
         setupTitle = findViewById(R.id.setup_title);
         updateBanner = findViewById(R.id.update_banner);
 
-        ean.setText(HdoStore.ean(this));
+        ean.setText(HdoStore.schedules(this).ean());
         showVersion();
         showUpdateBanner(); // z uložené kontroly, tedy hned a i bez internetu
 
@@ -329,7 +329,7 @@ public class MainActivity extends Activity {
             boolean ok = false;
             try {
                 List<SignalRow> rows = session.fetchRows(eanText, code);
-                HdoStore.saveDownload(this, eanText, rows);
+                HdoStore.schedules(this).saveDownload(eanText, rows);
                 result = "Staženo.";
                 ok = true;
             } catch (CezApi.CezException e) {
@@ -354,7 +354,8 @@ public class MainActivity extends Activity {
     }
 
     private void refreshSignalPicker() {
-        List<String> names = SignalRow.signalNames(HdoStore.rows(this));
+        ScheduleSource source = HdoStore.schedules(this);
+        List<String> names = source.signals();
         signalBox.setVisibility(names.size() > 1 ? View.VISIBLE : View.GONE);
         if (names.size() < 2) return;
 
@@ -362,11 +363,11 @@ public class MainActivity extends Activity {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         signalSpinner.setOnItemSelectedListener(null);
         signalSpinner.setAdapter(adapter);
-        signalSpinner.setSelection(Math.max(names.indexOf(HdoStore.selectedSignal(this)), 0), false);
+        signalSpinner.setSelection(Math.max(names.indexOf(source.selectedSignal()), 0), false);
         signalSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-                HdoStore.saveSelectedSignal(MainActivity.this, names.get(pos));
+                source.selectSignal(names.get(pos));
                 onDataChanged();
             }
 
@@ -396,7 +397,7 @@ public class MainActivity extends Activity {
     }
 
     private void showCalendar() {
-        HdoSchedule s = HdoStore.load(this);
+        HdoSchedule s = HdoStore.schedules(this).schedule();
         LocalDateTime now = LocalDateTime.now();
         CalendarModel model = CalendarModel.of(s, now);
         HdoCalendar.renderStatus(statusBox, model);

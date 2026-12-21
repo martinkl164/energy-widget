@@ -21,7 +21,7 @@ final class SignalRow {
     }
 
     /**
-     * Řádek {signal, datum, casy}, jak ho vrací ČEZ i jak ho ukládá {@link HdoStore}.
+     * Řádek {signal, datum, casy}, jak ho vrací ČEZ i jak ho ukládá {@link ScheduleSource}.
      * @throws RuntimeException při nečitelném datu
      */
     static SignalRow fromJson(JSONObject o) {
