@@ -314,16 +314,13 @@ public class MainActivity extends Activity {
     }
 
     private void downloadTimes() {
-        String eanText = ean.getText().toString().replaceAll("\\s", "");
-        String code = captchaCode.getText().toString().trim();
-        if (!eanText.matches("\\d{18}")) {
-            setMessage("EAN má 18 číslic a začíná 8591824… Najdete ho na faktuře nebo ve smlouvě.", Tone.ERROR);
+        DownloadInput input = DownloadInput.check(ean.getText().toString(), captchaCode.getText().toString());
+        if (!input.isValid()) {
+            setMessage(input.error, Tone.ERROR);
             return;
         }
-        if (code.isEmpty()) {
-            setMessage("Opište kód z obrázku.", Tone.ERROR);
-            return;
-        }
+        String eanText = input.ean;
+        String code = input.captcha;
         CezApi session = cezSession;
         download.setEnabled(false);
         setMessage("Stahuji časy od ČEZ…", Tone.INFO);
