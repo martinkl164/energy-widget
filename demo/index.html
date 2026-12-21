@@ -374,6 +374,7 @@
   </section>
 </main>
 
+<script src="widget-sizes.js"></script>
 <script>
 /* #region model – jen čistá logika bez stránky: tools/check_demo.mjs ji spouští v Node proti zlatým souborům z testů Javy */
 
@@ -508,10 +509,12 @@ function tariffStatus(s, now) {
 
 /* ======================= model widgetu (port z WidgetModel.java) ======================= */
 /* Co widget ukáže: tvar podle šířky a výšky, texty, viditelnost, velikosti písma. Vykreslení jen přenese model. */
+/* Velikosti (písmo, pruh, kruh, počty úseků, nejmenší šířky a výška) jsou jen v widget-sizes.js, který čte i Java
+   (Gradle z něj generuje WidgetSizesTable); stránka ho načte před tímto skriptem a tools/check_demo.mjs před modelem. */
 /** šířky (dp), od kterých se tvar vzhledu vejde (WidgetModel.minWidthDp) */
-const MIN_WIDTH = { classic: { medium: 210, wide: 300 }, dial: { medium: 270, wide: 315 }, countdown: { medium: 265, wide: 300 } };
+const MIN_WIDTH = WIDGET_SIZES.minWidthDp;
 /** výška (dp), od které widget dostane vysoký tvar (WidgetModel.TALL_MIN_HEIGHT_DP) */
-const TALL_MIN_HEIGHT = 165;
+const TALL_MIN_HEIGHT = WIDGET_SIZES.tallMinHeightDp;
 /**
  * Tvar widgetu (WidgetModel.form): šířka "small" (2×2), "medium" (3×2), "wide" (4×2) × výška "compact" | "tall".
  * Neznámá šířka (0) je 3×2, neznámá výška nízká. Velké písmo v systému (fontScale nad 1) rozměry zmenší:
@@ -523,45 +526,8 @@ function form(k, widthDp, heightDp, fontScale = 1) {
   return { width, height: heightDp > 0 && h >= TALL_MIN_HEIGHT ? "tall" : "compact" };
 }
 
-/*
- * Velikosti pro každý tvar, jedna tabulka na vzhled (WidgetModel.Sizes). Klíč je "šířka.výška".
- * Nízké tvary mají velikosti 1.4.0; vysoké mají časy a data aspoň 14 sp a osu aspoň 12 sp.
- * Rozměry v dp (pruh, kruh) mají stejné i rozložení res/layout/*.xml; pruh je ve všech vysokých tvarech vzhledu stejný
- * (výšku pohledu před Androidem 12 nastaví jen rozložení).
- */
-const SIZES = {
-  classic: {
-    // titleSp nadpis, headlineSp čas přepnutí (noTodaySp výzva bez dat), listSp řádek pod pruhem, barDp pruh,
-    // periods úseků v NT, laterPeriods úseků po nejbližším ve VT
-    "small.compact":  { titleSp: 20, headlineSp: 19, noTodaySp: 16, listSp: 12, barDp: 20, periods: 2, laterPeriods: 1 },
-    "medium.compact": { titleSp: 20, headlineSp: 19, noTodaySp: 16, listSp: 12, barDp: 20, periods: 3, laterPeriods: 2 },
-    "wide.compact":   { titleSp: 20, headlineSp: 19, noTodaySp: 16, listSp: 12, barDp: 20, periods: 4, laterPeriods: 3 },
-    "small.tall":     { titleSp: 20, headlineSp: 20, noTodaySp: 17, listSp: 14, barDp: 26, periods: 2, laterPeriods: 1 },
-    "medium.tall":    { titleSp: 22, headlineSp: 24, noTodaySp: 18, listSp: 14, barDp: 26, periods: 2, laterPeriods: 1 },
-    "wide.tall":      { titleSp: 22, headlineSp: 28, noTodaySp: 20, listSp: 16, barDp: 26, periods: 4, laterPeriods: 3 },
-  },
-  dial: {
-    // ringDp kruh, ringLabelSp popisek v kruhu (ringLabelLongSp delší popisek 2×2), ringTimeSp čas v kruhu,
-    // titleSp štítek, headlineSp zbývající čas, listSp úseky, periods úseků
-    "small.compact":  { ringDp: 96, ringLabelSp: 11, ringLabelLongSp: 9, ringTimeSp: 18, titleSp: 11, headlineSp: 13, listSp: 12, periods: 2 },
-    "medium.compact": { ringDp: 104, ringLabelSp: 10, ringLabelLongSp: 10, ringTimeSp: 20, titleSp: 11, headlineSp: 15, listSp: 12, periods: 2 },
-    // 4×2: větší text vedle kruhu; v 1.4.0 20/13 sp, to se při 150 dp nevešlo (4 řádky úseků přetekly kartu)
-    "wide.compact":   { ringDp: 104, ringLabelSp: 10, ringLabelLongSp: 10, ringTimeSp: 20, titleSp: 11, headlineSp: 18, listSp: 12, periods: 2 },
-    "small.tall":     { ringDp: 100, ringLabelSp: 12, ringLabelLongSp: 10, ringTimeSp: 22, titleSp: 11, headlineSp: 15, listSp: 14, periods: 2 },
-    "medium.tall":    { ringDp: 104, ringLabelSp: 11, ringLabelLongSp: 11, ringTimeSp: 22, titleSp: 12, headlineSp: 16, listSp: 14, periods: 2 },
-    "wide.tall":      { ringDp: 120, ringLabelSp: 12, ringLabelLongSp: 12, ringTimeSp: 26, titleSp: 13, headlineSp: 18, listSp: 14, periods: 2 },
-  },
-  countdown: {
-    // titleSp štítek, cornerSp roh, headlinePrefixSp „ještě“, headlineSp odpočet, subSp „do …“, barDp pruh, axisSp osa,
-    // listSp varování a kontext bez dat
-    "small.compact":  { titleSp: 11, cornerSp: 12, headlinePrefixSp: 13, headlineSp: 22, subSp: 12, barDp: 14, axisSp: 10, listSp: 12 },
-    "medium.compact": { titleSp: 11, cornerSp: 12, headlinePrefixSp: 15, headlineSp: 30, subSp: 13, barDp: 14, axisSp: 10, listSp: 12 },
-    "wide.compact":   { titleSp: 11, cornerSp: 12, headlinePrefixSp: 15, headlineSp: 30, subSp: 13, barDp: 14, axisSp: 10, listSp: 12 },
-    "small.tall":     { titleSp: 12, cornerSp: 14, headlinePrefixSp: 14, headlineSp: 24, subSp: 14, barDp: 20, axisSp: 12, listSp: 14 },
-    "medium.tall":    { titleSp: 11, cornerSp: 14, headlinePrefixSp: 17, headlineSp: 34, subSp: 16, barDp: 20, axisSp: 12, listSp: 14 },
-    "wide.tall":      { titleSp: 12, cornerSp: 14, headlinePrefixSp: 20, headlineSp: 40, subSp: 18, barDp: 20, axisSp: 13, listSp: 15 },
-  },
-};
+/* Velikosti pro každý tvar (WidgetModel.Sizes) z widget-sizes.js; klíč je "šířka.výška" (např. "medium.tall"). */
+const SIZES = WIDGET_SIZES.sizes;
 
 /* bez dnešních dat: co se stalo, co udělat, kontext; společné všem vzhledům (WidgetModel.NoToday) */
 const NO_TODAY = {

@@ -35,6 +35,9 @@ function loadModel() {
   }
   const lineOffset = html.slice(0, start).split("\n").length - 1;
   const context = vm.createContext({});
+  // the page loads demo/widget-sizes.js (the one size table, which Gradle turns into Java too) before its script
+  const sizesFile = join(repo, "demo", "widget-sizes.js");
+  vm.runInContext(readFileSync(sizesFile, "utf8"), context, { filename: "demo/widget-sizes.js" });
   vm.runInContext(html.slice(start, end), context, { filename: "demo/index.html", lineOffset });
   return vm.runInContext("({ Schedule, form, widgetModel, hoursText })", context);
 }
