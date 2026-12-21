@@ -16,12 +16,14 @@ Changes not released yet go under `## Další verze (nevydáno)` at the top. Bef
 - Barevný má široké rozložení 4×2 a vypíše v něm víc úseků NT. Odpočet má na vysoké ploše 4×2 větší odpočet.
 - Při velkém písmu v systému widget zvolí menší rozložení, ve kterém se text vejde celý.
 - Ciferník nezalomí zbývající čas uprostřed („ještě 1 h / 25 min“).
+- Co je nového v aplikaci: odrážky jsou zase pod sebou, už neujíždějí každá o kus víc doprava.
 
 **What's new**
 - The widget makes better use of taller space, such as 4×2 on Samsung phones with Android 12 and newer: larger times, periods and dates, content reaching from the top to the bottom edge, and nothing cut off.
 - Barevný has a wide 4×2 layout that lists more low-tariff periods. On a tall 4×2, Odpočet shows a larger countdown.
 - With a large system font, the widget picks a smaller layout in which the text fits in full.
 - Ciferník no longer breaks the remaining time in the middle ("ještě 1 h / 25 min").
+- Co je nového in the app: the bullets line up again instead of each one moving further to the right.
 
 ## 1.4.0 – 2026-12-21
 
