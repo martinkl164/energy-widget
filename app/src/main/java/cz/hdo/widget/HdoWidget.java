@@ -77,7 +77,7 @@ public class HdoWidget extends AppWidgetProvider {
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, HdoWidget.class));
         if (ids.length == 0) return;
 
-        HdoSchedule schedule = HdoStore.load(context);
+        HdoSchedule schedule = HdoStore.schedules(context).schedule();
         WidgetStyle look = HdoStore.widgetStyle(context);
         LocalDateTime now = LocalDateTime.now();
         TariffStatus status = TariffStatus.of(schedule, now);

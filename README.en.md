@@ -126,7 +126,8 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 |---|---|
 | `CezApi` | downloads the CAPTCHA and the low-tariff times from ČEZ; reads ČEZ's date formats |
 | `SignalRow` | one row of times (signal, date, times), read from ČEZ's answer and from the saved data |
-| `HdoStore` | saved rows, EAN, the chosen signal and the widget look |
+| `ScheduleSource` | saved rows, EAN and the chosen signal; parses the schedule from them once and keeps it; no Android, unit-tested |
+| `HdoStore` | the file of saved data on the phone: the widget look, the update check and the storage for `ScheduleSource` |
 | `HdoSchedule` | low-tariff blocks per day: is it on now, next switch, gaps in the data |
 | `TariffStatus` | one status for the widget and the calendar: text, next redraw, data ending |
 | `TariffBar` | draws the day bar (widget and calendar) |

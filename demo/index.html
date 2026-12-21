@@ -1008,7 +1008,7 @@ function download() {
     if (code.toUpperCase() !== state.captcha) { setMsg("Kód z obrázku nesouhlasí. Opište prosím nový."); newCaptcha(); return; }
     state.ean = ean;
     state.signals = fakeCez(dayStart(state.now), 7);
-    // zvolený signál zůstane, pokud v nových datech je; jinak první (port z HdoStore.saveDownload)
+    // zvolený signál zůstane, pokud v nových datech je; jinak první (port z ScheduleSource.saveDownload)
     const names = signalNames(state.signals);
     if (!names.includes(state.signal)) state.signal = names[0];
     setMsg("Staženo.", "ok");
