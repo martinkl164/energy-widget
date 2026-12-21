@@ -3,7 +3,6 @@ package cz.hdo.widget;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -16,7 +15,6 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 
@@ -34,9 +32,6 @@ public final class CezApi {
     // Portál bez prohlížečového User-Agentu odpoví HTML „iView is not compatible with your browser“.
     private static final String BROWSER_USER_AGENT = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 "
             + "(KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
-
-    private static final String MSG_BAD_CAPTCHA = "Kód z obrázku nesouhlasí. Opište prosím nový.";
-    private static final String MSG_BAD_REQUEST = "ČEZ dotaz odmítl. Zkontrolujte EAN a opište nový kód.";
 
     /** Chyba, kterou hlásí ČEZ (text je určený uživateli). */
     public static final class CezException extends Exception {
@@ -85,63 +80,14 @@ public final class CezApi {
             InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
             String text = in == null ? "" : new String(readAll(in), StandardCharsets.UTF_8);
 
-            JSONObject json;
-            try {
-                json = new JSONObject(text);
-            } catch (JSONException e) {
-                throw new CezException("ČEZ vrátil nečekanou odpověď (HTTP " + code + ").");
-            }
-
-            String errorText = null;
-            JSONArray flash = json.optJSONArray("flashMessages");
-            if (flash != null) {
-                for (int i = 0; i < flash.length(); i++) {
-                    JSONObject m = flash.optJSONObject(i);
-                    if (m == null) continue;
-                    if (m.optString("key").startsWith("CPT")) throw new CezException(MSG_BAD_CAPTCHA);
-                    if ("ERROR".equals(m.optString("type")) && errorText == null) {
-                        errorText = m.optString("text", null);
-                    }
-                }
-            }
-            if (code != 200) {
-                if (errorText != null) throw new CezException(errorText);
-                // 400 bez vysvětlení: ČEZ tak odmítá špatný kód i nesmyslný EAN, nedá se rozlišit.
-                throw new CezException(code == 400 ? MSG_BAD_REQUEST : "ČEZ vrátil chybu HTTP " + code + ".");
-            }
-
-            List<SignalRow> rows = SignalRow.listFromJson(signalsArray(json));
-            if (rows.isEmpty()) {
-                throw new CezException(errorText != null ? errorText
-                        : "Pro tento EAN ČEZ nevrátil žádné časy HDO. Zkontrolujte EAN.");
-            }
-            return rows;
+            CezResponse response = CezResponse.parse(code, text);
+            if (!response.isOk()) throw new CezException(response.errorMessage);
+            return response.rows;
         } catch (JSONException e) {
             throw new IOException(e);
         } finally {
             c.disconnect();
         }
-    }
-
-    /** Pole "signals" z odpovědi: {"data":{"signals":[…]}} nebo {"data":{"data":{"signals":[…]}}}. */
-    private static JSONArray signalsArray(JSONObject response) {
-        JSONObject data = response.optJSONObject("data");
-        if (data == null) return null;
-        JSONArray signals = data.optJSONArray("signals");
-        if (signals != null) return signals;
-        JSONObject inner = data.optJSONObject("data");
-        return inner == null ? null : inner.optJSONArray("signals");
-    }
-
-    /** Datum z API: "17.12.2026", "1.2.2026", "17.12.26" nebo "2026-12-17". */
-    static LocalDate parseDate(String s) {
-        s = s.trim();
-        if (s.matches("\\d{4}-\\d{2}-\\d{2}.*")) return LocalDate.parse(s.substring(0, 10));
-        String[] p = s.split("\\.");
-        if (p.length < 3) throw new IllegalArgumentException("Neznámý formát data: " + s);
-        int year = Integer.parseInt(p[2].trim().split("\\s")[0]);
-        if (year < 100) year += 2000;
-        return LocalDate.of(year, Integer.parseInt(p[1].trim()), Integer.parseInt(p[0].trim()));
     }
 
     private static HttpURLConnection open(URL url) throws IOException {

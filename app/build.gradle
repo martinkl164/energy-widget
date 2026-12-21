@@ -92,6 +92,9 @@ androidComponents {
 
 dependencies {
     testImplementation 'junit:junit:4.13.2'
+    // org.json v android.jar je v testech na JVM jen prázdná „not mocked“ kostra; skutečná knihovna dovolí
+    // testovat čtení odpovědi ČEZ (CezResponse) na opravdovém JSONu.
+    testImplementation 'org.json:json:20240303'
 }
 
 // testy přepisují zlaté soubory pro demo (GoldenFixture): smazaný nebo ručně upravený soubor je spustí znovu

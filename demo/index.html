@@ -420,7 +420,7 @@ function parseCasy(text) {
   return day;
 }
 
-/** datum z API (port z CezApi.parseDate): "17.12.2026", "1.2.2026", "17.12.26" nebo "2026-12-17" */
+/** datum z API (port z SignalRow.parseDate): "17.12.2026", "1.2.2026", "17.12.26" nebo "2026-12-17" */
 function parseDatum(s) {
   s = s.trim();
   const bad = () => { throw new Error("Neznámý formát data: " + s); };

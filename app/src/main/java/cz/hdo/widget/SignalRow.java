@@ -26,8 +26,19 @@ final class SignalRow {
      */
     static SignalRow fromJson(JSONObject o) {
         return new SignalRow(o.optString("signal", ""),
-                CezApi.parseDate(o.optString("datum", "")),
+                parseDate(o.optString("datum", "")),
                 o.optString("casy", ""));
+    }
+
+    /** Datum z API: "17.12.2026", "1.2.2026", "17.12.26" nebo "2026-12-17". */
+    static LocalDate parseDate(String s) {
+        s = s.trim();
+        if (s.matches("\\d{4}-\\d{2}-\\d{2}.*")) return LocalDate.parse(s.substring(0, 10));
+        String[] p = s.split("\\.");
+        if (p.length < 3) throw new IllegalArgumentException("Neznámý formát data: " + s);
+        int year = Integer.parseInt(p[2].trim().split("\\s")[0]);
+        if (year < 100) year += 2000;
+        return LocalDate.of(year, Integer.parseInt(p[1].trim()), Integer.parseInt(p[0].trim()));
     }
 
     /** Řádky z pole JSON; řádky s nečitelným datem přeskočí. */
