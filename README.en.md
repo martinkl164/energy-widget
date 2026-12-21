@@ -30,7 +30,7 @@ The switching times change every day, and ČEZ publishes them only about a week 
 The widget has three looks. Pick one in the app under the ⋮ menu → Vzhled widgetu; the choice applies to every widget on the home screen.
 
 <p align="center">
-  <img src="docs/img/looks.png" width="840" alt="The three widget looks in low tariff: Barevný (a green card with the day bar), Ciferník (a dark card with a 24-hour ring showing 14:30) and Odpočet (a light card with a big “ještě 1 h”)">
+  <img src="docs/img/looks.png" width="840" alt="The three widget looks at 4×2 on a tall home screen, in low tariff: Barevný (a green card with the day bar), Ciferník (a dark card with a 24-hour ring showing 14:30) and Odpočet (a light card with a big “ještě 1 h”)">
 </p>
 
 - **Barevný** (coloured): the whole card in the tariff's colour, the day bar and the next low-tariff periods (the original look).

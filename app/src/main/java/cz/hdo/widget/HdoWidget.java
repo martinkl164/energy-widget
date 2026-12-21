@@ -34,7 +34,11 @@ public class HdoWidget extends AppWidgetProvider {
 
     private static final int BAR_W = 720, BAR_H = 48;
     private static final int COUNTDOWN_BAR_H = 42;
-    /** Výška pruhu v obrázku na 1 dp (obrázek se roztáhne na výšku pohledu z rozložení). */
+    /**
+     * Pruh je navržený v BAR_W × BAR_H px pro 20 dp vysoký a asi 300 dp široký pohled (2,4 px na dp), kruh v DIAL_PX.
+     * Na hustší obrazovce (S25 Ultra QHD+: 3,5 px na dp) se oba nakreslí úměrně větší, ať zůstanou ostré
+     * i v největším tvaru. Výška pruhu v obrázku na 1 dp (obrázek se roztáhne na výšku pohledu z rozložení):
+     */
     private static final float BAR_PX_PER_DP = BAR_H / 20f, COUNTDOWN_BAR_PX_PER_DP = COUNTDOWN_BAR_H / 14f;
     private static final int[] AXIS = {R.id.axis0, R.id.axis6, R.id.axis12, R.id.axis18, R.id.axis24};
     private static final int DIAL_PX = 360;
@@ -263,12 +267,15 @@ public class HdoWidget extends AppWidgetProvider {
     private static final class Pictures {
         Bitmap compactBar, tallBar, dial, emptyDial;
         String description;
+        /** Kolikrát větší než návrh: hustota obrazovky proti 2,4 px na dp, nikdy menší než návrh. */
+        final float scale;
 
         Bitmap bar(WidgetModel.Form f) {
             return f.tall() ? tallBar : compactBar;
         }
 
         Pictures(Context context, WidgetStyle look, HdoSchedule s, TariffStatus status, LocalDateTime now) {
+            scale = Math.max(1f, context.getResources().getDisplayMetrics().density / BAR_PX_PER_DP);
             if (!status.hasToday()) {
                 if (look == WidgetStyle.DIAL) emptyDial = dial(context, null, null);
                 return;
@@ -286,10 +293,11 @@ public class HdoWidget extends AppWidgetProvider {
                     for (WidgetModel.Form f : new WidgetModel.Form[] {
                             WidgetModel.Form.MEDIUM_COMPACT, WidgetModel.Form.MEDIUM_TALL}) {
                         int barDp = WidgetModel.Sizes.of(look, f).barDp;
-                        int h = Math.round(barDp * (countdown ? COUNTDOWN_BAR_PX_PER_DP : BAR_PX_PER_DP));
-                        Bitmap b = Bitmap.createBitmap(BAR_W, h, Bitmap.Config.ARGB_8888);
-                        TariffBar.draw(new Canvas(b), BAR_W, h, s.segments(today), minute,
-                                countdown ? countdownBarStyle(context, h) : classicBarStyle(context, low, h));
+                        int w = Math.round(BAR_W * scale);
+                        int h = Math.round(barDp * (countdown ? COUNTDOWN_BAR_PX_PER_DP : BAR_PX_PER_DP) * scale);
+                        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                        TariffBar.draw(new Canvas(b), w, h, s.segments(today), minute,
+                                countdown ? countdownBarStyle(context, h, scale) : classicBarStyle(context, low, h, scale));
                         if (f.tall()) tallBar = b;
                         else compactBar = b;
                     }
@@ -303,13 +311,22 @@ public class HdoWidget extends AppWidgetProvider {
             c.segment = context.getColor(R.color.dial_segment);
             c.dot = context.getColor(R.color.dial_dot);
             c.dotOutline = context.getColor(R.color.dial_dot_outline);
-            Bitmap b = Bitmap.createBitmap(DIAL_PX, DIAL_PX, Bitmap.Config.ARGB_8888);
-            TariffDial.draw(new Canvas(b), DIAL_PX, segments, minute, c);
+            // největší kruh ze všech tvarů v px obrazovky, aspoň návrh
+            int px = Math.max(DIAL_PX, Math.round(maxRingDp() * context.getResources().getDisplayMetrics().density));
+            Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+            TariffDial.draw(new Canvas(b), px, segments, minute, c);
             return b;
         }
     }
 
-    private static TariffBar.Style classicBarStyle(Context context, boolean low, int heightPx) {
+    private static int maxRingDp() {
+        int max = 0;
+        for (WidgetModel.Form f : WidgetModel.Form.values()) max = Math.max(max, WidgetModel.Sizes.of(WidgetStyle.DIAL, f).ringDp);
+        return max;
+    }
+
+    /** Pruh Barevného; heightPx výška obrázku, k zvětšení návrhu (rysky a čára „teď“ v px návrhu × k). */
+    private static TariffBar.Style classicBarStyle(Context context, boolean low, int heightPx, float k) {
         TariffBar.Style st = new TariffBar.Style();
         int segment = context.getColor(low ? R.color.classic_bar_segment_low : R.color.tariff_low_light);
         st.trackColor = context.getColor(R.color.classic_bar_track);
@@ -318,33 +335,34 @@ public class HdoWidget extends AppWidgetProvider {
         st.tickColor = context.getColor(R.color.classic_bar_tick);
         st.markerColor = context.getColor(R.color.classic_bar_marker);
         st.markerOutlineColor = context.getColor(R.color.classic_bar_marker_outline);
-        st.trackHeight = 28f * heightPx / BAR_H;
-        st.tickWidth = 2;
-        st.tickInset = 6;
-        st.markerWidth = 4;
-        st.markerOutline = 2;
-        st.markerRadius = 2;
+        st.trackHeight = heightPx * 28f / BAR_H; // stopa 28 ze 48 px, zbytek je pro čáru „teď“
+        st.tickWidth = 2 * k;
+        st.tickInset = 6 * k;
+        st.markerWidth = 4 * k;
+        st.markerOutline = 2 * k;
+        st.markerRadius = 2 * k;
         st.pastFade = 0.55f;
-        st.minSegmentWidth = 6;
+        st.minSegmentWidth = 6 * k;
         return st;
     }
 
-    private static TariffBar.Style countdownBarStyle(Context context, int heightPx) {
+    /** Pruh Odpočtu; heightPx výška obrázku, k zvětšení návrhu. */
+    private static TariffBar.Style countdownBarStyle(Context context, int heightPx, float k) {
         TariffBar.Style st = new TariffBar.Style();
         st.trackColor = context.getColor(R.color.countdown_bar_track);
         st.segmentColor = context.getColor(R.color.tariff_low);
         st.activeSegmentColor = st.segmentColor;
         st.tickColor = context.getColor(R.color.countdown_bar_tick); // rysky po 6 h jako úzké mezery v pruhu
         st.trackHeight = heightPx;
-        st.tickWidth = 3;
+        st.tickWidth = 3 * k;
         st.tickInset = 0;
         st.markerColor = context.getColor(R.color.countdown_bar_marker);
         st.markerOutlineColor = context.getColor(R.color.countdown_bar_marker_outline);
-        st.markerWidth = 5;
-        st.markerOutline = 3;
-        st.markerRadius = 1;
+        st.markerWidth = 5 * k;
+        st.markerOutline = 3 * k;
+        st.markerRadius = 1 * k;
         st.pastFade = 0.6f;
-        st.minSegmentWidth = 4; // i 15 min úsek je vidět
+        st.minSegmentWidth = 4 * k; // i 15 min úsek je vidět
         return st;
     }
 

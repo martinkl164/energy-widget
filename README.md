@@ -28,7 +28,7 @@ Widget na plochu Androidu pro zákazníky ČEZ Distribuce s **HDO** (hromadné d
 Widget má tři vzhledy. Vyberete je v aplikaci v nabídce ⋮ → Vzhled widgetu; volba platí pro všechny widgety na ploše.
 
 <p align="center">
-  <img src="docs/img/looks.png" width="840" alt="Tři vzhledy widgetu při nízkém tarifu: Barevný (zelená karta s lištou dne), Ciferník (tmavá karta s 24h kruhem a časem 14:30) a Odpočet (světlá karta s velkým „ještě 1 h“)">
+  <img src="docs/img/looks.png" width="840" alt="Tři vzhledy widgetu 4×2 na vysoké ploše při nízkém tarifu: Barevný (zelená karta s lištou dne), Ciferník (tmavá karta s 24h kruhem a časem 14:30) a Odpočet (světlá karta s velkým „ještě 1 h“)">
 </p>
 
 - **Barevný**: celá karta v barvě tarifu, lišta dne a další úseky NT (původní vzhled).
