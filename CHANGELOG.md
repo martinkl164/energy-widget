@@ -9,7 +9,7 @@ The notes appear in three places:
 
 Changes not released yet go under `## Další verze (nevydáno)` at the top. Before a release rename it to `## X.Y.Z – date`: the Release workflow refuses to run while a section without a version is left.
 
-## Další verze (nevydáno)
+## 1.6.0 – 2026-12-21
 
 **Co je nového**
 - Aplikace říká totéž co widget: „Dnes chybí časy“ a „Časy vypršely“ místo „Dnes chybí data“ a „Data vypršela“.
