@@ -6,6 +6,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.Ignore;
@@ -41,18 +43,22 @@ final class GoldenFixture {
     }
 
     /**
-     * Zapíše obsah (klíč → hodnota, pořadí podle mapy), když proběhly všechny testy třídy.
+     * Zapíše obsah (klíč → hodnota, pořadí podle mapy) pod řádek „about“, když proběhly všechny testy třídy.
      * Hodnoty: null, String, Boolean, Number, Enum (jméno), Map (objekt), List (pole).
      */
     void writeIfAllRan(Map<String, ?> content) throws IOException {
         if (finished < testCount()) return;
+        Map<String, Object> all = new LinkedHashMap<>();
+        all.put("about", "Vytváří " + testClass.getSimpleName() + " (./gradlew testDebugUnitTest), neupravovat ručně. "
+                + "demo/index.html musí dát totéž: node tools/check_demo.mjs");
+        all.putAll(content);
         Path dir = Paths.get("src", "test");
         if (!Files.isDirectory(dir)) {
             throw new IllegalStateException("Testy běží mimo modul app (" + dir.toAbsolutePath() + "), zlatý soubor nejde zapsat");
         }
         Path file = dir.resolve("fixtures").resolve(fileName);
         Files.createDirectories(file.getParent());
-        Files.write(file, layout(content).getBytes(StandardCharsets.UTF_8));
+        Files.write(file, layout(all).getBytes(StandardCharsets.UTF_8));
     }
 
     private long testCount() {
@@ -65,32 +71,10 @@ final class GoldenFixture {
 
     /** Klíče nejvyšší úrovně pod sebou; položky polí a map po řádcích, aby byl rozdíl v gitu čitelný. */
     private static String layout(Map<String, ?> content) {
-        StringBuilder b = new StringBuilder("{\n");
-        int i = 0;
-        for (Map.Entry<String, ?> e : content.entrySet()) {
-            b.append("  ").append(json(e.getKey())).append(": ");
-            Object v = e.getValue();
-            if (v instanceof List && !((List<?>) v).isEmpty()) {
-                b.append("[\n");
-                int j = 0;
-                for (Object item : (List<?>) v) {
-                    b.append("    ").append(json(item)).append(++j < ((List<?>) v).size() ? ",\n" : "\n");
-                }
-                b.append("  ]");
-            } else if (v instanceof Map && !((Map<?, ?>) v).isEmpty()) {
-                b.append("{\n");
-                int j = 0;
-                for (Map.Entry<?, ?> item : ((Map<?, ?>) v).entrySet()) {
-                    b.append("    ").append(json(String.valueOf(item.getKey()))).append(": ").append(json(item.getValue()))
-                            .append(++j < ((Map<?, ?>) v).size() ? ",\n" : "\n");
-                }
-                b.append("  }");
-            } else {
-                b.append(json(v));
-            }
-            b.append(++i < content.size() ? ",\n" : "\n");
-        }
-        return b.append("}\n").toString();
+        List<String> lines = new ArrayList<>();
+        content.forEach((key, v) -> lines.add(quote(key) + ": "
+                + (items(v).isEmpty() ? json(v) : join(v, items(v), ",\n    ", "\n    ", "\n  "))));
+        return "{\n  " + String.join(",\n  ", lines) + "\n}\n";
     }
 
     private static String json(Object v) {
@@ -104,23 +88,21 @@ final class GoldenFixture {
             return v.toString();
         }
         if (v instanceof Number) return v.toString();
-        if (v instanceof Map) {
-            StringBuilder b = new StringBuilder("{");
-            for (Map.Entry<?, ?> e : ((Map<?, ?>) v).entrySet()) {
-                if (b.length() > 1) b.append(", ");
-                b.append(quote(String.valueOf(e.getKey()))).append(": ").append(json(e.getValue()));
-            }
-            return b.append('}').toString();
-        }
-        if (v instanceof List) {
-            StringBuilder b = new StringBuilder("[");
-            for (Object o : (List<?>) v) {
-                if (b.length() > 1) b.append(", ");
-                b.append(json(o));
-            }
-            return b.append(']').toString();
-        }
+        if (v instanceof Map || v instanceof List) return join(v, items(v), ", ", "", "");
         throw new IllegalArgumentException("Do JSON nejde: " + v.getClass());
+    }
+
+    /** Položky pole nebo mapy jako JSON ("klíč": hodnota); u jiných hodnot žádné. */
+    private static List<String> items(Object v) {
+        List<String> items = new ArrayList<>();
+        if (v instanceof List) for (Object o : (List<?>) v) items.add(json(o));
+        if (v instanceof Map) ((Map<?, ?>) v).forEach((k, o) -> items.add(quote(String.valueOf(k)) + ": " + json(o)));
+        return items;
+    }
+
+    private static String join(Object v, List<String> items, String separator, String afterOpen, String beforeClose) {
+        boolean list = v instanceof List;
+        return (list ? "[" : "{") + afterOpen + String.join(separator, items) + beforeClose + (list ? "]" : "}");
     }
 
     /** Řídicí a neviditelné znaky (U+00A0, U+2060) jako \\uXXXX, ať jsou v souboru vidět; čeština zůstane. */

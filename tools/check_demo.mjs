@@ -40,7 +40,9 @@ function loadModel() {
 }
 
 /** Like the fixtures: invisible characters as \uXXXX, so a missing no-break space shows. */
-const show = v => v === undefined ? "nothing" : JSON.stringify(v).replace(/[\u00a0\u2060]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+const printable = v => v === undefined ? "nothing" : JSON.stringify(v).replace(/[\u00a0\u2060]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+/** Model fields are strings, numbers, booleans and enums; anything structured compares by its JSON. */
+const same = (a, b) => a === b || typeof a === "object" && typeof b === "object" && JSON.stringify(a) === JSON.stringify(b);
 
 /** "2026-12-20T10:05:30" as local time, like Java's LocalDateTime. */
 function localDateTime(s) {
@@ -81,13 +83,13 @@ for (const c of widget.scenarios) {
     const expected = c.model[field] ?? fallback;
     const raw = fromDemo[field] ? fromDemo[field](m[field]) : m[field];
     const actual = raw ?? fallback;
-    if (actual !== expected) failures.push(`${name}: ${field} is ${show(raw)} in the demo, Java has ${show(expected)}`);
+    if (!same(actual, expected)) failures.push(`${name}: ${field} is ${printable(raw)} in the demo, Java has ${printable(expected)}`);
   }
 }
 
 for (const c of format.hours) {
   const actual = demo.hoursText(c.minutes);
-  if (actual !== c.text) failures.push(`hours ${c.minutes} min: demo gives ${show(actual)}, Java ${show(c.text)}`);
+  if (actual !== c.text) failures.push(`hours ${c.minutes} min: demo gives ${printable(actual)}, Java ${printable(c.text)}`);
 }
 
 const checked = `${widget.scenarios.length} widget scenarios, ${widget.forms.length} forms, ${format.hours.length} hours texts`;

@@ -93,3 +93,8 @@ androidComponents {
 dependencies {
     testImplementation 'junit:junit:4.13.2'
 }
+
+// testy přepisují zlaté soubory pro demo (GoldenFixture): smazaný nebo ručně upravený soubor je spustí znovu
+tasks.withType(Test).configureEach {
+    outputs.dir(layout.projectDirectory.dir('src/test/fixtures'))
+}

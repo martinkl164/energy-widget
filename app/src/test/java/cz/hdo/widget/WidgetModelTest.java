@@ -9,17 +9,12 @@ import static cz.hdo.widget.WidgetModel.Form.WIDE_TALL;
 import static org.junit.Assert.*;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import org.junit.AfterClass;
 import org.junit.Rule;
 import org.junit.Test;
@@ -41,103 +36,21 @@ public class WidgetModelTest {
     // ------------------------------------------------------------------ zlatý soubor pro demo
 
     /**
-     * Každý scénář těchto testů (vstup a všechna pole modelu) jde do app/src/test/fixtures/widget-model.json;
-     * {@code node tools/check_demo.mjs} pak ověří, že demo/index.html dá totéž.
+     * Každý scénář těchto testů jde do app/src/test/fixtures/widget-model.json; {@code node tools/check_demo.mjs}
+     * pak ověří, že demo/index.html dá totéž. Modely a tvary proto vznikají přes FIXTURE.model a FIXTURE.form.
      */
-    private static final GoldenFixture FIXTURE = new GoldenFixture("widget-model.json", WidgetModelTest.class);
+    private static final WidgetModelFixture FIXTURE = new WidgetModelFixture(WidgetModelTest.class);
     @Rule public final TestRule countsTests = FIXTURE.counter();
 
-    private static final DateTimeFormatter NOW_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
-    private static final Map<String, Map<String, String>> SCHEDULES = new TreeMap<>();
-    private static final Map<HdoSchedule, String> SCHEDULE_NAMES = new IdentityHashMap<>();
-    private static final Map<String, Object> FORMS = new TreeMap<>();
-    private static final Map<String, Object> SCENARIOS = new TreeMap<>();
+    @AfterClass public static void writeFixture() throws IOException {
+        FIXTURE.write();
+    }
 
-    /** Rozvrh pod jménem, pod kterým ho najde zlatý soubor; stejné jméno musí mít stejné časy. */
+    /** Rozvrh dnů v prosinci 2026 pod jménem pro zlatý soubor: schedule("busy", "20", "00:00-02:00; …", "21", …). */
     private static HdoSchedule schedule(String name, String... dayThenTimes) {
         Map<LocalDate, String> m = new LinkedHashMap<>();
-        Map<String, String> byIsoDate = new LinkedHashMap<>();
-        for (int i = 0; i < dayThenTimes.length; i += 2) {
-            LocalDate day = d(Integer.parseInt(dayThenTimes[i]));
-            m.put(day, dayThenTimes[i + 1]);
-            byIsoDate.put(day.toString(), dayThenTimes[i + 1]);
-        }
-        Map<String, String> before = SCHEDULES.putIfAbsent(name, byIsoDate);
-        if (before != null && !before.equals(byIsoDate)) throw new IllegalArgumentException("Rozvrh " + name + " už má jiné časy");
-        HdoSchedule s = new HdoSchedule(m);
-        SCHEDULE_NAMES.put(s, name);
-        return s;
-    }
-
-    /** {@link WidgetModel#of}, zapsané do zlatého souboru. */
-    private static WidgetModel model(WidgetStyle look, WidgetModel.Form f, HdoSchedule s, LocalDateTime now) {
-        WidgetModel m = WidgetModel.of(look, f, s, now);
-        String schedule = s == null ? null : SCHEDULE_NAMES.get(s);
-        if (s != null && schedule == null) throw new IllegalArgumentException("Rozvrh bez jména: použijte schedule(name, …)");
-        Map<String, Object> scenario = new LinkedHashMap<>();
-        scenario.put("look", look);
-        scenario.put("form", f);
-        scenario.put("schedule", schedule);
-        scenario.put("now", NOW_FORMAT.format(now));
-        scenario.put("model", shownFields(m));
-        SCENARIOS.put(look + " " + f + " " + schedule + " " + NOW_FORMAT.format(now), scenario);
-        return m;
-    }
-
-    /** {@link WidgetModel#form}, zapsané do zlatého souboru. */
-    private static WidgetModel.Form form(WidgetStyle look, int widthDp, int heightDp) {
-        return form(look, widthDp, heightDp, 1f);
-    }
-
-    private static WidgetModel.Form form(WidgetStyle look, int widthDp, int heightDp, float fontScale) {
-        WidgetModel.Form f = WidgetModel.form(look, widthDp, heightDp, fontScale);
-        Map<String, Object> entry = new LinkedHashMap<>();
-        entry.put("look", look);
-        entry.put("widthDp", widthDp);
-        entry.put("heightDp", heightDp);
-        entry.put("fontScale", fontScale);
-        entry.put("form", f);
-        FORMS.put(look + " " + widthDp + " " + heightDp + " " + fontScale, entry);
-        return f;
-    }
-
-    /** Pole, která čte vykreslení (všechna kromě vstupů look a form), s výchozí hodnotou jejich typu. */
-    private static Map<String, Object> modelFields() {
-        Map<String, Object> fields = new LinkedHashMap<>();
-        for (Field field : WidgetModel.class.getDeclaredFields()) {
-            if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers()) || field.isSynthetic()) continue;
-            Class<?> t = field.getType();
-            fields.put(field.getName(), t == boolean.class ? Boolean.FALSE : t.isPrimitive() ? (Object) 0 : null);
-        }
-        return fields;
-    }
-
-    /** Pole modelu bez výchozích hodnot (null, false, 0), ať je soubor krátký. */
-    private static Map<String, Object> shownFields(WidgetModel m) {
-        Map<String, Object> shown = new LinkedHashMap<>();
-        try {
-            for (String name : modelFields().keySet()) {
-                Field field = WidgetModel.class.getDeclaredField(name);
-                field.setAccessible(true);
-                Object v = field.get(m);
-                boolean isDefault = v == null || Boolean.FALSE.equals(v) || v instanceof Number && ((Number) v).doubleValue() == 0;
-                if (!isDefault) shown.put(name, v);
-            }
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
-        }
-        return shown;
-    }
-
-    @AfterClass public static void writeFixture() throws IOException {
-        Map<String, Object> content = new LinkedHashMap<>();
-        content.put("about", "Vytváří WidgetModelTest (./gradlew testDebugUnitTest), neupravovat ručně. "
-                + "demo/index.html musí dát totéž: node tools/check_demo.mjs");
-        content.put("fields", modelFields());
-        content.put("schedules", SCHEDULES);
-        content.put("forms", new ArrayList<>(FORMS.values()));
-        content.put("scenarios", new ArrayList<>(SCENARIOS.values()));
-        FIXTURE.writeIfAllRan(content);
+        for (int i = 0; i < dayThenTimes.length; i += 2) m.put(d(Integer.parseInt(dayThenTimes[i])), dayThenTimes[i + 1]);
+        return FIXTURE.schedule(name, m);
     }
 
     /** 18. a 21. 12. s daty, 19. a 20. bez: dnes chybí časy, další jsou až od 21. */
@@ -164,7 +77,7 @@ public class WidgetModelTest {
     }
 
     private static WidgetModel classic(WidgetModel.Form f, HdoSchedule s, LocalDateTime now) {
-        return model(WidgetStyle.CLASSIC, f, s, now);
+        return FIXTURE.model(WidgetStyle.CLASSIC, f, s, now);
     }
 
     /**
@@ -173,63 +86,63 @@ public class WidgetModelTest {
      */
     @Test public void formFollowsTheWidthEachLookNeeds() {
         // Barevný: 3×2 od 210 dp, 4×2 od 300 dp
-        assertEquals(SMALL_COMPACT, form(WidgetStyle.CLASSIC, 180, 150));
-        assertEquals(SMALL_COMPACT, form(WidgetStyle.CLASSIC, 209, 150));
-        assertEquals(MEDIUM_COMPACT, form(WidgetStyle.CLASSIC, 210, 150));
-        assertEquals(MEDIUM_COMPACT, form(WidgetStyle.CLASSIC, 299, 150));
-        assertEquals(WIDE_COMPACT, form(WidgetStyle.CLASSIC, 300, 150));
+        assertEquals(SMALL_COMPACT, FIXTURE.form(WidgetStyle.CLASSIC, 180, 150));
+        assertEquals(SMALL_COMPACT, FIXTURE.form(WidgetStyle.CLASSIC, 209, 150));
+        assertEquals(MEDIUM_COMPACT, FIXTURE.form(WidgetStyle.CLASSIC, 210, 150));
+        assertEquals(MEDIUM_COMPACT, FIXTURE.form(WidgetStyle.CLASSIC, 299, 150));
+        assertEquals(WIDE_COMPACT, FIXTURE.form(WidgetStyle.CLASSIC, 300, 150));
 
         // Ciferník: kruh s textem vedle od 270 dp, větší text od 315 dp
-        assertEquals(SMALL_COMPACT, form(WidgetStyle.DIAL, 269, 150));
-        assertEquals(MEDIUM_COMPACT, form(WidgetStyle.DIAL, 270, 150));
-        assertEquals(MEDIUM_COMPACT, form(WidgetStyle.DIAL, 314, 150));
-        assertEquals(WIDE_COMPACT, form(WidgetStyle.DIAL, 315, 150));
+        assertEquals(SMALL_COMPACT, FIXTURE.form(WidgetStyle.DIAL, 269, 150));
+        assertEquals(MEDIUM_COMPACT, FIXTURE.form(WidgetStyle.DIAL, 270, 150));
+        assertEquals(MEDIUM_COMPACT, FIXTURE.form(WidgetStyle.DIAL, 314, 150));
+        assertEquals(WIDE_COMPACT, FIXTURE.form(WidgetStyle.DIAL, 315, 150));
 
         // Odpočet: 3×2 od 265 dp, 4×2 od 300 dp
-        assertEquals(SMALL_COMPACT, form(WidgetStyle.COUNTDOWN, 264, 150));
-        assertEquals(MEDIUM_COMPACT, form(WidgetStyle.COUNTDOWN, 265, 150));
-        assertEquals(MEDIUM_COMPACT, form(WidgetStyle.COUNTDOWN, 299, 150));
-        assertEquals(WIDE_COMPACT, form(WidgetStyle.COUNTDOWN, 300, 150));
+        assertEquals(SMALL_COMPACT, FIXTURE.form(WidgetStyle.COUNTDOWN, 264, 150));
+        assertEquals(MEDIUM_COMPACT, FIXTURE.form(WidgetStyle.COUNTDOWN, 265, 150));
+        assertEquals(MEDIUM_COMPACT, FIXTURE.form(WidgetStyle.COUNTDOWN, 299, 150));
+        assertEquals(WIDE_COMPACT, FIXTURE.form(WidgetStyle.COUNTDOWN, 300, 150));
     }
 
     @Test public void formIsTallFrom165Dp() {
         for (WidgetStyle look : WidgetStyle.values()) {
-            assertEquals(look.name(), MEDIUM_COMPACT, form(look, 290, 164));
-            assertEquals(look.name(), MEDIUM_TALL, form(look, 290, 165));
-            assertEquals(look.name(), SMALL_TALL, form(look, 172, 165));
+            assertEquals(look.name(), MEDIUM_COMPACT, FIXTURE.form(look, 290, 164));
+            assertEquals(look.name(), MEDIUM_TALL, FIXTURE.form(look, 290, 165));
+            assertEquals(look.name(), SMALL_TALL, FIXTURE.form(look, 172, 165));
         }
     }
 
     @Test public void oneUiFourByTwoGetsTheWideTallFormInEveryLook() {
         for (WidgetStyle look : WidgetStyle.values()) {
             // Samsung S25 Ultra, One UI: 4×2 je asi 340 × 183 dp
-            assertEquals(look.name(), WIDE_TALL, form(look, 340, 183));
+            assertEquals(look.name(), WIDE_TALL, FIXTURE.form(look, 340, 183));
             // 4×3 a větší: taky vysoký tvar, nic se neořízne
-            assertEquals(look.name(), WIDE_TALL, form(look, 340, 280));
+            assertEquals(look.name(), WIDE_TALL, FIXTURE.form(look, 340, 280));
         }
         // Pixel launcher: 3×2 s nízkými buňkami zůstává jako v 1.4.0
-        assertEquals(MEDIUM_COMPACT, form(WidgetStyle.CLASSIC, 280, 120));
-        assertEquals(MEDIUM_COMPACT, form(WidgetStyle.DIAL, 280, 120));
-        assertEquals(MEDIUM_COMPACT, form(WidgetStyle.COUNTDOWN, 280, 120));
+        assertEquals(MEDIUM_COMPACT, FIXTURE.form(WidgetStyle.CLASSIC, 280, 120));
+        assertEquals(MEDIUM_COMPACT, FIXTURE.form(WidgetStyle.DIAL, 280, 120));
+        assertEquals(MEDIUM_COMPACT, FIXTURE.form(WidgetStyle.COUNTDOWN, 280, 120));
     }
 
     @Test public void unknownSizeIsTheUsualThreeByTwo() {
         // spouštěč rozměry neřekl (0): výchozí 3×2, nízký
         for (WidgetStyle look : WidgetStyle.values()) {
-            assertEquals(look.name(), MEDIUM_COMPACT, form(look, 0, 0));
-            assertEquals(look.name(), MEDIUM_TALL, form(look, 0, 183));
-            assertEquals(look.name(), WIDE_COMPACT, form(look, 340, 0));
+            assertEquals(look.name(), MEDIUM_COMPACT, FIXTURE.form(look, 0, 0));
+            assertEquals(look.name(), MEDIUM_TALL, FIXTURE.form(look, 0, 183));
+            assertEquals(look.name(), WIDE_COMPACT, FIXTURE.form(look, 340, 0));
         }
     }
 
     @Test public void largeSystemFontGetsTheSmallerFormThatFits() {
         // 130 %: 340 × 183 dp se počítá jako 262 × 141, tak dostane nízký tvar (vysoký by se zalomil a přetekl)
-        assertEquals(MEDIUM_COMPACT, form(WidgetStyle.CLASSIC, 340, 183, 1.3f));
-        assertEquals(SMALL_COMPACT, form(WidgetStyle.DIAL, 340, 183, 1.3f));
-        assertEquals(SMALL_COMPACT, form(WidgetStyle.COUNTDOWN, 340, 183, 1.3f));
+        assertEquals(MEDIUM_COMPACT, FIXTURE.form(WidgetStyle.CLASSIC, 340, 183, 1.3f));
+        assertEquals(SMALL_COMPACT, FIXTURE.form(WidgetStyle.DIAL, 340, 183, 1.3f));
+        assertEquals(SMALL_COMPACT, FIXTURE.form(WidgetStyle.COUNTDOWN, 340, 183, 1.3f));
         // menší písmo tvar nezvětší: kruh a pruh jsou v dp
-        assertEquals(MEDIUM_COMPACT, form(WidgetStyle.CLASSIC, 290, 150, 0.85f));
-        assertEquals(WIDE_TALL, form(WidgetStyle.CLASSIC, 340, 183, 1f));
+        assertEquals(MEDIUM_COMPACT, FIXTURE.form(WidgetStyle.CLASSIC, 290, 150, 0.85f));
+        assertEquals(WIDE_TALL, FIXTURE.form(WidgetStyle.CLASSIC, 340, 183, 1f));
     }
 
     // ------------------------------------------------------------------ Barevný
@@ -282,6 +195,18 @@ public class WidgetModelTest {
         assertEquals("Dnes už žádný NT", classic(MEDIUM_COMPACT, noNtTomorrow, at(20, 10, 0)).list);
     }
 
+    @Test public void switchAfterTomorrowNamesTheWeekday() {
+        // ne 20. 12. dopoledne, zítra bez NT: další NT až v úterý o půlnoci
+        HdoSchedule noNtTomorrow = schedule("noNtTomorrow", "20", "00:00-06:00", "21", "", "22", "00:00-06:00");
+        WidgetModel ring = dial(MEDIUM_COMPACT, noNtTomorrow, at(20, 10, 0));
+        assertEquals("do út", ring.ringLabel);
+        assertEquals("00:00", ring.ringTime);
+        assertEquals("do út 00:00", plain(countdown(MEDIUM_COMPACT, noNtTomorrow, at(20, 10, 0)).sub));
+        // NT už v datech nepřijde, data ale pokrývají i zítřek: nadpis řekne, dokud platí VT
+        HdoSchedule noNtUntilDataEnd = schedule("noNtUntilDataEnd", "20", "00:00-06:00", "21", "", "22", "");
+        assertEquals("bez NT do st 00:00 (dál chybí data)", plain(classic(MEDIUM_COMPACT, noNtUntilDataEnd, at(20, 10, 0)).headline));
+    }
+
     @Test public void classicDataEndingWarnsOnce() {
         // poslední den dat, po posledním úseku: tarif se už nepřepne, data končí o půlnoci
         WidgetModel m = classic(SMALL_COMPACT, busy(), at(21, 16, 0));
@@ -312,7 +237,7 @@ public class WidgetModelTest {
     // ------------------------------------------------------------------ Ciferník
 
     private static WidgetModel dial(WidgetModel.Form f, HdoSchedule s, LocalDateTime now) {
-        return model(WidgetStyle.DIAL, f, s, now);
+        return FIXTURE.model(WidgetStyle.DIAL, f, s, now);
     }
 
     @Test public void dialShowsTheSwitchInTheRingAndTheTariffOnlyInTheChip() {
@@ -406,7 +331,7 @@ public class WidgetModelTest {
     // ------------------------------------------------------------------ Odpočet
 
     private static WidgetModel countdown(WidgetModel.Form f, HdoSchedule s, LocalDateTime now) {
-        return model(WidgetStyle.COUNTDOWN, f, s, now);
+        return FIXTURE.model(WidgetStyle.COUNTDOWN, f, s, now);
     }
 
     @Test public void countdownShowsTimeLeftThenTheSwitch() {
@@ -481,15 +406,15 @@ public class WidgetModelTest {
     @Test public void everyLookUsesTheSameNoDataWords() {
         HdoSchedule gap = gap();
         for (WidgetStyle look : WidgetStyle.values()) {
-            WidgetModel expired = model(look, MEDIUM_COMPACT, busy(), at(23, 10, 0));
+            WidgetModel expired = FIXTURE.model(look, MEDIUM_COMPACT, busy(), at(23, 10, 0));
             assertEquals(look.name(), "Časy vypršely", expired.title);
             assertEquals(look.name(), "Platily do 21. 12.", plain(expired.list));
 
-            WidgetModel none = model(look, MEDIUM_COMPACT, null, at(23, 10, 0));
+            WidgetModel none = FIXTURE.model(look, MEDIUM_COMPACT, null, at(23, 10, 0));
             assertEquals(look.name(), "Bez časů NT", none.title);
             assertEquals(look.name(), "Stačí EAN z vyúčtování", none.list);
 
-            WidgetModel missing = model(look, MEDIUM_COMPACT, gap, at(19, 10, 0));
+            WidgetModel missing = FIXTURE.model(look, MEDIUM_COMPACT, gap, at(19, 10, 0));
             assertTrue(look.name(), missing.title.endsWith("hybí časy"));
             assertEquals(look.name(), "Další jsou až od 21. 12.", plain(missing.list));
         }
@@ -507,9 +432,9 @@ public class WidgetModelTest {
 
     private static List<WidgetModel> everyState(WidgetStyle look, WidgetModel.Form f) {
         List<WidgetModel> all = new ArrayList<>();
-        for (LocalDateTime now : MOMENTS) all.add(model(look, f, busy(), now));
-        all.add(model(look, f, null, at(20, 10, 0)));
-        all.add(model(look, f, gap(), at(19, 10, 0)));
+        for (LocalDateTime now : MOMENTS) all.add(FIXTURE.model(look, f, busy(), now));
+        all.add(FIXTURE.model(look, f, null, at(20, 10, 0)));
+        all.add(FIXTURE.model(look, f, gap(), at(19, 10, 0)));
         return all;
     }
 

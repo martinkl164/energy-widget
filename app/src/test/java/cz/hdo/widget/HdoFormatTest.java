@@ -20,7 +20,7 @@ public class HdoFormatTest {
     @Rule public final TestRule countsTests = FIXTURE.counter();
     private static final List<Object> HOURS = new ArrayList<>();
 
-    private static String hours(int minutes) {
+    private static String recordedHours(int minutes) {
         String text = HdoFormat.hours(minutes);
         Map<String, Object> entry = new LinkedHashMap<>();
         entry.put("minutes", minutes);
@@ -30,30 +30,26 @@ public class HdoFormatTest {
     }
 
     @AfterClass public static void writeFixture() throws IOException {
-        Map<String, Object> content = new LinkedHashMap<>();
-        content.put("about", "Vytváří HdoFormatTest (./gradlew testDebugUnitTest), neupravovat ručně. "
-                + "demo/index.html musí dát totéž: node tools/check_demo.mjs");
-        content.put("hours", HOURS);
-        FIXTURE.writeIfAllRan(content);
+        FIXTURE.writeIfAllRan(Map.of("hours", HOURS));
     }
 
     /** Součet hodin NT v kartě dne (v demu hoursText). */
     @Test public void hours() {
-        assertEquals("10 h", hours(600));
-        assertEquals("10,5 h", hours(630));
-        assertEquals("10,25 h", hours(615));
-        assertEquals("0 h", hours(0));
-        assertEquals("24 h", hours(1440));
+        assertEquals("10 h", recordedHours(600));
+        assertEquals("10,5 h", recordedHours(630));
+        assertEquals("10,25 h", recordedHours(615));
+        assertEquals("0 h", recordedHours(0));
+        assertEquals("24 h", recordedHours(1440));
     }
 
     /** Na dvě desetinná místa, polovina nahoru: 1 min je 0,0166… h. */
     @Test public void hoursRoundToHundredths() {
-        assertEquals("0,02 h", hours(1));
-        assertEquals("0,08 h", hours(5));
-        assertEquals("0,42 h", hours(25));
-        assertEquals("0,58 h", hours(35));
-        assertEquals("7,33 h", hours(440));
-        assertEquals("7,67 h", hours(460));
+        assertEquals("0,02 h", recordedHours(1));
+        assertEquals("0,08 h", recordedHours(5));
+        assertEquals("0,42 h", recordedHours(25));
+        assertEquals("0,58 h", recordedHours(35));
+        assertEquals("7,33 h", recordedHours(440));
+        assertEquals("7,67 h", recordedHours(460));
     }
 
     @Test public void dataOnlyUntil() {
