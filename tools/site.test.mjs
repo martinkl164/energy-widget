@@ -60,7 +60,7 @@ const unescape = text => text.replaceAll("&quot;", '"').replaceAll("&lt;", "<").
 /** The English texts of the project page as the maintainer wrote them. */
 const EN = vm.runInNewContext(`(${/const EN = (\{[\s\S]*?\n {2}\});/.exec(readFileSync(join(REPO, "index.html"), "utf8"))[1]})`);
 /** The same text as /en/ has it, one folder deeper: links to another file start with ../ */
-const inEn = html => html.replace(/(href=")(?!https?:|#)/g, "$1../");
+const inEn = html => html.replace(/(href=")(?!https?:|mailto:|#)/g, "$1../");
 
 test("the English page has every text in English in its HTML and says it is English", () => {
   const cs = read("index.html"), en = read("en/index.html");
