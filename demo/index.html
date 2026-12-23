@@ -229,7 +229,7 @@
 <body>
 <header>
   <h1>Widget „Nízký tarif (HDO)“, interaktivní demo</h1>
-  <p>Výpočet je přepsaný 1:1 z <code>HdoSchedule.java</code> / <code>HdoWidget.java</code>. CAPTCHA a časy ČEZ jsou tady jen simulované, nic se nikam neposílá.</p>
+  <p>Výpočet i texty jsou přepsané z Javy aplikace (<code>HdoSchedule</code>, <code>TariffStatus</code>, <code>WidgetModel</code>, <code>CalendarModel</code>). CAPTCHA a časy ČEZ jsou tady jen simulované, nic se nikam neposílá.</p>
 </header>
 <main>
   <section class="phone">
@@ -978,7 +978,7 @@ function fmtDT(d) { return WD[d.getDay()] + " " + dayMonth(d) + " " + fmt(minute
 
 function renderPanel(s, now) {
   $("clock").firstChild.textContent = fmt(minuteOfDay(now));
-  $("clockDate").textContent = WD[now.getDay()] + " " + dayMonth(now) + now.getFullYear();
+  $("clockDate").textContent = WD[now.getDay()] + " " + dayMonth(now) + " " + now.getFullYear();
   $("sbClock").textContent = fmt(minuteOfDay(now));
   $("timeSlider").value = minuteOfDay(now);
 

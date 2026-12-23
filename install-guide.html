@@ -23,7 +23,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#111416);--ink:light-dark(#1b1f22,#e8eaed);--mute:light-dark(#5f6368,#a3a9ae);
-  --nt:#1E8E4E;--nt2:#4CD07D;--vt:#3A3F44;--exp:#B85C00;--card:light-dark(#f3f6f4,#1b2124);--line:light-dark(#dfe5e1,#2c3438)}
+  --nt:#1A8048;--nt2:#4CD07D;--vt:#3A3F44;--exp:#B85C00;--card:light-dark(#f3f6f4,#1b2124);--line:light-dark(#dfe5e1,#2c3438)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
@@ -98,7 +98,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     <div class="widget" aria-label="Widget preview">
       <b>NÍZKÝ TARIF</b><span>do 15:00</span>
       <div class="bar"><i style="left:0;width:25%"></i><i style="left:54%;width:9%"></i><i style="left:83%;width:9%"></i><em style="left:58%"></em></div>
-      <small>Dnes NT: 00:00–06:00, 13:00–15:00, 20:00–22:00</small>
+      <small>Další NT: 20:00–22:00</small>
     </div>
   </div>
 </header>
@@ -173,9 +173,9 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
   <p>ČEZ publishes the times only about a week ahead, and every download asks you to type the code from a picture. The widget warns you on the last day of the data. Then tap it, type the code and download the times again.</p>
   <div class="week">
     <div class="mini" style="background:var(--vt)"><b>Vysoký tarif</b>NT od 20:00<br><small>⚠ Data jen do 24. 12. – klepněte a obnovte</small></div>
-    <div class="mini" style="background:var(--exp)"><b>HDO</b>Časy vypršely – klepněte a obnovte</div>
+    <div class="mini" style="background:var(--exp)"><b>Časy vypršely</b>Klepněte a obnovte<br><small>Platily do 24. 12.</small></div>
   </div>
-  <p class="legend">Left: high tariff, low tariff from 20:00, data only until 24 Dec, tap to refresh. Right: the times have expired, tap to refresh.</p>
+  <p class="legend">Left: high tariff, low tariff from 20:00, data only until 24 Dec, tap to refresh. Right: the times have expired, tap to refresh, they were valid until 24 Dec.</p>
 
   <p>The times are ČEZ Distribuce's plan. The tariff is actually switched by the HDO signal at the meter, and ČEZ may move the low-tariff window at any time. When a new download brings different times, the app says “ČEZ změnil vaše časy” (ČEZ changed your times) and tags the affected days “nové časy” (new times). So download the times every week, even before they run out.</p>
 
@@ -186,7 +186,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     <dt>“App not installed”</dt>
     <dd>An older version from another source is on the phone. Press and hold the app's icon, choose <b>Uninstall</b> and try again. Then download the times again.</dd>
     <dt>„Kód z obrázku nesouhlasí“ (the code doesn't match)</dt>
-    <dd>Tap Nový kód and type the new one. A code is good for one download only.</dd>
+    <dd>The app loads a new picture by itself; type the code from that one. A code is good for one download only.</dd>
     <dt>„ČEZ dotaz odmítl“ (ČEZ refused the request)</dt>
     <dd>Check the EAN (18 digits) and type a new code.</dd>
     <dt>The widget switches late</dt>

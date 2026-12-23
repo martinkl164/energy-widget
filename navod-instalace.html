@@ -23,7 +23,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#111416);--ink:light-dark(#1b1f22,#e8eaed);--mute:light-dark(#5f6368,#a3a9ae);
-  --nt:#1E8E4E;--nt2:#4CD07D;--vt:#3A3F44;--exp:#B85C00;--card:light-dark(#f3f6f4,#1b2124);--line:light-dark(#dfe5e1,#2c3438)}
+  --nt:#1A8048;--nt2:#4CD07D;--vt:#3A3F44;--exp:#B85C00;--card:light-dark(#f3f6f4,#1b2124);--line:light-dark(#dfe5e1,#2c3438)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
@@ -97,7 +97,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     <div class="widget" aria-label="Ukázka widgetu">
       <b>NÍZKÝ TARIF</b><span>do 15:00</span>
       <div class="bar"><i style="left:0;width:25%"></i><i style="left:54%;width:9%"></i><i style="left:83%;width:9%"></i><em style="left:58%"></em></div>
-      <small>Dnes NT: 00:00–06:00, 13:00–15:00, 20:00–22:00</small>
+      <small>Další NT: 20:00–22:00</small>
     </div>
   </div>
 </header>
@@ -172,7 +172,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
   <p>ČEZ zveřejňuje časy jen asi týden dopředu a každé stažení chce opsat kód z obrázku. Poslední den dat widget upozorní. Pak na něj klepněte, opište kód a stáhněte časy znovu.</p>
   <div class="week">
     <div class="mini" style="background:var(--vt)"><b>Vysoký tarif</b>NT od 20:00<br><small>⚠ Data jen do 24. 12. – klepněte a obnovte</small></div>
-    <div class="mini" style="background:var(--exp)"><b>HDO</b>Časy vypršely – klepněte a obnovte</div>
+    <div class="mini" style="background:var(--exp)"><b>Časy vypršely</b>Klepněte a obnovte<br><small>Platily do 24. 12.</small></div>
   </div>
 
   <p>Časy jsou plán ČEZ Distribuce. Tarif ve skutečnosti přepíná signál HDO v elektroměru a ČEZ smí pásmo nízkého tarifu kdykoliv posunout. Když nové stažení přinese jiné časy, aplikace napíše „ČEZ změnil vaše časy“ a dotčené dny označí „nové časy“. Stahujte proto časy každý týden, i když ještě nedošly.</p>
@@ -184,7 +184,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     <dt>„Aplikace nebyla nainstalována“</dt>
     <dd>V telefonu je starší verze z jiného zdroje. Podržte prst na ikoně aplikace, zvolte <b>Odinstalovat</b> a zkuste to znovu. Časy si pak stáhněte znovu.</dd>
     <dt>„Kód z obrázku nesouhlasí“</dt>
-    <dd>Klepněte na Nový kód a opište ho znovu. Kód platí jen pro jedno stažení.</dd>
+    <dd>Aplikace sama načte nový obrázek, opište kód z něj. Každý kód platí jen pro jedno stažení.</dd>
     <dt>„ČEZ dotaz odmítl“</dt>
     <dd>Zkontrolujte EAN (18 číslic) a opište nový kód.</dd>
     <dt>Widget se přepíná pozdě</dt>

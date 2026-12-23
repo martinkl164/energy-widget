@@ -6,6 +6,9 @@
 // (between "#region model" and "#endregion model" in its script) in Node and compares every field,
 // naming the scenario and the field.
 //
+// The project page (index.html) plays a small Barevný widget of its own: its texts (the "#region widget" block)
+// are compared with the demo's model for every minute of the sample day.
+//
 // Usage (from the repo root, after ./gradlew testDebugUnitTest):  node tools/check_demo.mjs [repo dir, default .]
 import { compare, loadRegion, printable, readFixture } from "./golden.mjs";
 
@@ -80,6 +83,7 @@ for (const c of calendar.scenarios) {
 }
 
 const checked = `${widget.scenarios.length} widget scenarios, ${calendar.scenarios.length} calendar scenarios, ${widget.forms.length} forms, ${format.hours.length} hours texts`;
+if (!failures.length) checkProjectPage();
 if (failures.length) {
   console.error(failures.join("\n"));
   console.error(`\ndemo/index.html differs from the Java in ${failures.length} place(s) (${checked}).`);
@@ -87,3 +91,26 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(`demo/index.html matches the Java: ${checked}.`);
+console.log("index.html shows the widget's texts like the demo.");
+
+/** Every minute of the page's sample day, with the same times tomorrow; exits with the first minute of each difference. */
+function checkProjectPage() {
+  const page = loadRegion("index.html", "widget", ["NT", "hm", "widgetTexts"]);
+  const times = page.NT.map(([a, b]) => page.hm(a) + "-" + page.hm(b)).join("; ");
+  const schedule = new demo.Schedule(new Map(["2026-12-18", "2026-12-19", "2026-12-20"].map(day => [day, times])));
+  const differences = new Map();
+  for (let minute = 0; minute < 24 * 60; minute++) {
+    const now = new Date(2026, 11, 18, 0, minute);
+    const m = demo.widgetModel("classic", { width: "medium", height: "compact" }, schedule, demo.tariffStatus(schedule, now), now);
+    const texts = page.widgetTexts(minute);
+    for (const field of ["title", "headline", "list"]) {
+      const expected = m[field].replaceAll("\u2060", ""); // the word joiners only steer the phone's line breaks
+      const difference = `${field} is ${printable(texts[field])}, the widget says ${printable(expected)}`;
+      if (texts[field] !== expected && !differences.has(difference)) differences.set(difference, page.hm(minute));
+    }
+  }
+  if (!differences.size) return;
+  for (const [difference, from] of differences) console.error(`index.html from ${from}: ${difference}`);
+  console.error("\nThe widget on the project page (index.html, #region widget) differs from the demo.");
+  process.exit(1);
+}
