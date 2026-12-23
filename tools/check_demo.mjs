@@ -83,7 +83,6 @@ for (const c of calendar.scenarios) {
 }
 
 const checked = `${widget.scenarios.length} widget scenarios, ${calendar.scenarios.length} calendar scenarios, ${widget.forms.length} forms, ${format.hours.length} hours texts`;
-if (!failures.length) checkProjectPage();
 if (failures.length) {
   console.error(failures.join("\n"));
   console.error(`\ndemo/index.html differs from the Java in ${failures.length} place(s) (${checked}).`);
@@ -91,10 +90,17 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(`demo/index.html matches the Java: ${checked}.`);
+
+const differences = projectPageDifferences();
+if (differences.length) {
+  console.error(differences.join("\n"));
+  console.error("\nThe widget on the project page (index.html, #region widget) differs from the demo.");
+  process.exit(1);
+}
 console.log("index.html shows the widget's texts like the demo.");
 
-/** Every minute of the page's sample day, with the same times tomorrow; exits with the first minute of each difference. */
-function checkProjectPage() {
+/** Every minute of the page's sample day, with the same times tomorrow: each different text with the first minute it shows. */
+function projectPageDifferences() {
   const page = loadRegion("index.html", "widget", ["NT", "hm", "widgetTexts"]);
   const times = page.NT.map(([a, b]) => page.hm(a) + "-" + page.hm(b)).join("; ");
   const schedule = new demo.Schedule(new Map(["2026-12-18", "2026-12-19", "2026-12-20"].map(day => [day, times])));
@@ -109,8 +115,5 @@ function checkProjectPage() {
       if (texts[field] !== expected && !differences.has(difference)) differences.set(difference, page.hm(minute));
     }
   }
-  if (!differences.size) return;
-  for (const [difference, from] of differences) console.error(`index.html from ${from}: ${difference}`);
-  console.error("\nThe widget on the project page (index.html, #region widget) differs from the demo.");
-  process.exit(1);
+  return [...differences].map(([difference, from]) => `index.html from ${from}: ${difference}`);
 }

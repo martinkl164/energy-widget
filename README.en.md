@@ -202,7 +202,7 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 | `Feedback` | the prefilled email to the author, without the EAN or ČEZ data |
 | `HdoFormat`, `Segment` | Czech time and date texts; one low-tariff block of a day |
 
-`demo/index.html` is a hand port of the same logic to JavaScript and is kept in sync with the Java code. CI checks this: the unit tests write golden fixtures to `app/src/test/fixtures`, and `node tools/check_demo.mjs` verifies that the simulator gives the same texts and sizes for every scenario. In the same way, `node tools/check_changelog.mjs` checks that the project page (`index.html`) reads the changelog like the app, and `node --test tools/site.test.mjs` that the [site](#project-site) is complete. The tests run on pull requests and pushes to `main` that change more than documents (`.github/workflows/test.yml`).
+`demo/index.html` is a hand port of the same logic to JavaScript and is kept in sync with the Java code. CI checks this: the unit tests write golden fixtures to `app/src/test/fixtures`, and `node tools/check_demo.mjs` verifies that the simulator gives the same texts and sizes for every scenario and that the small widget on the project page shows the same texts as the simulator. In the same way, `node tools/check_changelog.mjs` checks that the project page (`index.html`) reads the changelog like the app, and `node --test tools/site.test.mjs` that the [site](#project-site) is complete. The tests run on pull requests and pushes to `main` that change more than documents (`.github/workflows/test.yml`).
 
 ## Disclaimer
 

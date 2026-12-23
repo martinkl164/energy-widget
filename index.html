@@ -394,11 +394,11 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
   // one sample day (the same as the screenshots), every day alike: low tariff in these minute ranges
   const NT = [[0, 330], [720, 870], [1200, 1320]];
   const hm = m => String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-  const isLow = m => NT.some(([a, b]) => m >= a && m < b);
+  const current = m => NT.find(([a, b]) => m >= a && m < b), isLow = m => !!current(m);
   function widgetTexts(m) {
     const label = ([a, b]) => hm(a) + "–" + hm(b), list = periods => periods.map(label).join(", ");
     const later = NT.filter(([a]) => a > m), tomorrow = !later.length, next = tomorrow ? NT : later;
-    if (isLow(m)) return { title: "NÍZKÝ TARIF", headline: "do " + hm(NT.find(([a, b]) => m >= a && m < b)[1]),
+    if (isLow(m)) return { title: "NÍZKÝ TARIF", headline: "do " + hm(current(m)[1]),
       list: (tomorrow ? "Zítra NT: " : "Další NT: ") + list(next) };
     return { title: "Vysoký tarif", headline: "NT " + (tomorrow ? "zítra " : "") + label(next[0]),
       list: next.length > 1 ? "Pak NT: " + list(next.slice(1)) : "Pak už dnes žádný NT" };
