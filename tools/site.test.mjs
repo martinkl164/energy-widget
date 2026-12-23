@@ -183,7 +183,7 @@ test("every link, image, script and fetched file of the site exists", () => {
 
 test("both project pages keep the disclaimer and the step to turn the protection back on", () => {
   for (const [path, texts] of Object.entries({
-    "index.html": ["„tak, jak je“, bez záruky", "na vlastní riziko", "hned potom obojí zase zapněte", "Automatickou blokaci", "neznámého zdroje"],
+    "index.html": ["„tak, jak je“, bez záruky", "na vlastní riziko", "hned potom obojí zase zapněte", "Automatické blokování", "neznámého zdroje"],
     "en/index.html": ["as is, without warranty", "at your own risk", "turn both back on right after", "Auto Blocker", "Install unknown apps"],
   })) for (const text of texts) assert.ok(read(path).includes(text), `${path}: ${text}`);
 });

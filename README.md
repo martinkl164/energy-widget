@@ -73,9 +73,9 @@ Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý
 Návod krok za krokem pro telefony Samsung: [PDF](navod-instalace.pdf) · [web](https://martinkl164.github.io/energy-widget/navod-instalace.html). Anglicky: [PDF](install-guide.pdf) · [web](https://martinkl164.github.io/energy-widget/install-guide.html). APK se instaluje ze souboru, ne z Obchodu Play.
 
 > [!WARNING]
-> **Instalací ze souboru vypínáte část ochrany telefonu.** Abyste mohli APK nainstalovat, musíte na Samsungu vypnout **Automatickou blokaci** a u aplikace, ze které soubor otevíráte, povolit **instalaci neznámých aplikací**. Dokud jsou vypnuté, je telefon méně chráněný před škodlivými aplikacemi.
+> **Instalací ze souboru vypínáte část ochrany telefonu.** Abyste mohli APK nainstalovat, musíte na Samsungu vypnout **Automatické blokování** (Auto Blocker) a u aplikace, ze které soubor otevíráte, povolit **instalaci neznámých aplikací**. Dokud jsou vypnuté, je telefon méně chráněný před škodlivými aplikacemi.
 >
-> - Vypínejte je jen na dobu instalace a **hned potom obojí zase zapněte** (krok 6 návodu). Nainstalovaná aplikace funguje i se zapnutou ochranou.
+> - Vypínejte je jen na dobu instalace a **hned potom obojí zase zapněte** (krok 5 návodu). Nainstalovaná aplikace funguje i se zapnutou ochranou.
 > - Google Play Protect nechte zapnutý.
 > - APK stahujte jen z [Releases](https://github.com/martinkl164/energy-widget/releases) tohoto repozitáře, nebo ho mějte přímo od autora. Nikdy neinstalujte APK od někoho, koho neznáte.
 >
@@ -89,7 +89,7 @@ Potřebujete JDK 17+ a Android SDK (cesta v `local.properties`, který není v r
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
-Release build se podepisuje klíčem ve složce `signing/` (`keystore.properties` + `.jks`). Ta složka **není** v repozitáři a nikdy tam nesmí být. Bez ní vznikne nepodepsaný `app-release-unsigned.apk`. Lokální build má verzi `0.0.0-dev`. Aby šel nainstalovat přes vydanou verzi, zadejte vyšší: `-PappVersion=1.2.0`.
+Release build se podepisuje klíčem ve složce `signing/` (`keystore.properties` + `.jks`). Ta složka **není** v repozitáři a nikdy tam nesmí být. Bez ní vznikne nepodepsaný `app-release-unsigned.apk`. Lokální build má verzi `0.0.0-dev`. Aby šel nainstalovat přes vydanou verzi, zadejte vyšší, než je poslední vydání, např. po 1.6.0 `-PappVersion=1.6.1`.
 
 ## Vydání
 
