@@ -18,8 +18,11 @@ CI checks the port. `./gradlew testDebugUnitTest` rewrites the golden fixtures i
 
 Sizes (text sp, bar dp, ring dp, period counts, min widths) live only in `demo/widget-sizes.js`: strict JSON in a one-line JS assignment. The demo loads it with a script tag, Gradle generates `WidgetSizesTable.java` from it for `WidgetModel.Sizes`. `LayoutSizesTest` also checks the layouts' bar and ring dp and every runtime-sized `textSize` sp against it (reference form: the layout's 3×2 form if it serves one, else its only form). Change a size there, never in two places.
 
+## Changelog
+Changelog.java is the only definition of a release heading (`## X.Y.Z – YYYY-MM-DD`); ChangelogTest names every heading in CHANGELOG.md it can't read, except `## Další verze (nevydáno)`. index.html has its own reader (`#region changelog`, plain logic with no DOM): change both together. After changing the notes of a released version or adding one, run `./gradlew testDebugUnitTest` and commit app/src/test/fixtures/changelog.json; `node tools/check_changelog.mjs` runs the page's reader against it.
+
 ## Releases
-To release: add a CHANGELOG.md section, then run the "Release" workflow with X.Y.Z. versionCode comes from the version (X*10000+Y*100+Z).
+To release: add a CHANGELOG.md section (and its fixture, see above), then run the "Release" workflow with X.Y.Z. versionCode comes from the version (X*10000+Y*100+Z).
 The key in signing/ is permanent so that every update installs over the last one. If signing/ is missing, ask for the offline backup.
 
 ## Feedback

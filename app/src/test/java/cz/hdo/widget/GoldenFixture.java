@@ -17,20 +17,33 @@ import org.junit.rules.TestWatcher;
 import org.junit.runner.Description;
 
 /**
- * Zlatý soubor v app/src/test/fixtures: co spočítala Java, aby demo/index.html dalo totéž
- * (kontroluje {@code node tools/check_demo.mjs}). Testovací třída do něj zapisuje své scénáře
- * a soubor se přepíše po jejím doběhu, jen když proběhly všechny její testy (jeden test z IDE
- * by jinak soubor zkrátil).
+ * Zlatý soubor v app/src/test/fixtures: co spočítala Java, aby stránka s přepisem dala totéž
+ * (demo/index.html kontroluje {@code node tools/check_demo.mjs}, index.html {@code node tools/check_changelog.mjs}).
+ * Testovací třída do něj zapisuje své scénáře a soubor se přepíše po jejím doběhu, jen když proběhly
+ * všechny její testy (jeden test z IDE by jinak soubor zkrátil).
  */
 final class GoldenFixture {
 
     private final String fileName;
     private final Class<?> testClass;
+    private final String page;
+    private final String check;
     private int finished;
 
+    /** Zlatý soubor pro simulátor. */
     GoldenFixture(String fileName, Class<?> testClass) {
+        this(fileName, testClass, "demo/index.html", "tools/check_demo.mjs");
+    }
+
+    /**
+     * @param page  stránka s přepisem
+     * @param check skript, který ji porovná
+     */
+    GoldenFixture(String fileName, Class<?> testClass, String page, String check) {
         this.fileName = fileName;
         this.testClass = testClass;
+        this.page = page;
+        this.check = check;
     }
 
     /** Pravidlo, které počítá doběhlé testy; patří do pole s {@code @Rule}. */
@@ -50,7 +63,7 @@ final class GoldenFixture {
         if (finished < testCount()) return;
         Map<String, Object> all = new LinkedHashMap<>();
         all.put("about", "Vytváří " + testClass.getSimpleName() + " (./gradlew testDebugUnitTest), neupravovat ručně. "
-                + "demo/index.html musí dát totéž: node tools/check_demo.mjs");
+                + page + " musí dát totéž: node " + check);
         all.putAll(content);
         Path dir = Paths.get("src", "test");
         if (!Files.isDirectory(dir)) {

@@ -97,7 +97,7 @@ Release builds are signed with the key in `signing/` (`keystore.properties` + `.
 
 Versions are `X.Y.Z`, each part 0–99. The version comes from the release, not from a file: `versionName` is `X.Y.Z` and `versionCode` is `X*10000 + Y*100 + Z`, so every higher version installs over the previous one.
 
-1. Add a section `## X.Y.Z – date` to [CHANGELOG.md](CHANGELOG.md), Czech first, then English, and push it to `main`. Move anything collected under `## Další verze (nevydáno)` into it: the Release workflow refuses while a section without a version is left. The changelog bullets also appear in the app (⋮ → Co je nového) and on the project page.
+1. Add a section `## X.Y.Z – date` to [CHANGELOG.md](CHANGELOG.md), Czech first, then English. Move anything collected under `## Další verze (nevydáno)` into it: the Release workflow refuses while a section without a version is left. The changelog bullets also appear in the app (⋮ → Co je nového) and on the project page. Then run `./gradlew testDebugUnitTest` (it names any heading the app can't read) and push the changelog to `main` together with `app/src/test/fixtures/changelog.json`, which the test has rewritten.
 2. On GitHub go to **Actions › Release › Run workflow**, type the version (e.g. `1.2.0`) and run it.
 3. The workflow checks that the version is higher than the last tag and that the changelog has it, runs the tests, builds and signs the APK, and checks that it is signed with the HDO key. It then creates tag `vX.Y.Z` and publishes the release with `hdo-widget-X.Y.Z.apk` and `hdo-widget.apk`. The download links always point to the newest release.
 4. Tell your friends. The app shows its version at the bottom of its screen.
@@ -141,7 +141,7 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 | `HdoCalendar`, `MainActivity` | the app screen with the calendar |
 | `HdoFormat`, `Segment` | Czech time and date texts; one low-tariff block of a day |
 
-`demo/index.html` is a hand port of the same logic to JavaScript and is kept in sync with the Java code. CI checks this: the unit tests write golden fixtures to `app/src/test/fixtures`, and `node tools/check_demo.mjs` verifies that the simulator gives the same texts and sizes for every scenario.
+`demo/index.html` is a hand port of the same logic to JavaScript and is kept in sync with the Java code. CI checks this: the unit tests write golden fixtures to `app/src/test/fixtures`, and `node tools/check_demo.mjs` verifies that the simulator gives the same texts and sizes for every scenario. In the same way, `node tools/check_changelog.mjs` checks that the project page (`index.html`) reads the changelog like the app.
 
 ## Disclaimer
 

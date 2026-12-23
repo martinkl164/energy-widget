@@ -211,4 +211,8 @@ tasks.withType(Test).configureEach {
     outputs.dir(layout.projectDirectory.dir('src/test/fixtures'))
     // LayoutSizesTest čte rozložení ze zdrojů: změna rozměru v XML musí test spustit znovu
     inputs.dir(layout.projectDirectory.dir('src/main/res/layout')).withPathSensitivity(PathSensitivity.RELATIVE)
+    // ChangelogTest čte skutečný CHANGELOG.md
+    inputs.file(rootProject.layout.projectDirectory.file('CHANGELOG.md')).withPathSensitivity(PathSensitivity.NONE)
+    // i zpráva testu, ne jen řádek: v logu CI je pak vidět, který nadpis je špatně
+    testLogging { exceptionFormat = 'full' }
 }

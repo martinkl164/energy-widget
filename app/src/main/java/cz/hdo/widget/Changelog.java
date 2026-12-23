@@ -19,6 +19,9 @@ final class Changelog {
     /** Jméno souboru v assets. */
     static final String ASSET = "CHANGELOG.md";
 
+    /** Nadpis změn, které ještě nevyšly; jediný nadpis sekce bez verze. */
+    static final String UNRELEASED = "## Další verze (nevydáno)";
+
     private static final String CZECH = "**Co je nového**";
     private static final String ENGLISH = "**What's new**";
     private static final Pattern HEADING =
@@ -103,6 +106,19 @@ final class Changelog {
         }
         if (version != null && !items.isEmpty()) releases.add(new Release(version, date, items));
         return releases;
+    }
+
+    /**
+     * Nadpisy sekcí, které {@link #parse} vynechá, i když nejde o {@link #UNRELEASED}: vydání by přišlo
+     * o poznámky. Patří sem i překlepy v úrovni nebo mezerách („##1.7.0“, „### 1.7.0“).
+     */
+    static List<String> unreadableHeadings(String markdown) {
+        List<String> bad = new ArrayList<>();
+        for (String raw : markdown.split("\r?\n", -1)) {
+            String line = raw.replaceAll("\\s+$", "");
+            if (line.trim().startsWith("##") && !line.equals(UNRELEASED) && !HEADING.matcher(line).matches()) bad.add(line);
+        }
+        return bad;
     }
 
     /** Zpět na markdown, aby šlo k odrážce připojit další řádek a tučné úseky zůstaly. */

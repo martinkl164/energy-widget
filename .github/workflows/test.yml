@@ -1,11 +1,13 @@
 name: Test
 
+# Everything except documents runs the tests. The changelog and the project page are tested too, so the last two
+# patterns bring them back (the last matching pattern decides; paths-ignore can't do that). Keep both lists the same.
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', '*.html', '*.pdf', 'docs/**', 'tools/*.py']
+    paths: ['**', '!**.md', '!*.html', '!*.pdf', '!docs/**', '!tools/*.py', 'CHANGELOG.md', 'index.html']
   pull_request:
-    paths-ignore: ['**.md', '*.html', '*.pdf', 'docs/**', 'tools/*.py']
+    paths: ['**', '!**.md', '!*.html', '!*.pdf', '!docs/**', '!tools/*.py', 'CHANGELOG.md', 'index.html']
 
 permissions:
   contents: read
@@ -22,9 +24,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Unit tests and debug build
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
-      # The unit tests have just rewritten app/src/test/fixtures from the Java; the demo must give the same.
+      # The unit tests have just rewritten app/src/test/fixtures from the Java; the demo and the project page
+      # must give the same.
       - name: Simulator matches the widget model
         run: node tools/check_demo.mjs
+      - name: Project page reads the changelog like the app
+        run: node tools/check_changelog.mjs
       - name: Fixtures are committed
         run: |
           if [ -n "$(git status --porcelain -- app/src/test/fixtures)" ]; then
