@@ -6,6 +6,7 @@ Microsoft Edge (Playwright drives the installed Edge; no browser download).
 
 Usage (from the repo root):  python tools/capture_images.py .
 """
+import base64
 import io
 import sys
 from pathlib import Path
@@ -100,6 +101,22 @@ with sync_playwright() as p:
     page.evaluate("openApp()")
     page.evaluate("document.getElementById('app').scrollTop = 0")
     shot(phone).save(out / "app-calendar.png", optimize=True)
+
+    # 6) link preview (Open Graph): the 4×2 widget on the phone's wallpaper, 1200×630 px as the pages' heads say
+    page = browser.new_page(viewport={"width": 1240, "height": 900}, device_scale_factor=3)
+    page.goto(url)
+    page.add_style_tag(content="*{transition:none!important;animation:none!important}")
+    page.click('#sizes [data-size="w4"]')
+    at(page, 13, 30, "fresh")
+    widget = page.locator("#widget")
+    radius = widget.evaluate("el => parseFloat(getComputedStyle(el).borderTopLeftRadius)") * 3
+    wallpaper = page.locator(".screen").evaluate("el => getComputedStyle(el).backgroundImage")
+    page.add_style_tag(content=".screen{background:var(--nt)!important}")  # no wallpaper at the picture's edges
+    picture = base64.b64encode(widget.screenshot()).decode()
+    page = browser.new_page(viewport={"width": 1200, "height": 630})
+    page.set_content(f"""<body style="margin:0;height:100vh;display:grid;place-items:center;background:{wallpaper}">
+        <img src="data:image/png;base64,{picture}" style="border-radius:{radius}px;box-shadow:0 24px 60px #0006">""")
+    shot(page).save(out / "share.png", optimize=True)
 
     browser.close()
 

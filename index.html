@@ -1,10 +1,28 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="cs" data-ta="lang:lang">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Widget HDO</title>
-<meta name="claude:search" content="Landing page for an Android home-screen widget that shows when the cheaper low electricity tariff (HDO, ČEZ Distribuce) is on. A phone on the page plays a whole day while the widget switches between low and high tariff, followed by how it works, the four widget states and the app's weekly calendar, with links to the full simulator and the install guide.">
+<script>
+// links from before the English page had its own address
+if (document.documentElement.lang === "cs" && new URLSearchParams(location.search).get("lang") === "en") location.replace("en/" + location.hash);
+</script>
+<title data-t="title">Widget HDO pro Android: kdy běží nízký tarif ČEZ</title>
+<meta name="description" content="Widget na plochu Androidu pro zákazníky ČEZ Distribuce. Ukazuje, jestli teď běží nízký tarif (HDO), kdy se příště přepne a celý dnešní rozvrh. Zdarma, neoficiální." data-ta="content:description">
+<!-- Verification tags for Google Search Console and Bing Webmaster Tools go here: google-site-verification, msvalidate.01 -->
+<link rel="canonical" href="https://martinkl164.github.io/energy-widget/" data-ta="href:address">
+<link rel="alternate" hreflang="cs" href="https://martinkl164.github.io/energy-widget/">
+<link rel="alternate" hreflang="en" href="https://martinkl164.github.io/energy-widget/en/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://martinkl164.github.io/energy-widget/" data-ta="content:address">
+<meta property="og:locale" content="cs_CZ" data-ta="content:ogLocale">
+<meta property="og:title" content="Widget HDO pro Android: kdy běží nízký tarif ČEZ" data-ta="content:title">
+<meta property="og:description" content="Widget na plochu Androidu pro zákazníky ČEZ Distribuce. Ukazuje, jestli teď běží nízký tarif (HDO), kdy se příště přepne a celý dnešní rozvrh. Zdarma, neoficiální." data-ta="content:description">
+<meta property="og:image" content="https://martinkl164.github.io/energy-widget/docs/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zelený widget: NÍZKÝ TARIF, do 14:30, s lištou dneška" data-ta="content:aLow">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -84,19 +102,19 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
 @media(prefers-reduced-motion:reduce){.w{transition:none}}
 .top{display:flex;justify-content:flex-end;padding-top:16px}
 .lang{display:inline-flex;border-radius:999px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7);padding:2px}
-.lang button{min-height:40px;min-width:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer}
-.lang button[aria-pressed=true]{background:#fff;color:var(--nt)}
-.lang button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-:root:not([lang=en]) .only-en{display:none}
+.lang a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;min-width:44px;padding:0 14px;border-radius:999px;color:#fff;font-weight:700;text-decoration:none}
+.lang a[aria-current=page]{background:#fff;color:var(--nt)}
+.lang a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.legend:empty{display:none}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap top">
-    <div class="lang" role="group" aria-label="Jazyk / Language">
-      <button type="button" data-lang="cs" lang="cs" aria-pressed="true">CZ</button>
-      <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
-    </div>
+    <nav class="lang" aria-label="Jazyk" data-ta="aria-label:langLabel">
+      <a href="./" lang="cs" hreflang="cs" aria-current="page" data-ta="aria-current:csCurrent">CZ</a>
+      <a href="en/" lang="en" hreflang="en" aria-current="false" data-ta="aria-current:enCurrent">EN</a>
+    </nav>
   </div>
   <div class="wrap hero">
     <div>
@@ -121,11 +139,11 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
           <div class="icons"><span>HDO NT</span><span data-t="iPhone">Telefon</span><span data-t="iMsg">Zprávy</span><span data-t="iCam">Fotoaparát</span></div>
         </div>
         <div class="ctl">
-          <button id="play" aria-label="Pozastavit">❚❚</button>
+          <button id="play" aria-label="Pozastavit" data-ta="aria-label:pause">❚❚</button>
           <input type="range" id="t" min="0" max="1439" value="810" aria-label="Denní čas" data-ta="aria-label:timeLabel">
         </div>
       </div>
-      <p class="legend only-en" lang="en">The app is in Czech: NÍZKÝ TARIF = low tariff on · Vysoký tarif = high tariff · „do 14:30“ = until 14:30</p>
+      <p class="legend" data-t="legend"></p>
     </div>
   </div>
 </header>
@@ -176,7 +194,7 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
   <section id="changes">
     <h2 data-t="chH">Co je nového</h2>
     <p class="lead" data-t="chLead">Změny v posledních verzích. V aplikaci je najdete v nabídce ⋮ → Co je nového.</p>
-    <div id="changes-list" aria-live="polite"></div>
+    <div id="changes-list" data-src="CHANGELOG.md" aria-live="polite"></div>
     <p><a href="https://github.com/martinkl164/energy-widget/releases" data-t="chAll">Všechny verze na GitHubu</a></p>
   </section>
 
@@ -202,10 +220,15 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
 
 <script>
 {
-  // Czech is in the markup (the default); English replaces it when chosen.
-  // ?lang=en (or ?lang=cs) wins over the remembered choice.
+  /* #region texts – tools/site.mjs makes the English page from the markup above and EN: data-t="key" is an element's text,
+     data-ta="attribute:key" its attribute. Each built page then keeps only the texts that its script needs. */
   const EN = {
-    title: "HDO widget",
+    lang: "en",
+    address: "https://martinkl164.github.io/energy-widget/en/",
+    ogLocale: "en_US",
+    title: "HDO widget for Android: when ČEZ's low tariff is on",
+    description: "Android home-screen widget for ČEZ Distribuce customers in Czechia. It shows whether the low tariff (HDO) is on now, when it switches next and today's whole schedule. Free, unofficial.",
+    langLabel: "Language", csCurrent: "false", enCurrent: "page",
     h1: "See when cheap electricity is on",
     intro: "An Android home-screen widget for ČEZ Distribuce customers with HDO (ripple control). It shows whether the <b>low tariff</b> is on right now, when it switches next, and today's whole schedule at a glance.",
     ctaSim: "Open the full simulator",
@@ -214,6 +237,7 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     guideHref: "install-guide.html",
     ctaSrc: "Source on GitHub",
     phoneLabel: "Animated phone home screen with the widget",
+    legend: "The app is in Czech: NÍZKÝ TARIF = low tariff on · Vysoký tarif = high tariff · „do 14:30“ = until 14:30",
     iPhone: "Phone", iMsg: "Messages", iCam: "Camera",
     timeLabel: "Time of day",
     pause: "Pause", play: "Play",
@@ -260,29 +284,14 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     chVersion: "Version", chFail: "The release notes could not be loaded here.",
     foot: "Unofficial app, not affiliated with ČEZ Distribuce. Times come from their public “Časy spínání HDO” page and are for information only. Plain Java, no dependencies, Android 8+.<br>Provided “as is”, without warranty of any kind. You install and use it at your own risk; the author is not liable for any damage arising from its use."
   };
-  const CS = { title: document.title, pause: "Pozastavit", play: "Přehrát",
-    chVersion: "Verze", chFail: "Poznámky k verzím se tu nepodařilo načíst." };
-  let lang = "cs";
-  const tr = k => (lang === "en" ? EN : CS)[k];
-
-  // remember the Czech text and attributes from the markup before the first switch
-  document.querySelectorAll("[data-t]").forEach(el => { CS[el.dataset.t] = el.innerHTML; });
-  document.querySelectorAll("[data-ta]").forEach(el => el.dataset.ta.split(" ").forEach(pair => {
-    const [attr, key] = pair.split(":"); CS[key] = el.getAttribute(attr);
-  }));
-
-  function setLang(l) {
-    lang = l === "en" ? "en" : "cs";
-    document.documentElement.lang = lang;
-    document.title = tr("title");
-    document.querySelectorAll("[data-t]").forEach(el => { el.innerHTML = tr(el.dataset.t); });
-    document.querySelectorAll("[data-ta]").forEach(el => el.dataset.ta.split(" ").forEach(pair => {
-      const [attr, key] = pair.split(":"); el.setAttribute(attr, tr(key));
-    }));
-    document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
-    $("play").setAttribute("aria-label", timer ? tr("pause") : tr("play"));
-    renderChanges();
-  }
+  // the texts the script needs; the other Czech texts are in the markup
+  const CS = {
+    pause: "Pozastavit", play: "Přehrát",
+    chVersion: "Verze", chFail: "Poznámky k verzím se tu nepodařilo načíst."
+  };
+  const TEXTS = CS;
+  /* #endregion texts */
+  const en = document.documentElement.lang === "en";
 
   const $ = id => document.getElementById(id);
 
@@ -324,23 +333,20 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     });
     return html + (open ? "</ul></li>" : "") + "</ul>";
   }
-  let changes = null; // null = not loaded yet, {} = failed, { md } = the file
-  function renderChanges() {
-    const box = $("changes-list");
-    if (changes === null) return;
-    if (!changes.md) { box.innerHTML = "<p>" + esc(tr("chFail")) + "</p>"; return; }
+  const box = $("changes-list");
+  function renderChanges(md) {
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    box.innerHTML = parseChanges(changes.md, lang === "en").slice(0, 4).map((r, i) => {
+    box.innerHTML = parseChanges(md, en).slice(0, 4).map((r, i) => {
       const [d, m, y] = r.date;
-      const date = lang === "en" ? d + " " + MONTHS[m - 1] + " " + y : d + ". " + m + ". " + y;
-      return `<details class="rel"${i === 0 ? " open" : ""}><summary>${tr("chVersion")} ${esc(r.version)}`
+      const date = en ? d + " " + MONTHS[m - 1] + " " + y : d + ". " + m + ". " + y;
+      return `<details class="rel"${i === 0 ? " open" : ""}><summary>${TEXTS.chVersion} ${esc(r.version)}`
         + ` <small>${date}</small></summary>${itemsHtml(r.items)}</details>`;
     }).join("");
   }
-  fetch("CHANGELOG.md", { cache: "no-cache" })
+  fetch(box.dataset.src, { cache: "no-cache" })
     .then(r => r.ok ? r.text() : Promise.reject(r.status))
-    .then(md => { changes = { md }; }, () => { changes = {}; })
-    .then(renderChanges);
+    .then(renderChanges)
+    .catch(() => { box.innerHTML = "<p>" + esc(TEXTS.chFail) + "</p>"; });
 
   // one sample day (the same as the screenshots): low tariff in these minute ranges
   const NT = [[0, 330], [720, 870], [1200, 1320]];
@@ -371,22 +377,11 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     clearInterval(timer); timer = null;
     $("play").textContent = on ? "❚❚" : "▶";
     if (on) timer = setInterval(() => { minute = (minute + 2) % 1440; draw(minute); }, 30);
-    $("play").setAttribute("aria-label", on ? tr("pause") : tr("play"));
+    $("play").setAttribute("aria-label", on ? TEXTS.pause : TEXTS.play);
   }
   $("play").addEventListener("click", () => play(!timer));
   $("t").addEventListener("input", e => { play(false); minute = +e.target.value; draw(minute); });
 
-  document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => {
-    setLang(b.dataset.lang);
-    try { localStorage.setItem("lang", lang); } catch (e) {}
-    const u = new URL(location.href);
-    if (lang === "en") u.searchParams.set("lang", "en"); else u.searchParams.delete("lang");
-    history.replaceState(null, "", u);
-  }));
-
-  let saved = null;
-  try { saved = localStorage.getItem("lang"); } catch (e) {}
-  setLang(new URLSearchParams(location.search).get("lang") || saved || "cs");
   draw(minute);
   play(!reduce);
 }
