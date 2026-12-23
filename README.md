@@ -95,10 +95,12 @@ Release build se podepisuje klíčem ve složce `signing/` (`keystore.properties
 
 Verze má tvar `X.Y.Z`, každá část 0–99. Verze se nebere ze souboru, ale z vydání: `versionName` je `X.Y.Z` a `versionCode` je `X*10000 + Y*100 + Z`. Každá vyšší verze se tak nainstaluje přes předchozí.
 
-1. Do [CHANGELOG.md](CHANGELOG.md) přidejte sekci `## X.Y.Z – datum` (nejdřív česky, pak anglicky). Změny průběžně zapsané pod `## Další verze (nevydáno)` do ní přesuňte. Dokud v souboru zůstane sekce bez verze, workflow vydání odmítne. Odrážky z changelogu ukazuje i aplikace (⋮ → Co je nového) a stránka projektu. Potom spusťte `./gradlew testDebugUnitTest` (vypíše nadpis, který aplikace nepřečte) a changelog pushněte do `main` spolu s `app/src/test/fixtures/changelog.json`, který test přepsal.
-2. Na GitHubu otevřete **Actions › Release › Run workflow**, napište verzi (např. `1.2.0`) a spusťte.
-3. Workflow ověří, že je verze vyšší než poslední tag a že je v changelogu. Pak spustí testy, sestaví a podepíše APK a ověří, že je podepsané klíčem HDO. Nakonec vytvoří tag `vX.Y.Z` a vydání se soubory `hdo-widget-X.Y.Z.apk` a `hdo-widget.apk`. Odkazy ke stažení vedou vždy na nejnovější vydání.
-4. Dejte vědět kamarádům. Aplikace ukazuje svou verzi dole na obrazovce.
+1. Změny zapisujte průběžně do [CHANGELOG.md](CHANGELOG.md) pod `## Další verze (nevydáno)`, nejdřív česky, pak anglicky, v obou jazycích stejný počet odrážek. Když tam ta sekce není, přidejte ji nahoru. Verzi ani datum nepište. Odrážky ukazuje i aplikace (⋮ → Co je nového) a stránka projektu.
+2. Na GitHubu otevřete **Actions › Release › Run workflow** a spusťte. Nic se nepíše: workflow zvýší prostřední číslo poslední verze (1.6.0 → 1.7.0). Pro malou opravu vyberte `last` (1.6.1), pro velké vydání `first` (2.0.0).
+3. Workflow doplní do changelogu verzi a dnešní datum, spustí testy, sestaví a podepíše APK a ověří, že je podepsané klíčem HDO. Teprve pak uloží changelog do `main`, vytvoří tag `vX.Y.Z`, zveřejní vydání se soubory `hdo-widget-X.Y.Z.apk` a `hdo-widget.apk` a nechá znovu sestavit stránku projektu. Odkazy ke stažení vedou vždy na nejnovější vydání.
+4. Číslo vydané verze najdete v souhrnu běhu. Dejte vědět kamarádům. Aplikace ukazuje svou verzi dole na obrazovce.
+
+Když je něco špatně (chybí odrážky, neprojdou testy, někdo mezitím pushnul do `main`), workflow skončí dřív, než cokoli zveřejní, a napíše proč. Opravte to a spusťte ho znovu. Když selže až zveřejnění, spusťte ho také znovu: vydá stejnou verzi.
 
 Testy se spouští i při každém pushi a pull requestu (`.github/workflows/test.yml`).
 

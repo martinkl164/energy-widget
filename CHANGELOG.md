@@ -7,7 +7,7 @@ The notes appear in three places:
 - the app: ⋮ → Co je nového lists the Czech bullets of every release (the APK carries this file);
 - the project page: the section Co je nového / What's new lists the bullets in the chosen language.
 
-Changes not released yet go under `## Další verze (nevydáno)` at the top. Before a release rename it to `## X.Y.Z – date`: the Release workflow refuses to run while a section without a version is left. Then run `./gradlew testDebugUnitTest` and commit `app/src/test/fixtures/changelog.json`; the test names any heading the app can't read.
+Changes not released yet go under `## Další verze (nevydáno)` at the top; add that section if it isn't there. Leave the heading as it is: the Release workflow replaces it with the version and the date, and refuses to run when the section is missing, has no bullets, or has a different number of Czech and English ones. The tests name any heading the app can't read.
 
 ## Další verze (nevydáno)
 

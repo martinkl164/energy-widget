@@ -97,10 +97,12 @@ Release builds are signed with the key in `signing/` (`keystore.properties` + `.
 
 Versions are `X.Y.Z`, each part 0–99. The version comes from the release, not from a file: `versionName` is `X.Y.Z` and `versionCode` is `X*10000 + Y*100 + Z`, so every higher version installs over the previous one.
 
-1. Add a section `## X.Y.Z – date` to [CHANGELOG.md](CHANGELOG.md), Czech first, then English. Move anything collected under `## Další verze (nevydáno)` into it: the Release workflow refuses while a section without a version is left. The changelog bullets also appear in the app (⋮ → Co je nového) and on the project page. Then run `./gradlew testDebugUnitTest` (it names any heading the app can't read) and push the changelog to `main` together with `app/src/test/fixtures/changelog.json`, which the test has rewritten.
-2. On GitHub go to **Actions › Release › Run workflow**, type the version (e.g. `1.2.0`) and run it.
-3. The workflow checks that the version is higher than the last tag and that the changelog has it, runs the tests, builds and signs the APK, and checks that it is signed with the HDO key. It then creates tag `vX.Y.Z` and publishes the release with `hdo-widget-X.Y.Z.apk` and `hdo-widget.apk`. The download links always point to the newest release.
-4. Tell your friends. The app shows its version at the bottom of its screen.
+1. As you work, add changes to [CHANGELOG.md](CHANGELOG.md) under `## Další verze (nevydáno)`, Czech first, then English, with the same number of bullets in both. If the section isn't there, add it at the top. Don't write a version or a date. The bullets also appear in the app (⋮ → Co je nového) and on the project page.
+2. On GitHub go to **Actions › Release › Run workflow** and run it. There is nothing to type: the workflow raises the middle number of the last version (1.6.0 → 1.7.0). For a small fix choose `last` (1.6.1), for a big release `first` (2.0.0).
+3. The workflow puts the version and today's date in the changelog, runs the tests, builds and signs the APK, and checks that it is signed with the HDO key. Only then does it save the changelog to `main`, create tag `vX.Y.Z`, publish the release with `hdo-widget-X.Y.Z.apk` and `hdo-widget.apk`, and have the project page rebuilt. The download links always point to the newest release.
+4. The summary of the run names the released version. Tell your friends. The app shows its version at the bottom of its screen.
+
+If something is wrong (no bullets, a failing test, someone pushed to `main` meanwhile), the workflow stops before publishing anything and says why. Fix it and run it again. If only the publishing fails, run it again too: it releases the same version.
 
 The unit tests also run on every push and pull request (`.github/workflows/test.yml`).
 

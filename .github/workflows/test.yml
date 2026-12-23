@@ -30,6 +30,8 @@ jobs:
         run: node tools/check_demo.mjs
       - name: Project page reads the changelog like the app
         run: node tools/check_changelog.mjs
+      - name: Release rules
+        run: node --test tools/release.test.mjs
       - name: Fixtures are committed
         run: |
           if [ -n "$(git status --porcelain -- app/src/test/fixtures)" ]; then
