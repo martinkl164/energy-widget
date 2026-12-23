@@ -200,7 +200,7 @@ Kontrola odkazů, překladů a popisů stránek: `node --test tools/site.test.mj
 | `Feedback` | předvyplněný e-mail autorovi, bez EAN a údajů z ČEZ |
 | `HdoFormat`, `Segment` | české texty časů a dat; jeden úsek nízkého tarifu ve dni |
 
-`demo/index.html` je ruční přepis stejné logiky do JavaScriptu a drží se v souladu s kódem v Javě. Hlídá to CI: unit testy zapíšou zlaté soubory do `app/src/test/fixtures` a `node tools/check_demo.mjs` ověří, že simulátor dá pro každý scénář stejné texty a velikosti. Stejně `node tools/check_changelog.mjs` hlídá, že stránka projektu (`index.html`) čte changelog jako aplikace, a `node --test tools/site.test.mjs`, že je [web](#stránka-projektu) úplný. Testy běží při pull requestech a pushích do `main`, které mění víc než dokumenty (`.github/workflows/test.yml`).
+`demo/index.html` je ruční přepis stejné logiky do JavaScriptu a drží se v souladu s kódem v Javě. Hlídá to CI: unit testy zapíšou zlaté soubory do `app/src/test/fixtures` a `node tools/check_demo.mjs` ověří, že simulátor dá pro každý scénář stejné texty a velikosti a že malý widget na stránce projektu ukazuje stejné texty jako simulátor. Stejně `node tools/check_changelog.mjs` hlídá, že stránka projektu (`index.html`) čte changelog jako aplikace, a `node --test tools/site.test.mjs`, že je [web](#stránka-projektu) úplný. Testy běží při pull requestech a pushích do `main`, které mění víc než dokumenty (`.github/workflows/test.yml`).
 
 ## Vyloučení odpovědnosti
 
