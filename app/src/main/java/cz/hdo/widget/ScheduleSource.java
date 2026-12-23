@@ -36,7 +36,7 @@ final class ScheduleSource {
 
         /**
          * Uloží všechny hodnoty najednou.
-         * @throws UncheckedIOException když je uložit nejde
+         * @throws UncheckedIOException když je uložit nejde; platí pak dál ty původní
          */
         void putAll(Map<String, String> values);
     }

@@ -171,7 +171,7 @@ final class HdoCalendar {
         LinearLayout barRow = new LinearLayout(ctx);
         barRow.setOrientation(LinearLayout.HORIZONTAL);
         barRow.setGravity(Gravity.CENTER_VERTICAL);
-        barRow.addView(new DayBarView(ctx, day), new LinearLayout.LayoutParams(0, dp(ctx, 20), 1f));
+        barRow.addView(new DayBarView(ctx, day), new LinearLayout.LayoutParams(0, dp(ctx, TariffBar.CALENDAR_VIEW_DP), 1f));
         TextView sum = text(ctx, day.total == null ? "" : day.total, 11, MUTED, false);
         sum.setGravity(Gravity.END);
         sum.setSingleLine(true); // při velkém písmu se zkrátí, nezalomí

@@ -9,7 +9,7 @@
 // Usage (from the repo root, after ./gradlew testDebugUnitTest):  node tools/check_demo.mjs [repo dir, default .]
 import { compare, loadRegion, printable, readFixture } from "./golden.mjs";
 
-// The demo uses local time like the phone; the fixtures have no DST change, but keep it the same everywhere.
+// The app always uses Czech time, the demo the browser's: run it in the Czech zone wherever this runs.
 process.env.TZ = "Europe/Prague";
 
 /** Model fields are strings, numbers, booleans and enums; anything structured compares by its JSON. */

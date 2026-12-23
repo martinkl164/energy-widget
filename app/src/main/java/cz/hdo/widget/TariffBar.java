@@ -15,6 +15,9 @@ import java.util.List;
  */
 final class TariffBar {
 
+    /** Výška pohledu s pruhem v kalendáři aplikace; dráha je nižší, čára „teď“ sahá přes celou. */
+    static final int CALENDAR_VIEW_DP = 20;
+
     enum Look { CLASSIC_LOW, CLASSIC_HIGH, COUNTDOWN, CALENDAR }
 
     private int trackColor, segmentColor, activeSegmentColor, tickColor, markerColor, markerOutlineColor;
@@ -67,8 +70,8 @@ final class TariffBar {
                 tickColor = context.getColor(R.color.calendar_bar_tick);
                 markerColor = context.getColor(R.color.calendar_bar_marker);
                 markerOutlineColor = context.getColor(R.color.calendar_bar_marker_outline);
-                // kreslí se přímo na obrazovku, 12 dp dráha ve 20 dp pohledu: celé pixely, ať jsou tenké čáry ostré
-                trackShare = Math.round(12 * dp) / (float) Math.round(20 * dp);
+                // kreslí se přímo na obrazovku, 12 dp dráha uprostřed pohledu: celé pixely, ať jsou tenké čáry ostré
+                trackShare = Math.round(12 * dp) / (float) Math.round(CALENDAR_VIEW_DP * dp);
                 tickWidth = Math.max(1, Math.round(dp));
                 tickInset = Math.round(3 * dp);
                 markerWidth = Math.round(3 * dp);

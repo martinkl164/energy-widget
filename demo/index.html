@@ -1011,7 +1011,8 @@ function render() {
 }
 
 /* ======================= stažení časů (port z TimesDownload.java) ======================= */
-/* Stejné pořadí, pravidla a texty jako v aplikaci: kontrola vstupu, jedno použití kódu, dotaz, uložení, výsledek, nový kód. */
+/* Stejné pořadí, pravidla a texty jako v aplikaci: kontrola vstupu, jedno použití kódu, dotaz, uložení, výsledek, nový kód.
+   Chybí jen imageUnreadable: simulovaný obrázek jde vždy přečíst. */
 class TimesDownload {
   /** cez: () => nová relace { fetchCaptcha(), fetchRows(ean, code) }; screen: { show(state), downloaded() } */
   constructor(cez, source, today, screen) {

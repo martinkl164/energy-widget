@@ -23,8 +23,8 @@ final class WidgetAlarms {
     private WidgetAlarms() {}
 
     /**
-     * Překreslit při přepnutí tarifu / o půlnoci (probudí telefon, přesně, pokud je to povoleno)
-     * (redrawAt je český čas) a po refreshMs kvůli čáře „teď“ a odpočtu (jen když telefon stejně běží).
+     * Překreslit při přepnutí tarifu / o půlnoci (redrawAt je český čas; probudí telefon, přesně,
+     * pokud je to povoleno) a po refreshMs kvůli čáře „teď“ a odpočtu (jen když telefon stejně běží).
      */
     static void schedule(Context context, LocalDateTime redrawAt, long refreshMs) {
         AlarmManager am = context.getSystemService(AlarmManager.class);

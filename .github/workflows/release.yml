@@ -16,7 +16,6 @@ on:
 
 permissions:
   contents: write # the changelog on main, the tag and the release
-  pages: write # rebuilding the project page
 
 concurrency:
   group: release
@@ -165,14 +164,21 @@ jobs:
             "dist/hdo-widget-$VERSION.apk" dist/hdo-widget.apk)
           echo "Released **$VERSION**: $url" >> "$GITHUB_STEP_SUMMARY"
 
-      # GitHub doesn't rebuild the page after a push with the built-in token, so ask for it. Its docs don't say whether
-      # this token may ask; if it may not, the page has to be published from a workflow (not with a personal token).
+  # GitHub doesn't rebuild the page after a push with the built-in token, so ask for it. Its docs don't say whether
+  # this token may ask; if it may not, the page has to be published from a workflow (not with a personal token).
+  # A job of its own, so that "Re-run failed jobs" repeats only this and not the release.
+  page:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+    steps:
       - name: Rebuild the project page
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if ! gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"; then
-            message="The release is out, but the project page was not rebuilt. It will show the new version after the next push to main."
+            message="The release is out, but the project page was not rebuilt. Try Re-run failed jobs; otherwise it will show the new version after the next push to main."
             echo "::error::$message"
             echo "$message" >> "$GITHUB_STEP_SUMMARY"
             exit 1

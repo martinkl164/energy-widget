@@ -7,6 +7,7 @@ import android.os.Looper;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -39,7 +40,7 @@ public final class HdoStore {
     }
 
     /** {@link ScheduleSource.Storage} nad souborem „hdo“. */
-    private static final class PrefsStorage implements ScheduleSource.Storage {
+    static final class PrefsStorage implements ScheduleSource.Storage {
         private final SharedPreferences prefs;
 
         PrefsStorage(SharedPreferences prefs) {
@@ -53,10 +54,23 @@ public final class HdoStore {
 
         @Override
         public void putAll(Map<String, String> values) {
-            SharedPreferences.Editor e = prefs.edit();
-            for (Map.Entry<String, String> v : values.entrySet()) e.putString(v.getKey(), v.getValue());
+            Map<String, String> before = new HashMap<>();
+            for (String key : values.keySet()) before.put(key, get(key));
             // commit, ne apply: o neuložených časech se uživatel musí dozvědět a po stažení může proces hned skončit
-            if (!e.commit()) throw new UncheckedIOException("časy nejde uložit do telefonu", new IOException());
+            if (edit(values).commit()) return;
+            // Android nechá neuložené hodnoty v paměti a další zápis by je na disk dostal: vrátit původní
+            edit(before).apply();
+            throw new UncheckedIOException("časy nejde uložit do telefonu", new IOException());
+        }
+
+        /** Hodnota null klíč smaže. */
+        private SharedPreferences.Editor edit(Map<String, String> values) {
+            SharedPreferences.Editor e = prefs.edit();
+            for (Map.Entry<String, String> v : values.entrySet()) {
+                if (v.getValue() == null) e.remove(v.getKey());
+                else e.putString(v.getKey(), v.getValue());
+            }
+            return e;
         }
     }
 

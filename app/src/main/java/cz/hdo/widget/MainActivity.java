@@ -222,6 +222,7 @@ public class MainActivity extends Activity {
         if (updateCheckRunning || !UpdateCheck.shouldCheck(HdoStore.updateCheckedAt(this), now)) return;
         updateCheckRunning = true;
         runInBackground(() -> {
+            if (network.isShutdown()) return; // čekala ve frontě a obrazovka se mezitím zavřela
             String latest;
             try {
                 latest = UpdateCheck.fetchLatestVersion();
