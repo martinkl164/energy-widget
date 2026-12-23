@@ -77,7 +77,7 @@ Step-by-step guide for Samsung phones: [PDF](install-guide.pdf) · [web](https:/
 > [!WARNING]
 > **Installing from a file means switching off some of your phone's protection.** To install the APK you have to turn off Samsung **Auto Blocker** and allow **Install unknown apps** for the app you open the file from. While they are off, your phone is less protected against harmful apps.
 >
-> - Turn them off only for the installation, and **turn both back on right after** (step 6 of the guide). The installed app keeps working with them on.
+> - Turn them off only for the installation, and **turn both back on right after** (step 5 of the guide). The installed app keeps working with them on.
 > - Leave Google Play Protect on.
 > - Download the APK only from this repo's [Releases](https://github.com/martinkl164/energy-widget/releases) or take it directly from the author. Never install an APK from someone you don't know.
 >
@@ -91,7 +91,7 @@ Needs JDK 17+ and the Android SDK (path in `local.properties`, which is not comm
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
-Release builds are signed with the key in `signing/` (`keystore.properties` + `.jks`). That folder is **not** in the repo and must never be. Without it the build produces an unsigned `app-release-unsigned.apk`. A local build is version `0.0.0-dev`; to install it over a released version, pass a higher one: `-PappVersion=1.2.0`.
+Release builds are signed with the key in `signing/` (`keystore.properties` + `.jks`). That folder is **not** in the repo and must never be. Without it the build produces an unsigned `app-release-unsigned.apk`. A local build is version `0.0.0-dev`; to install it over a released version, pass one higher than the latest release, e.g. `-PappVersion=1.6.1` after 1.6.0.
 
 ## Release
 
