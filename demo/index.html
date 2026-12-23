@@ -176,12 +176,7 @@
   .cal-date small { font-size: 9px; opacity: .7; }
   .cal-main { flex: 1; padding: 5px 8px 8px 10px; min-width: 0; }
   .cal-row { display: flex; align-items: center; height: 20px; }
-  .cal-track { position: relative; flex: 1; height: 12px; border-radius: 6px; background: #e8eaed; }
-  .cal-track b { position: absolute; top: 0; bottom: 0; background: #4CD07D; border-radius: 6px; }
-  .cal-track b.active { background: var(--nt); }
-  .cal-track u { position: absolute; top: 3px; bottom: 3px; width: 1px; background: rgba(0,0,0,.18); }
-  .cal-track i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255,255,255,.55); }
-  .cal-track em { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: #202124; border-radius: 2px; box-shadow: 0 0 0 1.5px #fff; }
+  .cal-row canvas { display: block; width: 0; min-width: 0; flex: 1; height: 20px; background: none; border-radius: 0; cursor: default; }
   .cal-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; align-items: center; }
   .chip { font: 600 11px/1 system-ui, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; padding: 4px 7px;
           border-radius: 10px; background: #e6f4ea; color: #137333; }
@@ -234,7 +229,7 @@
           <div class="status" id="wStatus">HDO</div>
           <div class="detail" id="wDetail"></div>
           <div class="sp"></div>
-          <canvas id="wBar" width="720" height="48"></canvas>
+          <canvas id="wBar"></canvas>
           <div class="today" id="wToday"></div>
         </div>
         <!-- vzhled „Ciferník“ (res/layout/widget_dial.xml, 2×2: widget_dial_small.xml) -->
@@ -254,7 +249,7 @@
           <div class="wc-big" id="cBig"></div>
           <div class="wc-at" id="cAt"></div>
           <div class="sp"></div>
-          <canvas id="cGrid" width="720" height="42"></canvas>
+          <canvas id="cBar"></canvas>
           <div class="wc-axis" id="cAxis"><i>0</i><i>6</i><i>12</i><i>18</i><i>24</i></div>
           <div class="wc-warn" id="cWarn"></div>
         </div>
@@ -581,10 +576,15 @@ const dialTime = st => st.changeAtMidnight ? "24:00" : fmt(minuteOfDay(st.change
 /** zbývající čas, který se nezalomí uprostřed: "11 h 45 min" (WidgetModel.dial: mezery → U+00A0) */
 const unbreakLeft = t => t.replaceAll(" ", "\u00A0");
 
+/** obraz dneška pro pruh i kruh (WidgetModel.DayPicture), stejný pro všechny vzhledy a tvary; null bez dnešních dat */
+const dayPicture = (s, st, now) => NO_TODAY[st.kind] ? null
+  : { segments: s.segments(dayStart(now)).map(g => [g.start, g.end]), nowMinute: minuteOfDay(now),
+      spoken: "Dnes nízký tarif: " + s.describeDay(dayStart(now)) };
+
 /** co widget ukáže ve vzhledu k a tvaru f ({ width, height } z form()) */
 function widgetModel(k, f, s, st, now) {
   const z = SIZES[k][f.width + "." + f.height];
-  const m = { look: k, form: f, width: f.width }, today = dayStart(now), small = f.width === "small";
+  const m = { look: k, form: f, width: f.width, day: dayPicture(s, st, now) }, today = dayStart(now), small = f.width === "small";
   const nt = NO_TODAY[st.kind], low = st.kind === "low";
   if (k === "classic") {
     Object.assign(m, { titleSp: z.titleSp, listSp: z.listSp, barDp: z.barDp, periods: z.periods });
@@ -790,19 +790,54 @@ function schedule() {
 
 /* ======================= widget (port z HdoWidget.java a TariffBar.java) ======================= */
 
-function drawBar(cv, segs, now, low) {
-  const c = cv.getContext("2d"), w = 720, h = 48, top = 10, bottom = h - 10, r = (bottom - top) / 2;
-  c.clearRect(0, 0, w, h);
-  const pill = (x1, y1, x2, y2, rad, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x1, y1, x2 - x1, y2 - y1, Math.min(rad, (x2 - x1) / 2)); c.fill(); };
-  pill(0, top, w, bottom, r, "rgba(255,255,255,0.25)");
-  for (const g of segs) { const x1 = w * g.start / DAY_MIN; pill(x1, top, Math.max(w * g.end / DAY_MIN, Math.min(x1 + 6, w)), bottom, r, low ? "#FFFFFF" : "#4CD07D"); }
-  c.fillStyle = "rgba(0,0,0,0.376)";
-  for (let hr = 6; hr < 24; hr += 6) { const x = w * hr / 24; c.fillRect(x - 1, top + 6, 2, bottom - top - 12); }
-  const x = w * minuteOfDay(now) / DAY_MIN;
-  // uběhlá část dne vybledne (TariffBar pastFade 0.55, PorterDuff DST_OUT)
-  c.globalCompositeOperation = "destination-out"; c.fillStyle = "rgba(0,0,0,0.55)"; c.fillRect(0, 0, x, h);
+/* Vzhledy pruhu dne (TariffBar.Look); rozměry v dp jako v Javě. track: díl výšky pro dráhu, zbytek přesahuje čára „teď“;
+   flatten: svislé zploštění oblých konců a obrysu čáry „teď“. */
+const CLASSIC_BAR = { trackColor: "rgba(255,255,255,0.25)", segment: "#4CD07D", tickColor: "rgba(0,0,0,0.376)", markerColor: "#fff", outlineColor: "#000",
+                      track: 7 / 12, tick: 5 / 6, tickInset: 2.5, marker: 5 / 3, outline: 5 / 6, radius: 5 / 6, fade: 0.55, minSegment: 2.5, flatten: 1 };
+const BAR_LOOKS = {
+  classicLow: { ...CLASSIC_BAR, segment: "#fff" },
+  classicHigh: CLASSIC_BAR,
+  countdown: { trackColor: "#E8EAED", segment: "#1A8048", tickColor: "#fff", markerColor: "#202124", outlineColor: "#fff",
+               track: 1, tick: 5 / 4, tickInset: 0, marker: 25 / 12, outline: 5 / 4, radius: 5 / 12, fade: 0.6, minSegment: 5 / 3, flatten: 0.8 },
+  calendar: { trackColor: "#E8EAED", segment: "#4CD07D", activeSegment: "#1A8048", tickColor: "rgba(0,0,0,0.18)", markerColor: "#202124", outlineColor: "#fff",
+              track: 0.6, tick: 1, tickInset: 3, marker: 3, outline: 1.5, radius: 2, fade: 0.55, minSegment: 0, flatten: 1 },
+};
+
+/**
+ * 24h pruh dne (port z TariffBar.java) v hustotě obrazovky a ve skutečné výšce, ať se nic neroztáhne na výšku.
+ * segments: dvojice [začátek, konec] v minutách; nowMinute null: jiný den než dnes; active: index zvýrazněného úseku nebo null
+ */
+function drawBar(cv, lookName, widthDp, heightDp, segments, nowMinute, active = null) {
+  const L = BAR_LOOKS[lookName], px = Math.max(2.4, window.devicePixelRatio || 1), c = cv.getContext("2d");
+  cv.width = Math.round(widthDp * px); cv.height = Math.round(heightDp * px); // smaže i předchozí obrázek
+  cv.style.height = heightDp + "px";
+  c.scale(px, px * L.flatten);
+  const w = widthDp, h = heightDp / L.flatten, trackH = h * L.track, top = (h - trackH) / 2, X = m => w * m / DAY_MIN;
+  const pill = (x1, y1, x2, y2, rad, color) => { c.fillStyle = color; c.beginPath(); c.roundRect(x1, y1, x2 - x1, y2 - y1, Math.min(rad, (x2 - x1) / 2)); c.fill(); };
+  pill(0, top, w, top + trackH, trackH / 2, L.trackColor);
+  segments.forEach(([start, end], i) =>
+    pill(X(start), top, Math.max(X(end), Math.min(X(start) + L.minSegment, w)), top + trackH, trackH / 2, i === active ? L.activeSegment : L.segment));
+  c.fillStyle = L.tickColor;
+  for (let hr = 6; hr < 24; hr += 6) c.fillRect(X(hr * 60) - L.tick / 2, top + L.tickInset, L.tick, trackH - 2 * L.tickInset);
+  if (nowMinute === null) return;
+  const x = X(nowMinute), half = L.marker / 2;
+  // uběhlá část dne vybledne (PorterDuff DST_OUT)
+  c.globalCompositeOperation = "destination-out"; c.fillStyle = `rgba(0,0,0,${L.fade})`; c.fillRect(0, 0, x, h);
   c.globalCompositeOperation = "source-over";
-  pill(x - 4, 0, x + 4, h, 4, "#000"); pill(x - 2, 2, x + 2, h - 2, 2, "#fff");
+  pill(x - half - L.outline, 0, x + half + L.outline, h, L.radius + L.outline, L.outlineColor);
+  pill(x - half, L.outline, x + half, h - L.outline, L.radius, L.markerColor);
+}
+
+/** pruh widgetu podle modelu (HdoWidget.setBar): obrázek pro 300 dp široký pohled, na skutečnou šířku ho roztáhne CSS */
+function setBar(cv, m) {
+  cv.classList.toggle("hidden", !m.dayBar);
+  setSpoken(cv, m.day);
+  if (m.dayBar) drawBar(cv, m.look === "countdown" ? "countdown" : m.tone === "low" ? "classicLow" : "classicHigh", 300, m.barDp, m.day.segments, m.day.nowMinute);
+}
+/** popis pro čtečku obrazovky (contentDescription); prázdný kruh žádný nemá */
+function setSpoken(cv, day) {
+  if (day) { cv.setAttribute("role", "img"); cv.setAttribute("aria-label", day.spoken); }
+  else { cv.removeAttribute("role"); cv.removeAttribute("aria-label"); }
 }
 
 const $ = id => document.getElementById(id);
@@ -821,35 +856,34 @@ const toneClass = t => ({ low: "low", high: "high", neutral: "high", warning: "e
 const show = (el, text) => { el.classList.toggle("hidden", text == null); el.textContent = text ?? ""; };
 
 /* Barevný (res/layout/widget.xml) */
-function renderClassic(m, s, now) {
+function renderClassic(m) {
   const W = $("widget"), d = $("wDetail");
   W.classList.remove("low", "high", "expired"); W.classList.add(toneClass(m.tone));
   $("wStatus").textContent = m.title; $("wStatus").style.fontSize = m.titleSp + "px";
-  $("wBar").style.height = m.barDp + "px"; $("wToday").style.fontSize = m.listSp + "px";
+  $("wToday").style.fontSize = m.listSp + "px";
   d.textContent = m.headline; d.style.fontSize = m.headlineSp + "px"; d.style.fontWeight = m.headlineStrong ? 600 : 400;
-  $("wBar").classList.toggle("hidden", !m.dayBar);
-  if (m.dayBar) drawBar($("wBar"), s.segments(dayStart(now)), now, m.tone === "low");
+  setBar($("wBar"), m);
   // varování nahradí řádek s úseky; kontext bez dat má odstup od výzvy
   show($("wToday"), m.warning || m.list); $("wToday").style.marginTop = m.gapAboveList ? "10px" : "";
   return m.title + " · " + m.headline;
 }
 
 /* Ciferník: 24 h kolem dokola, půlnoc nahoře (TariffDial.java); popisek a čas uprostřed jako TextView v rozložení */
-function drawDial(cv, segs, nowMin, label, time, labelColor, labelSp, timeSp, sizeDp) {
+function drawDial(cv, day, label, time, labelColor, labelSp, timeSp, sizeDp) {
   const c = cv.getContext("2d"), S = cv.width, px = S / sizeDp, cx = S / 2, cy = S / 2, R = S * 0.40, lw = S * 0.115;
   c.clearRect(0, 0, S, S);
   const ang = m => -Math.PI / 2 + m / DAY_MIN * 2 * Math.PI;
   const arc = (a, b, col, w = lw) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(cx, cy, R, ang(a), ang(b)); c.stroke(); };
   c.lineCap = "butt";
   arc(0, DAY_MIN, "#33383E");
-  for (const g of segs || []) arc(g.start, g.end, "#4CD07D");
+  if (day) for (const [start, end] of day.segments) arc(start, end, "#4CD07D");
   // rysky po 6 h jako mezery v kruhu
   c.globalCompositeOperation = "destination-out";
   for (let h = 0; h < 24; h += 6) arc(h * 60 - 4, h * 60 + 4, "#000", lw + 2);
-  if (nowMin != null) arc(0, nowMin, "rgba(0,0,0,0.55)", lw + 2); // uběhlá část vybledne
+  if (day) arc(0, day.nowMinute, "rgba(0,0,0,0.55)", lw + 2); // uběhlá část vybledne
   c.globalCompositeOperation = "source-over";
-  if (nowMin != null) {
-    const a = ang(nowMin), x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+  if (day) {
+    const a = ang(day.nowMinute), x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
     c.beginPath(); c.arc(x, y, lw * 0.62, 0, 2 * Math.PI); c.fillStyle = "#FFFFFF"; c.fill();
     c.lineWidth = S * 0.018; c.strokeStyle = "#121417"; c.stroke();
   }
@@ -861,13 +895,13 @@ function drawDial(cv, segs, nowMin, label, time, labelColor, labelSp, timeSp, si
 }
 
 /* Ciferník (res/layout/widget_dial.xml, 2×2: widget_dial_small.xml) */
-function renderDial(m, s, now) {
+function renderDial(m) {
   const small = m.width === "small", detail = $("bDetail"), chip = $("bChip");
   const tariff = m.tone === "low" || m.tone === "high";
   // 2×2 nemá štítek: tarif říká barva popisku v kruhu
   const labelColor = small && tariff ? (m.tone === "low" ? "#4CD07D" : "#BDC1C6") : "#9AA0A6";
-  drawDial($("bDial"), m.dayBar ? s.segments(dayStart(now)) : null, m.dayBar ? minuteOfDay(now) : null,
-           m.ringLabel, m.ringTime, labelColor, m.ringLabelSp, m.ringTimeSp, m.ringDp);
+  drawDial($("bDial"), m.day, m.ringLabel, m.ringTime, labelColor, m.ringLabelSp, m.ringTimeSp, m.ringDp);
+  setSpoken($("bDial"), m.day);
   $("bDial").style.width = $("bDial").style.height = m.ringDp + "px";
   chip.style.fontSize = m.titleSp + "px";
   detail.textContent = m.headline; detail.style.fontSize = m.headlineSp + "px"; detail.style.color = m.headlineWarning ? "#F5A962" : "";
@@ -881,41 +915,18 @@ function renderDial(m, s, now) {
   $("bRanges").classList.toggle("hidden", small || !parts.length);
 }
 
-/* Odpočet: souvislý pruh dne (ne hodinové buňky: mezery mezi nimi rozsekaly krátké úseky na šum) */
-function drawGrid(cv, segs, nowMin) {
-  const c = cv.getContext("2d"), w = cv.width, h = cv.height, X = m => w * m / DAY_MIN;
-  c.clearRect(0, 0, w, h);
-  c.save(); c.beginPath(); c.roundRect(0, 0, w, h, h / 2); c.clip();
-  c.fillStyle = "#E8EAED"; c.fillRect(0, 0, w, h);
-  c.fillStyle = "#1A8048";
-  for (const g of segs) c.fillRect(X(g.start), 0, Math.max(X(g.end) - X(g.start), 4), h); // i 15 min úsek je vidět
-  c.restore();
-  // rysky po 6 h jako úzké mezery, ať je vidět, kde je osa 6 / 12 / 18
-  c.globalCompositeOperation = "destination-out"; c.fillStyle = "#000";
-  for (let hr = 6; hr < 24; hr += 6) c.fillRect(X(hr * 60) - 1.5, 0, 3, h);
-  c.globalCompositeOperation = "source-over";
-  // uběhlá část vybledne, čára „teď“
-  const nx = X(nowMin);
-  c.globalCompositeOperation = "destination-out"; c.fillStyle = "rgba(0,0,0,0.6)"; c.fillRect(0, 0, nx, h);
-  c.globalCompositeOperation = "source-over";
-  c.fillStyle = "#fff"; c.fillRect(nx - 5, 0, 10, h);
-  c.fillStyle = "#202124"; c.fillRect(nx - 2.5, 0, 5, h);
-}
-
 /* Odpočet (res/layout/widget_countdown.xml) */
-function renderCountdown(m, s, now) {
+function renderCountdown(m) {
   const chip = $("cChip"), big = $("cBig");
   chip.className = "wc-chip " + toneClass(m.tone); chip.textContent = m.title; chip.style.fontSize = m.titleSp + "px";
   show($("cNext"), m.corner); $("cNext").style.fontSize = m.cornerSp + "px";
-  $("cGrid").style.height = m.barDp + "px"; $("cAxis").style.fontSize = m.axisSp + "px"; $("cWarn").style.fontSize = m.listSp + "px";
+  $("cAxis").style.fontSize = m.axisSp + "px"; $("cWarn").style.fontSize = m.listSp + "px";
   big.innerHTML = (m.headlinePrefix ? `<small style="font-size:${m.headlinePrefixSp}px">${m.headlinePrefix}</small>` : "") + esc(m.headline);
   big.style.fontSize = m.headlineSp + "px";
-  // bez řádku „do …“ drží odstup nad pruhem velký čas
   // bez řádku „do …“ drží odstup nad pruhem velký čas (vysoký tvar má nad pruhem volné místo)
   big.style.marginBottom = m.sub == null && m.dayBar && m.form.height !== "tall" ? "8px" : "";
   show($("cAt"), m.sub); $("cAt").style.fontSize = m.subSp + "px";
-  $("cGrid").classList.toggle("hidden", !m.dayBar);
-  if (m.dayBar) drawGrid($("cGrid"), s.segments(dayStart(now)), minuteOfDay(now));
+  setBar($("cBar"), m);
   $("cAxis").classList.toggle("hidden", !m.axis);
   // varování oranžově, kontext bez dat šedě
   show($("cWarn"), m.warning || m.list); $("cWarn").className = "wc-warn" + (m.warning ? "" : " muted") + (m.warning || m.list ? "" : " hidden");
@@ -930,9 +941,9 @@ function renderWidgets(s, now) {
     el.classList.toggle("small", f.width === "small"); el.classList.toggle("wide", f.width === "wide");
     el.classList.toggle("tall", f.height === "tall");
     const m = widgetModel(v.k, f, s, status, now);
-    if (v.k === "classic") summary = renderClassic(m, s, now);
-    else if (v.k === "dial") renderDial(m, s, now);
-    else renderCountdown(m, s, now);
+    if (v.k === "classic") summary = renderClassic(m);
+    else if (v.k === "dial") renderDial(m);
+    else renderCountdown(m);
   }
   return summary;
 }
@@ -1157,22 +1168,21 @@ function renderAppPreview(s) {
   // osa hodin
   let html = `<div class="cal-axis"><span></span><div>${[0, 6, 12, 18, 24].map(h => `<i style="left:${h / 24 * 100}%">${h}</i>`).join("")}</div></div>`;
   for (const day of m.days) {
-    const bars = day.segments.map(([start, end], i) => {
-      return `<b class="${i === day.activeSegment ? "active" : ""}" style="left:${start / 14.4}%;width:${(end - start) / 14.4}%"></b>`;
-    }).join("");
-    const ticks = [6, 12, 18].map(h => `<u style="left:${h / 24 * 100}%"></u>`).join("");
-    // bez dat pro den: prázdný pruh bez čáry „teď“ (jako HdoCalendar)
-    const marker = day.nowMinute !== null ? `<i style="width:${day.nowMinute / 14.4}%"></i><em style="left:${day.nowMinute / 14.4}%"></em>` : "";
     const chips = day.chips.map(c => `<span class="chip ${{ ACTIVE: "active", PAST: "past", NONE: "none", MISSING: "missing", CHANGED: "changed", FUTURE: "" }[c.state]}">${esc(c.label)}</span>`).join("");
     html += `<div class="cal-day ${day.today ? "today" : ""} ${day.weekend ? "weekend" : ""}">
       <div class="cal-date"><span>${day.name}</span><b>${day.dayOfMonth}</b><small>${day.month}</small></div>
       <div class="cal-main">
-        <div class="cal-row"><div class="cal-track">${bars}${ticks}${marker}</div><span class="cal-sum">${day.total ?? ""}</span></div>
+        <div class="cal-row"><canvas></canvas><span class="cal-sum">${day.total ?? ""}</span></div>
         <div class="cal-chips">${chips}</div>
       </div></div>`;
   }
   html += `<div class="cal-foot">${esc(m.footText)}</div><div class="cal-source">${esc(m.sourceText)}</div>`;
   P.innerHTML = html;
+  // bez dat pro den: prázdný pruh bez čáry „teď“ (jako HdoCalendar); skrytá aplikace nemá šířku, vykreslí se po otevření
+  P.querySelectorAll(".cal-row canvas").forEach((cv, i) => {
+    const day = m.days[i];
+    if (cv.clientWidth) drawBar(cv, "calendar", cv.clientWidth, 20, day.segments, day.nowMinute, day.activeSegment);
+  });
 }
 
 function openApp() { $("home").classList.add("hidden"); $("app").classList.remove("hidden"); $("ean").value = state.ean || ""; openDownload(); renderSignals(); render(); }

@@ -9,6 +9,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -114,11 +115,22 @@ final class WidgetModelFixture {
                 field.setAccessible(true);
                 Object v = field.get(m);
                 boolean isDefault = v == null || Boolean.FALSE.equals(v) || v instanceof Number && ((Number) v).doubleValue() == 0;
-                if (!isDefault) shown.put(name, v);
+                if (!isDefault) shown.put(name, v instanceof WidgetModel.DayPicture ? dayPicture((WidgetModel.DayPicture) v) : v);
             }
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }
         return shown;
+    }
+
+    /** Úseky jako dvojice [začátek, konec] v minutách, stejně jako v calendar-model.json. */
+    private static Map<String, Object> dayPicture(WidgetModel.DayPicture day) {
+        List<Object> segments = new ArrayList<>();
+        for (Segment g : day.segments) segments.add(List.of(g.start, g.end));
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("segments", segments);
+        m.put("nowMinute", day.nowMinute);
+        m.put("spoken", day.spoken);
+        return m;
     }
 }

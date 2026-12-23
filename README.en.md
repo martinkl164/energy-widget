@@ -134,9 +134,9 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 | `HdoSchedule` | low-tariff blocks per day: is it on now, next switch, gaps in the data |
 | `TariffClock` | Czech time for the widget and the app in any phone time zone: the time now, the minutes left and when a schedule time happens; no Android, unit-tested |
 | `TariffStatus` | one status for the widget and the calendar: text, next redraw, data ending |
-| `TariffBar` | draws the day bar (widget and calendar) |
+| `TariffBar` | draws the day bar; knows all its looks (Barevný, Odpočet, the calendar) |
 | `WidgetStyle` | the widget looks (Barevný, Ciferník, Odpočet) and their saved keys |
-| `WidgetModel` | what the widget shows: the form for its width and height (2×2, 3×2, 4×2 × short, tall), texts, visibility, and text, bar and ring sizes from one table per look; no Android, unit-tested |
+| `WidgetModel` | what the widget shows: the form for its width and height (2×2, 3×2, 4×2 × short, tall), texts, visibility, and text, bar and ring sizes from one table per look, and the day picture for the bar and the ring with its spoken text; no Android, unit-tested |
 | `TariffDial` | draws the 24-hour ring of the Ciferník look |
 | `HdoWidget`, `WidgetAlarms` | copies the model onto the widget and schedules redraws (switches, midnight, the line for now; every minute for Ciferník and Odpočet) |
 | `HdoCalendar`, `MainActivity` | the app screen with the calendar |

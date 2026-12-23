@@ -24,7 +24,7 @@ import java.util.Locale;
 /** Kalendář časů NT v aplikaci: stav teď, osa hodin a karta pro každý den (stejně jako demo/index.html). */
 final class HdoCalendar {
 
-    private static final int TRACK = 0xFFE8EAED, CARD_LINE = 0xFFE3E6E8, GRAY_BG = 0xFFF1F3F4, WEEKEND_BG = 0xFFFDF3E6;
+    private static final int CARD_LINE = 0xFFE3E6E8, GRAY_BG = 0xFFF1F3F4, WEEKEND_BG = 0xFFFDF3E6;
     private static final int MUTED = 0xFF80868B, SECONDARY = 0xFF5F6368, TEXT = 0xFF202124;
     private static final int CHIP_BG = 0xFFE6F4EA, CHIP_TEXT = 0xFF137333, CHIP_PAST = 0xFF9AA0A6;
     /** Štítek „nové časy“: stejné oranžové jako „chybí časy“ ve widgetu. */
@@ -171,7 +171,7 @@ final class HdoCalendar {
         LinearLayout barRow = new LinearLayout(ctx);
         barRow.setOrientation(LinearLayout.HORIZONTAL);
         barRow.setGravity(Gravity.CENTER_VERTICAL);
-        barRow.addView(new DayBarView(ctx, day.segments, day.nowMinute, day.activeSegment), new LinearLayout.LayoutParams(0, dp(ctx, 20), 1f));
+        barRow.addView(new DayBarView(ctx, day), new LinearLayout.LayoutParams(0, dp(ctx, 20), 1f));
         TextView sum = text(ctx, day.total == null ? "" : day.total, 11, MUTED, false);
         sum.setGravity(Gravity.END);
         sum.setSingleLine(true); // při velkém písmu se zkrátí, nezalomí
@@ -267,34 +267,18 @@ final class HdoCalendar {
     }
 
     private static final class DayBarView extends View {
-        private final List<Segment> segments;
-        private final Integer nowMinute;
-        private final int activeSegment;
-        private final TariffBar.Style style = new TariffBar.Style();
+        private final CalendarModel.Day day;
+        private final TariffBar bar;
 
-        DayBarView(Context ctx, List<Segment> segments, Integer nowMinute, Integer activeSegment) {
+        DayBarView(Context ctx, CalendarModel.Day day) {
             super(ctx);
-            this.segments = segments;
-            this.nowMinute = nowMinute;
-            this.activeSegment = activeSegment == null ? -1 : activeSegment;
-            style.trackColor = TRACK;
-            style.segmentColor = ctx.getColor(R.color.tariff_low_light);
-            style.activeSegmentColor = ctx.getColor(R.color.tariff_low);
-            style.tickColor = 0x2E000000;
-            style.markerColor = TEXT;
-            style.markerOutlineColor = Color.WHITE;
-            style.trackHeight = dp(ctx, 12);
-            style.tickWidth = Math.max(1, dp(ctx, 1));
-            style.tickInset = dp(ctx, 3);
-            style.markerWidth = dp(ctx, 3);
-            style.markerOutline = dp(ctx, 1.5f);
-            style.markerRadius = dp(ctx, 2);
-            style.pastFade = 0.55f;
+            this.day = day;
+            bar = new TariffBar(ctx, TariffBar.Look.CALENDAR, ctx.getResources().getDisplayMetrics().density);
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
-            TariffBar.draw(canvas, getWidth(), getHeight(), segments, nowMinute, activeSegment, style);
+            bar.draw(canvas, getWidth(), getHeight(), day.segments, day.nowMinute, day.activeSegment);
         }
     }
 

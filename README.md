@@ -132,9 +132,9 @@ Obrázky do README se nahrávají ze simulátoru: `python tools/capture_images.p
 | `HdoSchedule` | úseky nízkého tarifu po dnech: běží teď, další přepnutí, mezery v datech |
 | `TariffClock` | český čas pro widget i aplikaci v libovolném pásmu telefonu: co je teď, kolik minut zbývá a kdy čas z rozvrhu nastane; bez Androidu, testuje se |
 | `TariffStatus` | jeden stav pro widget i kalendář: text, další překreslení, docházející data |
-| `TariffBar` | kreslí lištu dne (widget i kalendář) |
+| `TariffBar` | kreslí lištu dne; zná všechny její vzhledy (Barevný, Odpočet, kalendář) |
 | `WidgetStyle` | vzhledy widgetu (Barevný, Ciferník, Odpočet) a jejich uložené klíče |
-| `WidgetModel` | co widget ukáže: tvar podle šířky a výšky (2×2, 3×2, 4×2 × nízký, vysoký), texty, viditelnost a velikosti písma, pruhu a kruhu z tabulky pro každý vzhled; bez Androidu, testuje se |
+| `WidgetModel` | co widget ukáže: tvar podle šířky a výšky (2×2, 3×2, 4×2 × nízký, vysoký), texty, viditelnost a velikosti písma, pruhu a kruhu z tabulky pro každý vzhled, a obraz dne pro lištu a kruh i s textem pro čtečku; bez Androidu, testuje se |
 | `TariffDial` | kreslí 24h kruh vzhledu Ciferník |
 | `HdoWidget`, `WidgetAlarms` | přenese model do widgetu a plánuje překreslení (přepnutí, půlnoc, čára „teď“; Ciferník a Odpočet každou minutu) |
 | `HdoCalendar`, `MainActivity` | obrazovka aplikace s kalendářem |
