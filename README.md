@@ -125,7 +125,7 @@ Důvod je na stránce běhu. Podle toho, co selhalo:
 
 - **Úloha `release` před krokem *Publish release*:** nic se nezveřejnilo a `main` se nezměnil. Opravte příčinu v `main` (chybí odrážky, liší se jejich počet, neprošly testy) a spusťte Release znovu. Když během vydání někdo pushnul do `main`, není co opravovat, jen ho spusťte znovu.
 - **Krok *Publish release*:** changelog v `main` už má nadpis s novou verzí, ale vydání chybí. Nadpis nechte být a spusťte Release znovu: vydá stejnou verzi, ať vyberete kterékoli číslo. Pokud jste mezitím přidali odrážky pod `## Další verze (nevydáno)`, workflow se zastaví; přesuňte je pod nadpis té verze.
-- **Jen úloha `page`:** vydání je venku a aplikace ho nabízí, jen stránka projektu ukazuje starý stav. V běhu dejte **Re-run failed jobs**, nebo spusťte [Actions › Pages](https://github.com/martinkl164/energy-widget/actions/workflows/pages.yml) › Run workflow. Release znovu nespouštějte.
+- **Jen úloha `page`:** vydání je venku a aplikace ho nabízí, jen stránka projektu ukazuje starý stav. V běhu dejte **Re-run failed jobs**, nebo spusťte [Actions › Pages](https://github.com/martinkl164/energy-widget/actions/workflows/pages.yml) › Run workflow. Release znovu nespouštějte. Když je úloha označená jako *cancelled*, protože ji při čekání nahradil novější běh Pages, nedělejte nic: ten zveřejní všechno.
 
 ### Jednorázové nastavení: tajné údaje pro podpis
 
@@ -144,9 +144,9 @@ Složku `signing/` mějte zálohovanou mimo počítač. Když se klíč ztratí,
 
 Web `https://martinkl164.github.io/energy-widget/` sestavuje `tools/site.mjs`:
 
-- Zkopíruje jen soubory ze seznamu `FILES` v tom skriptu. Nic jiného z repozitáře na webu není. Nový soubor přidejte do `FILES` a do seznamu v `tools/site.test.mjs`.
+- Zkopíruje jen soubory ze seznamu `FILES` v tom skriptu. Nic jiného z repozitáře na webu není. Nový soubor přidejte do `FILES` a do seznamu v `tools/site.test.mjs`, novou stránku HTML také do `PAGES` v obou skriptech.
 - Z `index.html` udělá českou stránku a anglickou `/en/`: čeština je přímo v HTML, angličtina ve slovníku `EN` ve skriptu stránky. Vytvoří i `sitemap.xml`.
-- Když chybí soubor nebo anglický text, skončí a napíše, co chybí.
+- Když chybí soubor nebo anglický text, skončí a napíše, co chybí. Text, který je v obou jazycích stejný, označte `translate="no"`.
 
 Náhled na počítači, pak otevřete <http://localhost:8000/>:
 
@@ -161,7 +161,7 @@ Kontrola odkazů, překladů a popisů stránek: `node --test tools/site.test.mj
 
 ### Jednorázové nastavení webu
 
-1. **Zdroj stránek.** V [Settings › Pages](https://github.com/martinkl164/energy-widget/settings/pages) nastavte *Source* na **GitHub Actions** a hned potom spusťte workflow Pages ručně. Pak zkontrolujte:
+1. **Zdroj stránek.** V [Settings › Pages](https://github.com/martinkl164/energy-widget/settings/pages) nastavte *Source* na **GitHub Actions** a hned potom spusťte workflow Pages ručně. Patří to hned po sloučení změny, která workflow Pages přidala; do té doby stránka `/en/` a odkazy na ni vracejí chybu 404. Pak zkontrolujte:
    - [českou](https://martinkl164.github.io/energy-widget/) i [anglickou](https://martinkl164.github.io/energy-widget/en/) stránku, přepínání jazyků a v obou část Co je nového,
    - že [starý anglický odkaz](https://martinkl164.github.io/energy-widget/?lang=en) vede na `/en/`,
    - že odkaz na stránku projektu v aplikaci funguje,

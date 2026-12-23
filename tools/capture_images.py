@@ -28,18 +28,23 @@ def at(page, h, m=0, scenario=None):
         page.click(f'[data-sc="{scenario}"]')
 
 
+def open_demo(browser, scale):
+    """The simulator without its fades (screenshots must not catch a colour halfway), at 13:30 with fresh times."""
+    page = browser.new_page(viewport={"width": 1240, "height": 900}, device_scale_factor=scale)
+    page.goto(url)
+    page.wait_for_function("typeof setNow === 'function'")
+    page.add_style_tag(content="*{transition:none!important;animation:none!important}")
+    at(page, 13, 30, "fresh")
+    return page
+
+
 def shot(loc):
     return Image.open(io.BytesIO(loc.screenshot())).convert("RGB")
 
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="msedge")
-    page = browser.new_page(viewport={"width": 1240, "height": 900}, device_scale_factor=2)
-    page.goto(url)
-    page.wait_for_function("typeof setNow === 'function'")
-    # the demo fades the widget colour; screenshots must not catch it halfway
-    page.add_style_tag(content="*{transition:none!important;animation:none!important}")
-    at(page, 13, 30, "fresh")
+    page = open_demo(browser, scale=2)
 
     # 1) full simulator page
     page.screenshot(path=str(out / "simulator.png"))
@@ -103,11 +108,8 @@ with sync_playwright() as p:
     shot(phone).save(out / "app-calendar.png", optimize=True)
 
     # 6) link preview (Open Graph): the 4×2 widget on the phone's wallpaper, 1200×630 px as the pages' heads say
-    page = browser.new_page(viewport={"width": 1240, "height": 900}, device_scale_factor=3)
-    page.goto(url)
-    page.add_style_tag(content="*{transition:none!important;animation:none!important}")
+    page = open_demo(browser, scale=3)
     page.click('#sizes [data-size="w4"]')
-    at(page, 13, 30, "fresh")
     widget = page.locator("#widget")
     radius = widget.evaluate("el => parseFloat(getComputedStyle(el).borderTopLeftRadius)") * 3
     wallpaper = page.locator(".screen").evaluate("el => getComputedStyle(el).backgroundImage")

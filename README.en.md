@@ -127,7 +127,7 @@ The page of the run says why. Depending on what failed:
 
 - **The `release` job, before the step *Publish release*:** nothing was published and `main` hasn't changed. Fix the cause in `main` (no bullets, a different number of them, a failing test) and run Release again. If someone pushed to `main` during the release, there is nothing to fix, just run it again.
 - **The step *Publish release*:** the changelog in `main` already has the heading with the new version, but there is no release. Leave the heading alone and run Release again: it releases the same version, whichever number you choose. If you have added bullets under `## Další verze (nevydáno)` meanwhile, the workflow stops; move them under that version's heading.
-- **Only the `page` job:** the release is out and the app offers it, only the project page is out of date. In the run choose **Re-run failed jobs**, or run [Actions › Pages](https://github.com/martinkl164/energy-widget/actions/workflows/pages.yml) › Run workflow. Don't run Release again.
+- **Only the `page` job:** the release is out and the app offers it, only the project page is out of date. In the run choose **Re-run failed jobs**, or run [Actions › Pages](https://github.com/martinkl164/energy-widget/actions/workflows/pages.yml) › Run workflow. Don't run Release again. If the job shows as *cancelled* because a newer Pages run replaced it while it waited, do nothing: that run publishes everything.
 
 ### One-time setup: signing secrets
 
@@ -146,9 +146,9 @@ Keep an offline backup of `signing/`. If the key is lost, no update can install 
 
 `tools/site.mjs` builds the site `https://martinkl164.github.io/energy-widget/`:
 
-- It copies only the files listed in `FILES` in that script. Nothing else from the repo is on the site. Add a new file to `FILES` and to the list in `tools/site.test.mjs`.
+- It copies only the files listed in `FILES` in that script. Nothing else from the repo is on the site. Add a new file to `FILES` and to the list in `tools/site.test.mjs`, a new HTML page also to `PAGES` in both scripts.
 - From `index.html` it makes the Czech page and the English one at `/en/`: the Czech is right in the HTML, the English in the `EN` dictionary in the page's script. It also makes `sitemap.xml`.
-- When a file or an English text is missing, it stops and says which.
+- When a file or an English text is missing, it stops and says which. Mark a text that is the same in both languages with `translate="no"`.
 
 To preview it on your computer, run this and open <http://localhost:8000/>:
 
@@ -163,7 +163,7 @@ The [Pages](https://github.com/martinkl164/energy-widget/actions/workflows/pages
 
 ### One-time setup of the site
 
-1. **Pages source.** In [Settings › Pages](https://github.com/martinkl164/energy-widget/settings/pages) set *Source* to **GitHub Actions** and run the Pages workflow by hand right after. Then check:
+1. **Pages source.** In [Settings › Pages](https://github.com/martinkl164/energy-widget/settings/pages) set *Source* to **GitHub Actions** and run the Pages workflow by hand right after. Do this right after merging the change that added the Pages workflow; until then `/en/` and the links to it answer 404. Then check:
    - the [Czech](https://martinkl164.github.io/energy-widget/) and the [English](https://martinkl164.github.io/energy-widget/en/) page, the language links and What's new in both,
    - that an [old English link](https://martinkl164.github.io/energy-widget/?lang=en) leads to `/en/`,
    - that the app's link to the project page works,

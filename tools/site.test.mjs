@@ -107,6 +107,14 @@ const PAGES = {
   "install-guide.html": { lang: "en", address: guides.en, versions: guides },
 };
 
+test("PAGES here and in tools/site.mjs have every page of the site", () => {
+  const sitemap = read("sitemap.xml");
+  for (const path of filesIn(site).filter(f => f.endsWith(".html"))) {
+    assert.ok(PAGES[path], `${path} is missing in PAGES of tools/site.test.mjs`);
+    assert.ok(sitemap.includes(`<loc>${PAGES[path].address}</loc>`), `${path} is missing in the sitemap: add it to PAGES in tools/site.mjs`);
+  }
+});
+
 /** What a page says about itself to search engines and chats. */
 function headOf(path) {
   const html = read(path), tags = tagsOf(html), title = tags.find(t => t.name === "title");
@@ -237,6 +245,25 @@ test("a missing English text stops the build and is named", () => {
   stops({ name: "no-text", edit: { "index.html": html => html.replace(/^ *howH: .*\n/m, "") } }, /"howH"/);
   stops({ name: "no-attribute", edit: { "index.html": html => html.replace(/^ *aLow: .*\n/m, "") } }, /"aLow"/);
   stops({ name: "no-script-text", edit: { "index.html": html => html.replace(/, chFail: "The .*?"/, "") } }, /"chFail"/);
+});
+
+test("a text that is neither translated nor marked as the same in both languages stops the build and is named", () => {
+  const broken = (name, from, to, ...reasons) =>
+    stops({ name, edit: { "index.html": html => html.replace(from, () => to) } }, ...reasons);
+  const at = '<section id="faq">'; // the new things go in front of it
+  broken("new-text", at, `<p>Nový odstavec s <b>důrazem</b></p>${at}`, /"Nový odstavec s"/, /"důrazem"/);
+  broken("text-around", '<div class="faq">', '<div class="faq">Holý text', /"Holý text"/);
+  broken("new-alt", at, `<img src="docs/img/looks.png" alt="Tři vzhledy">${at}`, /alt="Tři vzhledy"/);
+  broken("new-title", at, `<i title='Nápověda'></i>${at}`, /title='Nápověda'/);
+  broken("lost-attribute", ' data-ta="aria-label:phoneLabel"', "", /aria-label="Animovaná plocha telefonu s widgetem"/);
+  broken("lost-mark", /(<div class="w low" id="w") translate="no"/, '<div class="w low" id="w"', /"NÍZKÝ TARIF"/, /"do 14:30"/);
+});
+
+test("a marked text, a text without letters and a comment need no translation", () => {
+  const out = join(temp, "marked-site"), added = `<!-- poznámka --><p translate="no">ČEZ <b>Distribuce</b></p><img src="docs/img/looks.png" alt="ČEZ" translate="no"><i>&nbsp;14:30 ▾</i>`;
+  const r = build(out, repoWith({ name: "marked", edit: { "index.html": html => html.replace('<section id="faq">', all => added + all) } }));
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(readFileSync(join(out, "en/index.html"), "utf8").includes("ČEZ <b>Distribuce</b>"));
 });
 
 test("an English text left over after its element is gone stops the build and is named", () => {

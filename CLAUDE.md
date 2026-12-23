@@ -7,7 +7,7 @@ Write user-facing text in Czech first, English second. Keep each pair in sync:
 - README.md (CZ) ↔ README.en.md (EN)
 - navod-instalace.html (CZ) ↔ install-guide.html (EN). After editing either, regenerate its PDF:
   `msedge --headless=new --no-pdf-header-footer --print-to-pdf=<abs>.pdf file:///<abs>.html`
-- index.html: Czech in the markup, English in its script's EN dictionary. `tools/site.mjs` makes `/en/` from it.
+- index.html: Czech in the markup, English in its script's EN dictionary. `tools/site.mjs` makes `/en/` from it and stops at a text without `data-t`/`data-ta`; mark one that is the same in both languages with `translate="no"`.
 
 README, landing page and both guides keep the as-is / own-risk disclaimer and the step to turn Auto Blocker and unknown sources back on.
 
@@ -19,7 +19,7 @@ CI checks the port. `./gradlew testDebugUnitTest` rewrites the golden fixtures i
 Sizes (text sp, bar dp, ring dp, period counts, min widths) live only in `demo/widget-sizes.js`: strict JSON in a one-line JS assignment. The demo loads it with a script tag, Gradle generates `WidgetSizesTable.java` from it for `WidgetModel.Sizes`. `LayoutSizesTest` also checks the layouts' bar and ring dp and every runtime-sized `textSize` sp against it (reference form: the layout's 3×2 form if it serves one, else its only form). Change a size there, never in two places.
 
 ## Project site
-`node tools/site.mjs` builds the site into the git-ignored `build/site`; preview it with `python -m http.server -d build/site`. The Pages workflow publishes that folder on every push to main, by hand and at the end of a release. Only files listed in `FILES` in tools/site.mjs are on the site: a new one goes there and in the list in tools/site.test.mjs. `/en/` and sitemap.xml are generated, never committed.
+`node tools/site.mjs` builds the site into the git-ignored `build/site`; preview it with `python -m http.server -d build/site`. The Pages workflow publishes that folder on every push to main, by hand and at the end of a release. Only files listed in `FILES` in tools/site.mjs are on the site: a new one goes there and in the list in tools/site.test.mjs, a new HTML page also in `PAGES` in both. `/en/` and sitemap.xml are generated, never committed.
 After changing anything on the site run `node --test tools/site.test.mjs`. The builder and the test need the whole git history (sitemap dates).
 Link to the English page as `/en/`; `?lang=en` only redirects links from before it existed.
 

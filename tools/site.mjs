@@ -41,15 +41,38 @@ function contentEnd(html, start, name) {
   throw new Problems(`index.html: <${name}> has no closing tag`);
 }
 
-/** Puts texts into the elements with data-t="key" and data-ta="attribute:key" and tells which keys it needed. */
+const VOID = /^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i; // these have no content
+const READABLE = ["alt", "aria-label", "title", "placeholder"]; // attributes that people read or hear
+const hasLetters = text => /\p{L}/u.test(text.replace(/&#?\w+;/g, "")); // digits and symbols need no translation
+
+/**
+ * Puts texts into the elements with data-t="key" and data-ta="attribute:key". Tells which keys it needed and which texts
+ * would stay Czech: an element whose texts are the same in both languages says so with translate="no".
+ */
 function fill(html, texts) {
-  const TAG = /<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>|<([a-z][a-z0-9]*)(?:[^>"]|"[^"]*")*>/gi;
+  const TAG = /<!--[\s\S]*?-->|<[!\/][^>]*>|<(script|style)\b[\s\S]*?<\/\1>|<([a-z][a-z0-9]*)(?:[^>"]|"[^"]*")*>/gi;
   const keys = new Set(), problems = [];
-  let filled = "", copied = 0;
+  let filled = "", copied = 0, textStart = 0, sameUntil = 0;
+  const checkText = end => {
+    const text = html.slice(textStart, end).replace(/\s+/g, " ").trim();
+    if (textStart >= sameUntil && hasLetters(text)) {
+      problems.push(`index.html: the text "${text}" is not translated: give its element data-t="key", or translate="no" if it is the same in both languages`);
+    }
+  };
   for (let m; (m = TAG.exec(html));) {
     const name = m[2], value = attr => m[0].match(new RegExp(`\\s${attr}="([^"]*)"`))?.[1];
-    if (!name) continue; // a comment, script or style
+    checkText(m.index);
+    textStart = TAG.lastIndex;
+    if (!name) continue; // a comment, closing tag, script or style
+    const same = value("translate") === "no";
+    if (same && !VOID.test(name)) sameUntil = Math.max(sameUntil, contentEnd(html, textStart, name));
     let tag = m[0];
+    for (const attr of same || m.index < sameUntil ? [] : READABLE) {
+      const [found, text] = m[0].match(new RegExp(`\\s${attr}\\s*=\\s*("[^"]*"|'[^']*'|[^\\s>]+)`, "i")) ?? [];
+      if (found && hasLetters(text) && !new RegExp(`\\sdata-ta="(?:[^"]* )?${attr}:`).test(m[0])) {
+        problems.push(`index.html: ${found.trim()} of <${name}> is not translated: add data-ta="${attr}:key", or translate="no" if it is the same in both languages`);
+      }
+    }
     for (const pair of value("data-ta")?.split(" ") ?? []) {
       const [attr, key] = pair.split(":");
       if (value(attr) === undefined) problems.push(`index.html: <${name} data-ta="${pair}"> has no attribute ${attr}`);
@@ -62,11 +85,11 @@ function fill(html, texts) {
     if (key) {
       keys.add(key);
       filled += texts[key] ?? "";
-      copied = TAG.lastIndex = contentEnd(html, copied, name);
+      copied = textStart = TAG.lastIndex = contentEnd(html, copied, name);
     }
   }
-  if (problems.length) throw new Problems(...problems);
-  return { html: filled + html.slice(copied), keys };
+  checkText(html.length);
+  return { html: filled + html.slice(copied), keys, problems };
 }
 
 /** The Czech and the English project page from index.html. */
@@ -75,11 +98,11 @@ function projectPages(source) {
   if (!region) throw new Problems('index.html has no "/* #region texts" … "/* #endregion texts */" block in its script');
   const { EN, CS } = vm.runInNewContext(region + "\n({ EN, CS })", {}, { filename: "index.html, #region texts" });
 
-  const { html: english, keys } = fill(source, EN);
+  const { html: english, keys, problems } = fill(source, EN);
   for (const key of Object.keys(CS)) keys.add(key);
   const missing = [...keys].filter(key => !EN[key]), unused = Object.keys(EN).filter(key => !keys.has(key));
-  if (missing.length || unused.length) {
-    throw new Problems(...missing.map(key => `index.html: "${key}" has no English text in EN`),
+  if (problems.length || missing.length || unused.length) {
+    throw new Problems(...problems, ...missing.map(key => `index.html: "${key}" has no English text in EN`),
       ...unused.map(key => `index.html: the English text "${key}" in EN is not used by any element or by CS`));
   }
 

@@ -115,8 +115,8 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
 <header>
   <div class="wrap top">
     <nav class="lang" aria-label="Jazyk" data-ta="aria-label:langLabel">
-      <a href="./" lang="cs" hreflang="cs" aria-current="page" data-ta="aria-current:csCurrent">CZ</a>
-      <a href="en/" lang="en" hreflang="en" aria-current="false" data-ta="aria-current:enCurrent">EN</a>
+      <a href="./" lang="cs" hreflang="cs" aria-current="page" data-ta="aria-current:csCurrent" translate="no">CZ</a>
+      <a href="en/" lang="en" hreflang="en" aria-current="false" data-ta="aria-current:enCurrent" translate="no">EN</a>
     </nav>
   </div>
   <div class="wrap hero">
@@ -134,12 +134,12 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
       <div class="phone" aria-label="Animovaná plocha telefonu s widgetem" data-ta="aria-label:phoneLabel">
         <div class="sb"><span id="clock">13:30</span><span>▾ ◢ 87 %</span></div>
         <div class="home">
-          <div class="w low" id="w">
+          <div class="w low" id="w" translate="no">
             <b id="st">NÍZKÝ TARIF</b><span class="d" id="dt">do 14:30</span>
             <div class="bar" id="bar"></div>
             <small id="td"></small>
           </div>
-          <div class="icons"><span>HDO NT</span><span data-t="iPhone">Telefon</span><span data-t="iMsg">Zprávy</span><span data-t="iCam">Fotoaparát</span></div>
+          <div class="icons"><span translate="no">HDO NT</span><span data-t="iPhone">Telefon</span><span data-t="iMsg">Zprávy</span><span data-t="iCam">Fotoaparát</span></div>
         </div>
         <div class="ctl">
           <button id="play" aria-label="Pozastavit" data-ta="aria-label:pause">❚❚</button>
@@ -236,7 +236,8 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
 <script>
 {
   /* #region texts – tools/site.mjs makes the English page from the markup above and EN: data-t="key" is an element's text,
-     data-ta="attribute:key" its attribute. Each built page then keeps only the texts that its script needs. */
+     data-ta="attribute:key" its attribute, translate="no" says that a text is the same in both languages.
+     Each built page then keeps only the texts that its script needs. */
   const EN = {
     lang: "en",
     address: "https://martinkl164.github.io/energy-widget/en/",
