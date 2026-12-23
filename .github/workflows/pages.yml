@@ -1,0 +1,60 @@
+name: Pages
+
+# Publishes the project site: tools/site.mjs builds it, tools/site.test.mjs checks it, and only then it goes online.
+# Runs on every push to main, by hand (Actions › Pages › Run workflow) and as the last job of a release: GitHub starts
+# no workflow for the push that the Release workflow makes with the built-in token.
+# Needs Settings › Pages › Source: GitHub Actions.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# One at a time, from the build to the end of the deployment, so that an older site can't replace a newer one.
+# GitHub cancels a run that is still waiting when another one joins; that is fine, the last one publishes everything.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.artifact.outputs.name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main # not github.sha: called from a release, that is the commit before the new version
+          fetch-depth: 0 # the sitemap has the day of each page's last change
+      - name: Check the site
+        run: node --test tools/site.test.mjs
+      - name: Build the site
+        run: node tools/site.mjs build/site
+      # The name differs in each attempt: deploy-pages refuses a run with two artifacts of one name, which is what
+      # "Re-run all jobs" would give it.
+      - name: Name the artifact
+        id: artifact
+        run: echo "name=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: build/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write # proves to Pages which workflow and branch the site comes from
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}

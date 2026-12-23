@@ -9,7 +9,7 @@ An Android home-screen widget for ČEZ Distribuce customers with **HDO** (ripple
 </p>
 
 <p align="center">
-  <b><a href="https://martinkl164.github.io/energy-widget/?lang=en">Project page</a></b> ·
+  <b><a href="https://martinkl164.github.io/energy-widget/en/">Project page</a></b> ·
   <b><a href="https://martinkl164.github.io/energy-widget/demo/">Try the simulator</a></b> ·
   <b><a href="https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk">Download APK</a></b> ·
   <a href="install-guide.pdf">Install guide (PDF)</a>
@@ -58,7 +58,7 @@ Tap the widget to open the app: what's on now, then one card per day with its lo
 - Weekends are tinted; a day ČEZ didn't publish shows “chybí data”. If that day is today, the widget turns orange and asks for a refresh.
 - Several HDO signals (boiler, heating)? Pick the one the widget should follow.
 - The times are ČEZ Distribuce's plan. The tariff is actually switched by the HDO signal at the meter, and ČEZ may move the low-tariff window at any time (the total length stays). When a new download brings different times, the status card says “ČEZ změnil vaše časy” and the affected days get a “nové časy” tag. The bottom line shows when the times were downloaded.
-- Only your EAN leaves the phone, and only to ČEZ.
+- The EAN goes only to ČEZ, together with the code you typed, when you download the times. When opened, the app loads the code picture from ČEZ and about once a day asks GitHub whether a new version is out. It never sends the EAN or the times to GitHub.
 
 <br clear="right">
 
@@ -95,16 +95,39 @@ Release builds are signed with the key in `signing/` (`keystore.properties` + `.
 
 ## Release
 
-Versions are `X.Y.Z`, each part 0–99. The version comes from the release, not from a file: `versionName` is `X.Y.Z` and `versionCode` is `X*10000 + Y*100 + Z`, so every higher version installs over the previous one.
+1. **The changes are in `main`** and have bullets in [CHANGELOG.md](CHANGELOG.md) under `## Další verze (nevydáno)`: Czech under `**Co je nového**`, English under `**What's new**`, the same number in both. If the section isn't there, add it at the top. Don't write a version or a date.
+2. **Run [Actions › Release](https://github.com/martinkl164/energy-widget/actions/workflows/release.yml) › Run workflow.** Leave the branch on `main` and choose which number to raise:
 
-1. As you work, add changes to [CHANGELOG.md](CHANGELOG.md) under `## Další verze (nevydáno)`, Czech first, then English, with the same number of bullets in both. If the section isn't there, add it at the top. Don't write a version or a date. The bullets also appear in the app (⋮ → Co je nového) and on the project page.
-2. On GitHub go to **Actions › Release › Run workflow** and run it. There is nothing to type: the workflow raises the middle number of the last version (1.6.0 → 1.7.0). For a small fix choose `last` (1.6.1), for a big release `first` (2.0.0).
-3. The workflow puts the version and today's date in the changelog, runs the tests, builds and signs the APK, and checks that it is signed with the HDO key. Only then does it save the changelog to `main`, create tag `vX.Y.Z`, publish the release with `hdo-widget-X.Y.Z.apk` and `hdo-widget.apk`, and have the project page rebuilt. The download links always point to the newest release.
-4. The summary of the run names the released version. Tell your friends. The app shows its version at the bottom of its screen.
+   | Choice | Example | When |
+   |---|---|---|
+   | `middle` (preselected) | 1.6.0 → 1.7.0 | a normal release |
+   | `last` | 1.6.0 → 1.6.1 | a small fix |
+   | `first` | 1.6.0 → 2.0.0 | a big release |
 
-If something is wrong (no bullets, a failing test, someone pushed to `main` meanwhile), the workflow stops before publishing anything and says why. Fix it and run it again. If only the publishing fails, run it again too: it releases the same version.
+3. **Wait for the run to finish** and check:
+   - the summary of the run: the released version and a link to the release,
+   - the release: the files `hdo-widget-X.Y.Z.apk` and `hdo-widget.apk`,
+   - the [project page](https://martinkl164.github.io/energy-widget/en/): the new version is first under What's new (it can take a few minutes),
+   - a phone with an older version: the app offers the new one when opened. It asks once a day, so it may be tomorrow.
+4. **Tell your friends.** The app shows its installed version at the bottom of its screen.
 
-The unit tests also run on every push and pull request (`.github/workflows/test.yml`).
+If the run fails, go to [When a release fails](#when-a-release-fails).
+
+### What the workflow does by itself
+
+1. The `release` job puts the version and today's date in the changelog, runs the tests, builds and signs the APK, and checks that it is signed with the HDO key and has the right version.
+2. Only then does it save the changelog to `main`, create the tag `vX.Y.Z` and publish the release. The release text is the bullets from the changelog; the app (⋮ → Co je nového) and the project page show the same ones. The download links always point to the newest release.
+3. The `page` job publishes the [project site](#project-site) with the new version.
+
+Versions are `X.Y.Z`, each part 0–99. The version comes from the last release's tag, not from a file: `versionName` is `X.Y.Z` and `versionCode` is `X*10000 + Y*100 + Z`, so every higher version installs over the previous one. The rules are in `tools/release.mjs`.
+
+### When a release fails
+
+The page of the run says why. Depending on what failed:
+
+- **The `release` job, before the step *Publish release*:** nothing was published and `main` hasn't changed. Fix the cause in `main` (no bullets, a different number of them, a failing test) and run Release again. If someone pushed to `main` during the release, there is nothing to fix, just run it again.
+- **The step *Publish release*:** the changelog in `main` already has the heading with the new version, but there is no release. Leave the heading alone and run Release again: it releases the same version, whichever number you choose. If you have added bullets under `## Další verze (nevydáno)` meanwhile, the workflow stops; move them under that version's heading.
+- **Only the `page` job:** the release is out and the app offers it, only the project page is out of date. In the run choose **Re-run failed jobs**, or run [Actions › Pages](https://github.com/martinkl164/energy-widget/actions/workflows/pages.yml) › Run workflow. Don't run Release again.
 
 ### One-time setup: signing secrets
 
@@ -119,7 +142,35 @@ In **Settings › Environments**, create the environment `release`. Under *Deplo
 
 Keep an offline backup of `signing/`. If the key is lost, no update can install over the app, and everyone has to uninstall it and install again.
 
-The README images are recorded from the simulator: `python tools/capture_images.py .`
+## Project site
+
+`tools/site.mjs` builds the site `https://martinkl164.github.io/energy-widget/`:
+
+- It copies only the files listed in `FILES` in that script. Nothing else from the repo is on the site. Add a new file to `FILES` and to the list in `tools/site.test.mjs`.
+- From `index.html` it makes the Czech page and the English one at `/en/`: the Czech is right in the HTML, the English in the `EN` dictionary in the page's script. It also makes `sitemap.xml`.
+- When a file or an English text is missing, it stops and says which.
+
+To preview it on your computer, run this and open <http://localhost:8000/>:
+
+```sh
+node tools/site.mjs
+python -m http.server -d build/site
+```
+
+To check the links, translations and page descriptions: `node --test tools/site.test.mjs`. The images for the site and the READMEs are recorded from the simulator: `python tools/capture_images.py .`
+
+The [Pages](https://github.com/martinkl164/energy-widget/actions/workflows/pages.yml) workflow **publishes the site** after every push to `main` and at the end of a release. To run it by hand, use **Run workflow**. It checks the site first, and if something is wrong, the current site stays online.
+
+### One-time setup of the site
+
+1. **Pages source.** In [Settings › Pages](https://github.com/martinkl164/energy-widget/settings/pages) set *Source* to **GitHub Actions** and run the Pages workflow by hand right after. Then check:
+   - the [Czech](https://martinkl164.github.io/energy-widget/) and the [English](https://martinkl164.github.io/energy-widget/en/) page, the language links and What's new in both,
+   - that an [old English link](https://martinkl164.github.io/energy-widget/?lang=en) leads to `/en/`,
+   - that the app's link to the project page works,
+   - that an [internal file](https://martinkl164.github.io/energy-widget/CLAUDE.html) answers 404.
+2. **Google.** In [Search Console](https://search.google.com/search-console) add the site as a *URL prefix* `https://martinkl164.github.io/energy-widget/` and choose verification by *HTML tag*. Put the `<meta>` tag in the head of `index.html` under the comment “Verification tags”, get the change into `main`, wait for the Pages workflow and press Verify. Leave the tag there afterwards. Finally submit `sitemap.xml` under *Sitemaps*.
+3. **Bing.** In [Bing Webmaster Tools](https://www.bing.com/webmasters) import the site from Search Console, or add it by hand and verify it with the `msvalidate.01` tag in the same place.
+4. **Repository.** On its main page, at *About* (the gear), add topics such as `hdo`, `cez`, `android-widget`, `nizky-tarif`, and Czech words to the description. In **Settings › General › Social preview** upload `docs/img/share.png`.
 
 ## Code
 
@@ -144,7 +195,7 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 | `HdoCalendar`, `MainActivity` | the app screen with the calendar |
 | `HdoFormat`, `Segment` | Czech time and date texts; one low-tariff block of a day |
 
-`demo/index.html` is a hand port of the same logic to JavaScript and is kept in sync with the Java code. CI checks this: the unit tests write golden fixtures to `app/src/test/fixtures`, and `node tools/check_demo.mjs` verifies that the simulator gives the same texts and sizes for every scenario. In the same way, `node tools/check_changelog.mjs` checks that the project page (`index.html`) reads the changelog like the app.
+`demo/index.html` is a hand port of the same logic to JavaScript and is kept in sync with the Java code. CI checks this: the unit tests write golden fixtures to `app/src/test/fixtures`, and `node tools/check_demo.mjs` verifies that the simulator gives the same texts and sizes for every scenario. In the same way, `node tools/check_changelog.mjs` checks that the project page (`index.html`) reads the changelog like the app, and `node --test tools/site.test.mjs` that the [site](#project-site) is complete. The tests run on pull requests and pushes to `main` that change more than documents (`.github/workflows/test.yml`).
 
 ## Disclaimer
 

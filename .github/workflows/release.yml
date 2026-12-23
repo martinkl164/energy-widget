@@ -3,7 +3,8 @@ name: Release
 # Actions › Release › Run workflow. There is nothing to type: tools/release.mjs works out the version from the last
 # tag and fills it in, with today's date, in CHANGELOG.md in place of "## Další verze (nevydáno)".
 # Nothing is saved to main or published until the tests, the build and the signature check pass.
-# If only the publishing fails, run it again: it releases the same version.
+# If only the publishing fails, run it again: it releases the same version. If only the "page" job fails, the release is
+# out: use Re-run failed jobs or run the Pages workflow.
 # Needs the secrets in the "release" environment.
 on:
   workflow_dispatch:
@@ -164,22 +165,12 @@ jobs:
             "dist/hdo-widget-$VERSION.apk" dist/hdo-widget.apk)
           echo "Released **$VERSION**: $url" >> "$GITHUB_STEP_SUMMARY"
 
-  # GitHub doesn't rebuild the page after a push with the built-in token, so ask for it. Its docs don't say whether
-  # this token may ask; if it may not, the page has to be published from a workflow (not with a personal token).
-  # A job of its own, so that "Re-run failed jobs" repeats only this and not the release.
+  # Publishes the project page with the new version: the push above doesn't start the Pages workflow, because it was made
+  # with the built-in token. A job of its own, so that "Re-run failed jobs" repeats only this and not the release.
   page:
     needs: release
-    runs-on: ubuntu-latest
-    permissions:
+    permissions: # what the jobs of pages.yml ask for
+      contents: read
       pages: write
-    steps:
-      - name: Rebuild the project page
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if ! gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"; then
-            message="The release is out, but the project page was not rebuilt. Try Re-run failed jobs; otherwise it will show the new version after the next push to main."
-            echo "::error::$message"
-            echo "$message" >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
+      id-token: write
+    uses: ./.github/workflows/pages.yml

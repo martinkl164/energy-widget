@@ -1,13 +1,14 @@
 name: Test
 
-# Everything except documents runs the tests. The changelog and the project page are tested too, so the last two
-# patterns bring them back (the last matching pattern decides; paths-ignore can't do that). Keep both lists the same.
+# Everything except documents runs the tests. The changelog and the images are on the project site, which is tested too,
+# so the last two patterns bring them back (the last matching pattern decides; paths-ignore can't do that).
+# Keep both lists the same.
 on:
   push:
     branches: [main]
-    paths: ['**', '!**.md', '!*.html', '!*.pdf', '!docs/**', '!tools/*.py', 'CHANGELOG.md', 'index.html']
+    paths: ['**', '!**.md', '!docs/**', '!tools/*.py', 'CHANGELOG.md', 'docs/img/**']
   pull_request:
-    paths: ['**', '!**.md', '!*.html', '!*.pdf', '!docs/**', '!tools/*.py', 'CHANGELOG.md', 'index.html']
+    paths: ['**', '!**.md', '!docs/**', '!tools/*.py', 'CHANGELOG.md', 'docs/img/**']
 
 permissions:
   contents: read
@@ -17,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the site's sitemap has the day of each page's last change
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -30,6 +33,8 @@ jobs:
         run: node tools/check_demo.mjs
       - name: Project page reads the changelog like the app
         run: node tools/check_changelog.mjs
+      - name: Project site is complete
+        run: node --test tools/site.test.mjs
       - name: Release rules
         run: node --test tools/release.test.mjs
       - name: Fixtures are committed
