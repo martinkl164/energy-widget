@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import vm from "node:vm";
 
-export const repo = resolve(process.argv[2] ?? ".");
+const repo = resolve(process.argv[2] ?? ".");
 
 /** A text file of the repo, path from its root. */
 export const readText = path => readFileSync(join(repo, path), "utf8");

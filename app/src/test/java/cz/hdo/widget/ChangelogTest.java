@@ -163,7 +163,7 @@ public class ChangelogTest {
     /** Skutečný CHANGELOG.md: každý nadpis jde přečíst, se sekcí nevydaných změn i bez ní. */
     @Test public void realChangelogHasReadableHeadings() throws IOException {
         String text = realChangelog();
-        String withUnreleased = text.replaceFirst("(?m)^## ", "## Další verze (nevydáno)\n\n**Co je nového**\n- x\n\n## ");
+        String withUnreleased = text.replaceFirst("(?m)^## ", Changelog.UNRELEASED + "\n\n**Co je nového**\n- x\n\n## ");
         for (String t : List.of(text, withUnreleased)) {
             List<String> bad = Changelog.unreadableHeadings(t);
             assertTrue("CHANGELOG.md: aplikace nepřečte nadpis " + bad

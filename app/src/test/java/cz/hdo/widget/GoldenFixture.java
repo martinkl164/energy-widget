@@ -19,9 +19,8 @@ import org.junit.runner.Description;
 /**
  * Zlatý soubor v app/src/test/fixtures: co spočítala Java, aby stránka s přepisem dala totéž
  * (demo/index.html kontroluje {@code node tools/check_demo.mjs}, index.html {@code node tools/check_changelog.mjs}).
- * Testovací třída do něj zapisuje své scénáře
- * a soubor se přepíše po jejím doběhu, jen když proběhly všechny její testy (jeden test z IDE
- * by jinak soubor zkrátil).
+ * Testovací třída do něj zapisuje své scénáře a soubor se přepíše po jejím doběhu, jen když proběhly
+ * všechny její testy (jeden test z IDE by jinak soubor zkrátil).
  */
 final class GoldenFixture {
 
@@ -36,7 +35,10 @@ final class GoldenFixture {
         this(fileName, testClass, "demo/index.html", "tools/check_demo.mjs");
     }
 
-    /** @param page stránka s přepisem, @param check skript, který ji porovná */
+    /**
+     * @param page  stránka s přepisem
+     * @param check skript, který ji porovná
+     */
     GoldenFixture(String fileName, Class<?> testClass, String page, String check) {
         this.fileName = fileName;
         this.testClass = testClass;
