@@ -5,8 +5,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
@@ -246,5 +248,83 @@ public class ScheduleSourceTest {
         ScheduleSource source = new ScheduleSource(stored);
         assertNull(source.downloadedOn());
         assertTrue(source.changedDays().isEmpty());
+    }
+
+    // ------------------------------------------------------------------ oznámení změny (překreslení widgetu)
+
+    @Test public void aSavedDownloadAndANewSignalAnnounceOneChangeEach() {
+        int[] changes = {0};
+        ScheduleSource source = new ScheduleSource(new MemoryStorage(), () -> changes[0]++);
+        source.saveDownload(EAN, Arrays.asList(row("BOJLER", "00:00-06:00"), row("TOPENI", "10:00-12:00")), DEC17);
+        assertEquals(1, changes[0]);
+        source.selectSignal("TOPENI");
+        assertEquals(2, changes[0]);
+    }
+
+    /** Výběr signálu na obrazovce ohlásí i ten, který už zvolený je: nic se nezměnilo, widget nechat být. */
+    @Test public void choosingTheSameSignalAndReadingAnnounceNothing() {
+        int[] changes = {0};
+        ScheduleSource source = new ScheduleSource(storedByCurrentRelease(), () -> changes[0]++);
+        source.schedule();
+        source.ean();
+        source.signals();
+        source.changedDays();
+        source.downloadedOn();
+        source.selectSignal(source.selectedSignal());
+        assertEquals(0, changes[0]);
+    }
+
+    /** Kdo se o změně dozví, čte už nová a uložená data. */
+    @Test public void theChangeIsAnnouncedAfterItIsSaved() {
+        MemoryStorage storage = new MemoryStorage();
+        List<String> seen = new java.util.ArrayList<>();
+        ScheduleSource[] source = new ScheduleSource[1];
+        source[0] = new ScheduleSource(storage,
+                () -> seen.add(source[0].selectedSignal() + " " + new ScheduleSource(storage).selectedSignal()));
+        source[0].saveDownload(EAN, Arrays.asList(row("BOJLER", "00:00-06:00"), row("TOPENI", "10:00-12:00")), DEC17);
+        source[0].selectSignal("TOPENI");
+        assertEquals(Arrays.asList("BOJLER BOJLER", "TOPENI TOPENI"), seen);
+    }
+
+    /** Widget čte rozvrh i z jiného vlákna: oznámení nesmí držet zámek. */
+    @Test(timeout = 10_000) public void theChangeIsAnnouncedOutsideTheLock() {
+        ScheduleSource[] source = new ScheduleSource[1];
+        boolean[] read = {false};
+        source[0] = new ScheduleSource(new MemoryStorage(), () -> {
+            Thread widget = new Thread(() -> read[0] = source[0].schedule() != null);
+            widget.start();
+            try {
+                widget.join();
+            } catch (InterruptedException e) {
+                throw new AssertionError(e);
+            }
+        });
+        source[0].saveDownload(EAN, Arrays.asList(row("BOJLER", "00:00-06:00")), DEC17);
+        assertTrue(read[0]);
+    }
+
+    @Test public void aFailedSaveKeepsThePreviousTimesAndAnnouncesNothing() {
+        MemoryStorage storage = new MemoryStorage();
+        int[] changes = {0};
+        ScheduleSource source = new ScheduleSource(storage, () -> changes[0]++);
+        source.saveDownload(EAN, Arrays.asList(row("BOJLER", "00:00-06:00")), DEC17);
+        storage.full = true;
+        assertThrows(UncheckedIOException.class,
+                () -> source.saveDownload(EAN, Arrays.asList(row("TOPENI", "10:00-12:00")), DEC17.plusDays(1)));
+        assertEquals(1, changes[0]);
+        assertEquals("BOJLER", source.selectedSignal());
+        assertTrue(source.schedule().isLow(DEC17.atTime(3, 0)));
+        assertEquals(DEC17, source.downloadedOn());
+    }
+
+    /** Volba signálu při plném telefonu platí aspoň do konce procesu, jako dřív; aplikace nespadne. */
+    @Test public void aSignalThatCannotBeSavedIsStillShown() {
+        MemoryStorage storage = storedByCurrentRelease();
+        int[] changes = {0};
+        ScheduleSource source = new ScheduleSource(storage, () -> changes[0]++);
+        storage.full = true;
+        source.selectSignal("BOJLER");
+        assertEquals("BOJLER", source.selectedSignal());
+        assertEquals(1, changes[0]);
     }
 }

@@ -123,9 +123,10 @@ Obrázky do README se nahrávají ze simulátoru: `python tools/capture_images.p
 
 | Soubor | Co dělá |
 |---|---|
-| `CezApi` | stahuje CAPTCHA a časy nízkého tarifu z ČEZ; čte formáty data ČEZ |
+| `TimesDownload` | celé stažení: kontrola EAN a kódu, dotaz, uložení, zpráva a nový kód; obrazovka jen ukazuje jeho stav; bez Androidu, testuje se |
+| `CezSession`, `CezApi` | jedna relace s ČEZ (jeden obrázek s kódem, jeden pokus) a její podoba přes HTTP |
 | `SignalRow` | jeden řádek časů (signál, datum, časy), čtený z odpovědi ČEZ i z uložených dat |
-| `ScheduleSource` | uložené řádky, EAN a vybraný signál; rozvrh z nich parsuje jednou a drží ho; bez Androidu, testuje se |
+| `ScheduleSource` | uložené řádky, EAN a vybraný signál; rozvrh z nich parsuje jednou a drží ho; po změně nechá překreslit widget; bez Androidu, testuje se |
 | `HdoStore` | soubor s uloženými daty v telefonu: vzhled widgetu, kontrola verze a úložiště pro `ScheduleSource` |
 | `HdoPrefs` | všechny klíče souboru s uloženými daty na jednom místě; existující se nemění, hlídá to test |
 | `HdoSchedule` | úseky nízkého tarifu po dnech: běží teď, další přepnutí, mezery v datech |
@@ -134,7 +135,6 @@ Obrázky do README se nahrávají ze simulátoru: `python tools/capture_images.p
 | `TariffBar` | kreslí lištu dne (widget i kalendář) |
 | `WidgetStyle` | vzhledy widgetu (Barevný, Ciferník, Odpočet) a jejich uložené klíče |
 | `WidgetModel` | co widget ukáže: tvar podle šířky a výšky (2×2, 3×2, 4×2 × nízký, vysoký), texty, viditelnost a velikosti písma, pruhu a kruhu z tabulky pro každý vzhled; bez Androidu, testuje se |
-| `UpcomingPeriods` | nadcházející úseky NT („Další NT: …, +5 další“) |
 | `TariffDial` | kreslí 24h kruh vzhledu Ciferník |
 | `HdoWidget`, `WidgetAlarms` | přenese model do widgetu a plánuje překreslení (přepnutí, půlnoc, čára „teď“; Ciferník a Odpočet každou minutu) |
 | `HdoCalendar`, `MainActivity` | obrazovka aplikace s kalendářem |

@@ -125,9 +125,10 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 
 | File | What it does |
 |---|---|
-| `CezApi` | downloads the CAPTCHA and the low-tariff times from ČEZ; reads ČEZ's date formats |
+| `TimesDownload` | the whole download: checks the EAN and the code, asks ČEZ, saves, reports and gets a new code; the screen only shows its state; no Android, unit-tested |
+| `CezSession`, `CezApi` | one session with ČEZ (one code image, one attempt) and its HTTP version |
 | `SignalRow` | one row of times (signal, date, times), read from ČEZ's answer and from the saved data |
-| `ScheduleSource` | saved rows, EAN and the chosen signal; parses the schedule from them once and keeps it; no Android, unit-tested |
+| `ScheduleSource` | saved rows, EAN and the chosen signal; parses the schedule from them once and keeps it; has the widget redrawn after a change; no Android, unit-tested |
 | `HdoStore` | the file of saved data on the phone: the widget look, the update check and the storage for `ScheduleSource` |
 | `HdoPrefs` | every key of the saved-data file in one place; existing ones never change, a test checks it |
 | `HdoSchedule` | low-tariff blocks per day: is it on now, next switch, gaps in the data |
@@ -136,7 +137,6 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 | `TariffBar` | draws the day bar (widget and calendar) |
 | `WidgetStyle` | the widget looks (Barevný, Ciferník, Odpočet) and their saved keys |
 | `WidgetModel` | what the widget shows: the form for its width and height (2×2, 3×2, 4×2 × short, tall), texts, visibility, and text, bar and ring sizes from one table per look; no Android, unit-tested |
-| `UpcomingPeriods` | the upcoming low-tariff periods ("Další NT: …, +5 další") |
 | `TariffDial` | draws the 24-hour ring of the Ciferník look |
 | `HdoWidget`, `WidgetAlarms` | copies the model onto the widget and schedules redraws (switches, midnight, the line for now; every minute for Ciferník and Odpočet) |
 | `HdoCalendar`, `MainActivity` | the app screen with the calendar |

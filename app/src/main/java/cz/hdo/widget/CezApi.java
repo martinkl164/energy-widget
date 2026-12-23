@@ -1,8 +1,5 @@
 package cz.hdo.widget;
 
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -24,7 +21,7 @@ import java.util.List;
  * proto jedna instance = jedna relace (cookies): nejdřív {@link #fetchCaptcha()},
  * pak {@link #fetchRows}. Volat mimo hlavní vlákno.
  */
-public final class CezApi {
+final class CezApi implements CezSession {
 
     private static final String BASE = "https://dip.cezdistribuce.cz/irj/portal/anonymous/";
     private static final String CAPTCHA_URL = BASE + "captcha";
@@ -33,16 +30,10 @@ public final class CezApi {
     private static final String BROWSER_USER_AGENT = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 "
             + "(KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
 
-    /** Chyba, kterou hlásí ČEZ (text je určený uživateli). */
-    public static final class CezException extends Exception {
-        CezException(String message) {
-            super(message);
-        }
-    }
-
     private final CookieManager cookies = new CookieManager();
 
-    public Bitmap fetchCaptcha() throws IOException {
+    @Override
+    public byte[] fetchCaptcha() throws IOException {
         URL url = new URL(CAPTCHA_URL + "?t=" + System.currentTimeMillis());
         HttpURLConnection c = open(url);
         c.setRequestProperty("Accept", "image/png,image/*,*/*");
@@ -50,17 +41,14 @@ public final class CezApi {
             int code = c.getResponseCode();
             cookies.put(toUri(url), c.getHeaderFields());
             byte[] body = readAll(c.getInputStream());
-            Bitmap bmp = BitmapFactory.decodeByteArray(body, 0, body.length);
-            if (code != 200 || bmp == null) {
-                throw new IOException("ČEZ nevrátil obrázek s kódem (HTTP " + code + ").");
-            }
-            return bmp;
+            if (code != 200) throw new IOException("ČEZ nevrátil obrázek s kódem (HTTP " + code + ").");
+            return body;
         } finally {
             c.disconnect();
         }
     }
 
-    /** Časy NT pro EAN na zhruba týden dopředu, pro všechny signály odběrného místa. */
+    @Override
     public List<SignalRow> fetchRows(String ean, String captcha) throws IOException, CezException {
         URL url = new URL(SIGNALS_URL);
         HttpURLConnection c = open(url);

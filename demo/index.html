@@ -145,7 +145,7 @@
   .app .row { display: flex; gap: 10px; align-items: center; }
   .app .row + input { margin-top: 10px; }
   .app canvas { width: 160px; height: 64px; background: #f1f3f4; border-radius: 8px; cursor: pointer; }
-  .app .msg { color: #B00020; margin-top: 10px; }
+  .app .msg { color: #B00020; margin-top: 10px; white-space: pre-line; }
   .app .help { font-size: 12px; color: #5f6368; margin-top: 4px; }
   .app .msg:empty { display: none; }
   .app .msg.ok { color: #137333; } .app .msg.info { color: #5f6368; }
@@ -767,7 +767,7 @@ const state = {
   now: new Date(Math.floor(Date.now() / MIN) * MIN),
   signals: null, signal: "a1b4dp04", ean: "859182400123456789",
   downloadedOn: null, changed: [], // den posledního stažení a dny se změněnými časy (ScheduleSource)
-  exact: true, playing: null, lastWidget: "", captcha: "",
+  exact: true, playing: null, lastWidget: "",
 };
 state.signals = fakeCez(dayStart(state.now), 7);
 state.downloadedOn = key(dayStart(state.now));
@@ -999,50 +999,134 @@ function render() {
   renderAppPreview(s);
 }
 
-/* ======================= aplikace (port z MainActivity.java) ======================= */
-function newCaptcha() {
+/* ======================= stažení časů (port z TimesDownload.java) ======================= */
+/* Stejné pořadí, pravidla a texty jako v aplikaci: kontrola vstupu, jedno použití kódu, dotaz, uložení, výsledek, nový kód. */
+class TimesDownload {
+  /** cez: () => nová relace { fetchCaptcha(), fetchRows(ean, code) }; screen: { show(state), downloaded() } */
+  constructor(cez, source, today, screen) {
+    Object.assign(this, { cez, source, today, screen, session: null, image: null, running: false, message: "", tone: "info",
+                          imageError: false, closed: false });
+  }
+  /** Načte nový kód. Během stahování nic: po něm se nový načte sám. */
+  async newCode() {
+    if (this.closed || this.running) return;
+    const current = this.session = this.cez();
+    this.image = null;
+    if (this.imageError) this.setMessage("", "info");
+    this.show();
+    let loaded;
+    try { loaded = await current.fetchCaptcha(); } catch (e) { return this.imageFailed(current, e.message); }
+    if (this.closed || current !== this.session) return;
+    this.image = loaded;
+    this.show();
+  }
+  imageFailed(from, reason) {
+    if (this.closed || from !== this.session || this.running) return;
+    this.image = null;
+    this.setMessage("Nepodařilo se načíst obrázek s kódem: " + reason + "\nZkontrolujte internet a klepněte na „Nový kód“.", "error");
+    this.imageError = true;
+    this.show();
+  }
+  /** Stáhne časy pro EAN a kód tak, jak je uživatel napsal; během jiného stahování nic. */
+  async start(typedEan, typedCode) {
+    if (this.closed || this.running || !this.session) return;
+    const ean = typedEan.replace(/\s/g, ""), code = typedCode.trim();
+    const inputError = !/^\d{18}$/.test(ean) ? "EAN má 18 číslic a začíná 8591824… Najdete ho na faktuře nebo ve smlouvě."
+      : !code ? "Opište kód z obrázku." : null;
+    if (inputError) { this.setMessage(inputError, "error"); this.show(); return; } // nic se neodeslalo, kód platí dál
+    this.running = true;
+    this.setMessage("Stahuji časy od ČEZ…", "info");
+    this.show();
+    let error = null;
+    try {
+      const rows = await this.session.fetchRows(ean, code);
+      this.source.saveDownload(ean, rows, this.today()); // i po zavření obrazovky
+    } catch (e) {
+      error = e instanceof CezError ? e.message : "Stažení selhalo: " + e.message;
+    }
+    if (this.closed) return;
+    this.running = false;
+    if (error !== null) this.setMessage(error, "error"); else this.setMessage("Staženo.", "ok");
+    if (error === null) this.screen.downloaded();
+    this.newCode(); // kód platí jen jednou, i po chybě; ukáže i výsledek
+  }
+  close() { this.closed = true; }
+  setMessage(text, tone) { this.message = text; this.tone = tone; this.imageError = false; }
+  show() { this.screen.show({ image: this.image, running: this.running, message: this.message, tone: this.tone }); }
+}
+
+/** chyba, kterou hlásí ČEZ (CezSession.CezException): text je určený uživateli */
+class CezError extends Error {}
+
+/** simulovaná relace s ČEZ (místo CezApi.java): „obrázek“ je text kódu, nakreslí ho drawCaptcha */
+function fakeCezSession() {
   const chars = "ABCDEFHJKLMNPRSTUVWXYZ2345678";
-  state.captcha = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  const captcha = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  return {
+    fetchCaptcha: async () => captcha,
+    fetchRows: async (ean, code) => {
+      await new Promise(done => setTimeout(done, 700));
+      if (code.toUpperCase() !== captcha) throw new CezError("Kód z obrázku nesouhlasí. Opište prosím nový.");
+      return fakeCez(dayStart(state.now), 7);
+    },
+  };
+}
+
+/** uložené časy (port z ScheduleSource.java): každá změna překreslí widget, ať ji udělal kdokoli */
+const scheduleSource = {
+  saveDownload(ean, rows, today) {
+    // stejné odběrné místo: dřív označené změny, které ještě platí, zůstanou (ScheduleChanges.find);
+    // simulovaný ČEZ dává pořád tytéž časy, takže nové změny nenajde
+    state.changed = ean === state.ean ? state.changed.filter(k => k >= today) : [];
+    state.ean = ean; state.downloadedOn = today; state.signals = rows;
+    // zvolený signál zůstane, pokud v nových datech je; jinak první
+    const names = signalNames(rows);
+    if (!names.includes(state.signal)) state.signal = names[0];
+    markScenario("fresh");
+    render();
+  },
+  selectSignal(signal) {
+    if (signal === state.signal) return;
+    state.signal = signal;
+    render();
+  },
+};
+
+/* ======================= aplikace (port z MainActivity.java) ======================= */
+function drawCaptcha(code) {
   const c = $("captcha").getContext("2d");
+  c.clearRect(0, 0, 250, 100);
+  if (code === null) return;
   c.fillStyle = "#f4f4f4"; c.fillRect(0, 0, 250, 100);
   for (let i = 0; i < 6; i++) {
     c.strokeStyle = `hsl(${Math.random() * 360},40%,60%)`; c.lineWidth = 2;
     c.beginPath(); c.moveTo(Math.random() * 250, Math.random() * 100); c.bezierCurveTo(Math.random() * 250, Math.random() * 100, Math.random() * 250, Math.random() * 100, Math.random() * 250, Math.random() * 100); c.stroke();
   }
   c.font = "bold 46px Georgia, serif"; c.textBaseline = "middle";
-  [...state.captcha].forEach((ch, i) => {
+  [...code].forEach((ch, i) => {
     c.save(); c.translate(38 + i * 52, 52 + (Math.random() * 14 - 7)); c.rotate((Math.random() - .5) * .5);
     c.fillStyle = `hsl(${Math.random() * 360},45%,30%)`; c.fillText(ch, -14, 0); c.restore();
   });
-  $("code").value = "";
 }
 
-function setMsg(t, tone) { $("appMsg").textContent = t; $("appMsg").className = "msg " + (tone || ""); }
-
-function download() {
-  const ean = $("ean").value.replace(/\s/g, ""), code = $("code").value.trim();
-  if (!/^\d{18}$/.test(ean)) return setMsg("EAN má 18 číslic a začíná 8591824… Najdete ho na faktuře nebo ve smlouvě.");
-  if (!code) return setMsg("Opište kód z obrázku.");
-  $("download").disabled = true; setMsg("Stahuji časy od ČEZ…", "info");
-  setTimeout(() => {
-    $("download").disabled = false;
-    if (code.toUpperCase() !== state.captcha) { setMsg("Kód z obrázku nesouhlasí. Opište prosím nový."); newCaptcha(); return; }
-    // stejné odběrné místo: dřív označené změny, které ještě platí, zůstanou (ScheduleChanges.find);
-    // simulovaný ČEZ dává pořád tytéž časy, takže nové změny nenajde
-    const today = key(dayStart(state.now));
-    state.changed = ean === state.ean ? state.changed.filter(k => k >= today) : [];
-    state.ean = ean;
-    state.downloadedOn = today;
-    state.signals = fakeCez(dayStart(state.now), 7);
-    // zvolený signál zůstane, pokud v nových datech je; jinak první (port z ScheduleSource.saveDownload)
-    const names = signalNames(state.signals);
-    if (!names.includes(state.signal)) state.signal = names[0];
-    setMsg("Staženo.", "ok");
-    markScenario("fresh");
-    newCaptcha(); renderSignals(); render();
-    $("app").scrollTop = 0; // nový stav a kalendář jsou nahoře
-  }, 700);
+/** otevřená obrazovka: ukazuje stav stažení a předává mu klepnutí */
+let timesDownload = null;
+function openDownload() {
+  if (timesDownload) timesDownload.close();
+  let shownImage = null;
+  timesDownload = new TimesDownload(fakeCezSession, scheduleSource, () => key(dayStart(state.now)), {
+    show(st) {
+      if (st.image === null) $("code").value = ""; // starý kód už neplatí
+      if (st.image === null || st.image !== shownImage) drawCaptcha(st.image);
+      shownImage = st.image;
+      $("download").disabled = st.running;
+      $("appMsg").textContent = st.message; $("appMsg").className = "msg " + st.tone;
+    },
+    downloaded() { renderSignals(); $("app").scrollTop = 0; }, // nový stav a kalendář jsou nahoře
+  });
+  timesDownload.newCode();
 }
+const startDownload = () => timesDownload.start($("ean").value, $("code").value);
 
 function renderSignals() {
   const box = $("signalBox"), sel = $("signal");
@@ -1091,7 +1175,7 @@ function renderAppPreview(s) {
   P.innerHTML = html;
 }
 
-function openApp() { $("home").classList.add("hidden"); $("app").classList.remove("hidden"); $("ean").value = state.ean || ""; setMsg(""); newCaptcha(); renderSignals(); render(); }
+function openApp() { $("home").classList.add("hidden"); $("app").classList.remove("hidden"); $("ean").value = state.ean || ""; openDownload(); renderSignals(); render(); }
 function goHome() { $("app").classList.add("hidden"); $("home").classList.remove("hidden"); }
 
 /* ======================= ovládání ======================= */
@@ -1142,10 +1226,10 @@ document.addEventListener("click", e => { if (!$("menu").contains(e.target)) $("
 document.querySelectorAll("#styles button").forEach(b => b.onclick = () => setLook(b.dataset.v));
 applyLook();
 $("navBack").onclick = goHome; $("navHome").onclick = goHome;
-$("newCaptcha").onclick = newCaptcha; $("captcha").onclick = newCaptcha;
-$("download").onclick = download;
-$("code").onkeydown = e => { if (e.key === "Enter") download(); };
-$("signal").onchange = e => { state.signal = e.target.value; render(); };
+$("newCaptcha").onclick = $("captcha").onclick = () => timesDownload.newCode();
+$("download").onclick = startDownload;
+$("code").onkeydown = e => { if (e.key === "Enter") startDownload(); };
+$("signal").onchange = e => scheduleSource.selectSignal(e.target.value);
 
 render();
 </script>
