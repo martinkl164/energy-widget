@@ -15,7 +15,7 @@ An Android home-screen widget for ČEZ Distribuce customers with **HDO** (ripple
   <a href="install-guide.pdf">Install guide (PDF)</a>
 </p>
 
-> The app is in Czech: **NÍZKÝ TARIF** = low tariff is on, **Vysoký tarif** = high tariff, **do 14:30** = until 14:30, **NT od 20:00** = low tariff from 20:00.
+> The app is in Czech: **NÍZKÝ TARIF** = low tariff is on, **Vysoký tarif** = high tariff, **do 14:30** = until 14:30, **NT 20:00–22:00** = low tariff from 20:00 to 22:00.
 
 ## What it does
 
@@ -64,7 +64,7 @@ Tap the widget to open the app: what's on now, then one card per day with its lo
 
 ## Try it in the browser
 
-The [simulator](https://martinkl164.github.io/energy-widget/demo/) runs the same logic as the app. You can move the time or play a whole day, switch data scenarios (fresh, ending today, expired, missing tomorrow, missing today, a day with many switches), widget looks, widths and heights, and go through the download with a fake CAPTCHA.
+The [simulator](https://martinkl164.github.io/energy-widget/demo/) runs the same logic as the app. You can move the time or play a whole day, switch data scenarios (fresh, ending today, expired, just installed, missing tomorrow, missing today, a day with many switches, ČEZ changed the times), widget looks, widths and heights, and go through the download with a fake CAPTCHA.
 
 [![The simulator: a phone with the widget next to time and scenario controls](docs/img/simulator.png)](https://martinkl164.github.io/energy-widget/demo/)
 
@@ -180,8 +180,10 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 |---|---|
 | `TimesDownload` | the whole download: checks the EAN and the code, asks ČEZ, saves, reports and gets a new code; the screen only shows its state; no Android, unit-tested |
 | `CezSession`, `CezApi` | one session with ČEZ (one code image, one attempt) and its HTTP version |
+| `CezResponse` | reads ČEZ's answer: rows of times, or an error with a Czech text; no network, no Android, unit-tested |
 | `SignalRow` | one row of times (signal, date, times), read from ČEZ's answer and from the saved data |
 | `ScheduleSource` | saved rows, EAN and the chosen signal; parses the schedule from them once and keeps it; has the widget redrawn after a change; no Android, unit-tested |
+| `ScheduleChanges` | the days whose times a new download changed (tested through `ScheduleSource`) |
 | `HdoStore` | the file of saved data on the phone: the widget look, the update check and the storage for `ScheduleSource` |
 | `HdoPrefs` | every key of the saved-data file in one place; existing ones never change, a test checks it |
 | `HdoSchedule` | low-tariff blocks per day: is it on now, next switch, gaps in the data |
@@ -190,9 +192,14 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 | `TariffBar` | draws the day bar; knows all its looks (Barevný, Odpočet, the calendar) |
 | `WidgetStyle` | the widget looks (Barevný, Ciferník, Odpočet) and their saved keys |
 | `WidgetModel` | what the widget shows: the form for its width and height (2×2, 3×2, 4×2 × short, tall), texts, visibility, and text, bar and ring sizes from one table per look, and the day picture for the bar and the ring with its spoken text; no Android, unit-tested |
+| `WidgetLayout` | which layout belongs to a look and form |
 | `TariffDial` | draws the 24-hour ring of the Ciferník look |
 | `HdoWidget`, `WidgetAlarms` | copies the model onto the widget and schedules redraws (switches, midnight, the line for now; every minute for Ciferník and Odpočet) |
+| `CalendarModel` | what the app screen shows: status card, days, footer; no Android, unit-tested |
 | `HdoCalendar`, `MainActivity` | the app screen with the calendar |
+| `Changelog`, `ChangelogActivity` | reads CHANGELOG.md and shows it in the app as Co je nového |
+| `UpdateCheck` | the project links, and asking GitHub whether a new version is out |
+| `Feedback` | the prefilled email to the author, without the EAN or ČEZ data |
 | `HdoFormat`, `Segment` | Czech time and date texts; one low-tariff block of a day |
 
 `demo/index.html` is a hand port of the same logic to JavaScript and is kept in sync with the Java code. CI checks this: the unit tests write golden fixtures to `app/src/test/fixtures`, and `node tools/check_demo.mjs` verifies that the simulator gives the same texts and sizes for every scenario. In the same way, `node tools/check_changelog.mjs` checks that the project page (`index.html`) reads the changelog like the app, and `node --test tools/site.test.mjs` that the [site](#project-site) is complete. The tests run on pull requests and pushes to `main` that change more than documents (`.github/workflows/test.yml`).

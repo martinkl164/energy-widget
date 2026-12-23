@@ -62,7 +62,7 @@ Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý
 
 ## Vyzkoušejte v prohlížeči
 
-[Simulátor](https://martinkl164.github.io/energy-widget/demo/) používá stejnou logiku jako aplikace. Můžete posouvat čas nebo přehrát celý den, přepínat scénáře dat (čerstvá, končí dnes, vypršela, chybí zítřek, chybí dnešek, den s mnoha přepnutími), vzhledy, šířky a výšky widgetu a vyzkoušet si stažení s falešnou CAPTCHA.
+[Simulátor](https://martinkl164.github.io/energy-widget/demo/) používá stejnou logiku jako aplikace. Můžete posouvat čas nebo přehrát celý den, přepínat scénáře dat (čerstvá, končí dnes, vypršela, po instalaci, chybí zítřek, chybí dnešek, den s mnoha přepnutími, ČEZ změnil časy), vzhledy, šířky a výšky widgetu a vyzkoušet si stažení s falešnou CAPTCHA.
 
 [![Simulátor: telefon s widgetem vedle ovládání času a scénářů](docs/img/simulator.png)](https://martinkl164.github.io/energy-widget/demo/)
 
@@ -178,8 +178,10 @@ Kontrola odkazů, překladů a popisů stránek: `node --test tools/site.test.mj
 |---|---|
 | `TimesDownload` | celé stažení: kontrola EAN a kódu, dotaz, uložení, zpráva a nový kód; obrazovka jen ukazuje jeho stav; bez Androidu, testuje se |
 | `CezSession`, `CezApi` | jedna relace s ČEZ (jeden obrázek s kódem, jeden pokus) a její podoba přes HTTP |
+| `CezResponse` | přečte odpověď ČEZ: řádky časů, nebo chyba s českým textem; bez sítě a Androidu, testuje se |
 | `SignalRow` | jeden řádek časů (signál, datum, časy), čtený z odpovědi ČEZ i z uložených dat |
 | `ScheduleSource` | uložené řádky, EAN a vybraný signál; rozvrh z nich parsuje jednou a drží ho; po změně nechá překreslit widget; bez Androidu, testuje se |
+| `ScheduleChanges` | dny, kterým nové stažení změnilo časy (testuje se přes `ScheduleSource`) |
 | `HdoStore` | soubor s uloženými daty v telefonu: vzhled widgetu, kontrola verze a úložiště pro `ScheduleSource` |
 | `HdoPrefs` | všechny klíče souboru s uloženými daty na jednom místě; existující se nemění, hlídá to test |
 | `HdoSchedule` | úseky nízkého tarifu po dnech: běží teď, další přepnutí, mezery v datech |
@@ -188,9 +190,14 @@ Kontrola odkazů, překladů a popisů stránek: `node --test tools/site.test.mj
 | `TariffBar` | kreslí lištu dne; zná všechny její vzhledy (Barevný, Odpočet, kalendář) |
 | `WidgetStyle` | vzhledy widgetu (Barevný, Ciferník, Odpočet) a jejich uložené klíče |
 | `WidgetModel` | co widget ukáže: tvar podle šířky a výšky (2×2, 3×2, 4×2 × nízký, vysoký), texty, viditelnost a velikosti písma, pruhu a kruhu z tabulky pro každý vzhled, a obraz dne pro lištu a kruh i s textem pro čtečku; bez Androidu, testuje se |
+| `WidgetLayout` | které rozložení patří ke vzhledu a tvaru |
 | `TariffDial` | kreslí 24h kruh vzhledu Ciferník |
 | `HdoWidget`, `WidgetAlarms` | přenese model do widgetu a plánuje překreslení (přepnutí, půlnoc, čára „teď“; Ciferník a Odpočet každou minutu) |
+| `CalendarModel` | co ukáže obrazovka aplikace: karta stavu, dny, patička; bez Androidu, testuje se |
 | `HdoCalendar`, `MainActivity` | obrazovka aplikace s kalendářem |
+| `Changelog`, `ChangelogActivity` | čte CHANGELOG.md a ukazuje ho v aplikaci jako Co je nového |
+| `UpdateCheck` | odkazy na projekt a dotaz na GitHub, jestli nevyšla nová verze |
+| `Feedback` | předvyplněný e-mail autorovi, bez EAN a údajů z ČEZ |
 | `HdoFormat`, `Segment` | české texty časů a dat; jeden úsek nízkého tarifu ve dni |
 
 `demo/index.html` je ruční přepis stejné logiky do JavaScriptu a drží se v souladu s kódem v Javě. Hlídá to CI: unit testy zapíšou zlaté soubory do `app/src/test/fixtures` a `node tools/check_demo.mjs` ověří, že simulátor dá pro každý scénář stejné texty a velikosti. Stejně `node tools/check_changelog.mjs` hlídá, že stránka projektu (`index.html`) čte changelog jako aplikace, a `node --test tools/site.test.mjs`, že je [web](#stránka-projektu) úplný. Testy běží při pull requestech a pushích do `main`, které mění víc než dokumenty (`.github/workflows/test.yml`).
