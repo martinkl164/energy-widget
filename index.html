@@ -288,8 +288,8 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
 
   // "Co je nového" from CHANGELOG.md, served next to this page. The same rules as the app
   // (Changelog.java): only "## X.Y.Z – YYYY-MM-DD" sections, only the bullets under
-  // "**Co je nového**" (cs) or "**What's new**" (en). null = not loaded yet, [] = failed.
-  let changes = null;
+  // "**Co je nového**" (cs) or "**What's new**" (en).
+  /* #region changelog – plain logic, no page: tools/check_changelog.mjs runs it in Node against what the app reads */
   function parseChanges(md, en) {
     const out = [];
     let rel = null, inLang = false;
@@ -314,6 +314,7 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
   }
   const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  /* #endregion changelog */
   function itemsHtml(items) {
     let html = "<ul>", open = false;
     items.forEach((it, i) => {
@@ -323,6 +324,7 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     });
     return html + (open ? "</ul></li>" : "") + "</ul>";
   }
+  let changes = null; // null = not loaded yet, {} = failed, { md } = the file
   function renderChanges() {
     const box = $("changes-list");
     if (changes === null) return;
