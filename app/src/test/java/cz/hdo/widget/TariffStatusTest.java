@@ -134,6 +134,16 @@ public class TariffStatusTest {
         assertEquals(90, t.minutesLeft);
     }
 
+    @Test public void aSwitchInTheMissingSpringHourHappensAtTheJump() {
+        // 29. 3. 2026: 02:30 na hodinách nenastane; přepnutí i překreslení patří do okamžiku posunu (za 30 minut)
+        LocalDate day = LocalDate.of(2026, 3, 29);
+        HdoSchedule s = schedule(day, "02:30-04:00", day.plusDays(1), "00:00-01:00");
+        LocalDateTime now = day.atTime(1, 30);
+        TariffStatus t = TariffStatus.of(s, now);
+        assertEquals(day.atTime(2, 30), t.changeAt);
+        assertEquals(30, t.minutesLeft);
+    }
+
     @Test public void fallBackCountsTheMinutesActuallyElapsed() {
         // 25. 10. 2026: 02:00–03:00 se opakuje; 01:30 → 04:00 je na hodinách 150 minut, ve skutečnosti 210
         LocalDate day = LocalDate.of(2026, 10, 25);

@@ -471,7 +471,7 @@ class Schedule {
   isLow(t) { return this.days.get(key(t))[minuteOfDay(t)] === 1; }
   /**
    * jako v Javě po minutách na hodinách (ne v absolutním čase). Rozdíl: přepnutí v jarní mezeře (02:00–02:59)
-   * Date posune o hodinu (02:30 → 03:30), Java vrátí 02:30 a alarm dá na 03:00 (WidgetAlarms.alarmMillis).
+   * Date posune o hodinu (02:30 → 03:30), Java vrátí 02:30 a minuty i překreslení počítá k okamžiku posunu, 03:00 (TariffClock.instantOf).
    */
   nextSwitch(now) {
     const cur = this.isLow(now);

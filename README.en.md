@@ -131,6 +131,7 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 | `HdoStore` | the file of saved data on the phone: the widget look, the update check and the storage for `ScheduleSource` |
 | `HdoPrefs` | every key of the saved-data file in one place; existing ones never change, a test checks it |
 | `HdoSchedule` | low-tariff blocks per day: is it on now, next switch, gaps in the data |
+| `TariffClock` | Czech time for the widget and the app in any phone time zone: the time now, the minutes left and when a schedule time happens; no Android, unit-tested |
 | `TariffStatus` | one status for the widget and the calendar: text, next redraw, data ending |
 | `TariffBar` | draws the day bar (widget and calendar) |
 | `WidgetStyle` | the widget looks (Barevný, Ciferník, Odpočet) and their saved keys |

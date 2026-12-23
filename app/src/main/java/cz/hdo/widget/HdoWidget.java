@@ -79,7 +79,7 @@ public class HdoWidget extends AppWidgetProvider {
 
         HdoSchedule schedule = HdoStore.scheduleSource(context).schedule();
         WidgetStyle look = HdoStore.widgetStyle(context);
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = TariffClock.SYSTEM.now();
         TariffStatus status = TariffStatus.of(schedule, now);
         // pruh a kruh jsou pro všechny velikosti stejné: jeden obrázek pro všechna rozložení i widgety
         Pictures pictures = new Pictures(context, look, schedule, status, now);

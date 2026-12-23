@@ -9,6 +9,14 @@ The notes appear in three places:
 
 Changes not released yet go under `## Další verze (nevydáno)` at the top. Before a release rename it to `## X.Y.Z – date`: the Release workflow refuses to run while a section without a version is left. Then run `./gradlew testDebugUnitTest` and commit `app/src/test/fixtures/changelog.json`; the test names any heading the app can't read.
 
+## Další verze (nevydáno)
+
+**Co je nového**
+- Widget i aplikace ukazují vždy český čas, i když je telefon v jiném časovém pásmu: tarif, zbývající čas i přepnutí odpovídají tomu, co platí doma. Správně je i zbývající čas v noci, kdy se na jaře mění čas.
+
+**What's new**
+- The widget and the app always use Czech time, even when the phone is in another time zone: the tariff, the time left and the switch match what applies at home. The time left is also right on the night of the spring clock change.
+
 ## 1.6.0 – 2026-12-21
 
 **Co je nového**
