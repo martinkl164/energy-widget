@@ -1,5 +1,6 @@
 // Shared by check_demo.mjs and check_changelog.mjs: reads the golden fixtures the unit tests write to
 // app/src/test/fixtures, runs a "#region" block of a page in Node and compares its results with the Java's.
+// release.mjs uses it to count bullets with the page's changelog reader.
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import vm from "node:vm";

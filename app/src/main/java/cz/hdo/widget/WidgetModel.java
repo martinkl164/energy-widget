@@ -57,6 +57,29 @@ final class WidgetModel {
      */
     static final int TALL_MIN_HEIGHT_DP = WidgetSizesTable.TALL_MIN_HEIGHT_DP;
 
+    /** Obraz dneška pro pruh i kruh; stejný pro všechny vzhledy a tvary, takže se kreslí jednou pro všechny widgety. */
+    static final class DayPicture {
+        /** Dnešní úseky NT; prázdné v den bez nízkého tarifu. */
+        final List<Segment> segments;
+        /** Minuta dne pro „teď“ a vyblednutí uběhlé části. */
+        final int nowMinute;
+        /** Co přečte čtečka obrazovky: "Dnes nízký tarif: 13:00–15:00". */
+        final String spoken;
+
+        private DayPicture(List<Segment> segments, int nowMinute, String spoken) {
+            this.segments = segments;
+            this.nowMinute = nowMinute;
+            this.spoken = spoken;
+        }
+
+        /** null, když pro dnešek data nejsou. */
+        private static DayPicture of(HdoSchedule s, TariffStatus status, LocalDateTime now) {
+            if (!status.hasToday()) return null;
+            LocalDate today = now.toLocalDate();
+            return new DayPicture(s.segments(today), HdoFormat.minuteOfDay(now), "Dnes nízký tarif: " + s.describeDay(today));
+        }
+    }
+
     final WidgetStyle look;
     final Form form;
     Tone tone;
@@ -98,7 +121,9 @@ final class WidgetModel {
     boolean gapAboveList;
     /** Úseky dne: pruh (Barevný, Odpočet) nebo kruh (Ciferník); jinak prázdný kruh, pruh skrytý. */
     boolean dayBar;
-    /** Výška pruhu dne (dp; stejnou má rozložení tvaru). */
+    /** Co je na pruhu nebo kruhu; null bez dnešních dat (dayBar = false). */
+    DayPicture day;
+    /** Výška pruhu dne (dp; stejnou má rozložení tvaru, pruh se kreslí přímo v ní). */
     int barDp;
     /** Osa hodin pod pruhem (Odpočet). */
     boolean axis;
@@ -152,6 +177,7 @@ final class WidgetModel {
      */
     static WidgetModel of(WidgetStyle look, Form f, HdoSchedule s, TariffStatus status, LocalDateTime now) {
         WidgetModel m = new WidgetModel(look, f);
+        m.day = DayPicture.of(s, status, now);
         Sizes z = Sizes.of(look, f);
         switch (look) {
             case DIAL: m.dial(s, status, now, z); break;

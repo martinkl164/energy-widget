@@ -1,17 +1,21 @@
 name: Release
 
-# Actions › Release › Run workflow › type the version (e.g. 1.2.0).
-# Needs a CHANGELOG.md section "## 1.2.0", no section left without a version
-# (e.g. "## Další verze (nevydáno)"), and the secrets in the "release" environment.
+# Actions › Release › Run workflow. There is nothing to type: tools/release.mjs works out the version from the last
+# tag and fills it in, with today's date, in CHANGELOG.md in place of "## Další verze (nevydáno)".
+# Nothing is saved to main or published until the tests, the build and the signature check pass.
+# If only the publishing fails, run it again: it releases the same version.
+# Needs the secrets in the "release" environment.
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: 'Version X.Y.Z (each part 0–99), higher than the last release'
-        required: true
+      step:
+        description: 'Number to raise: middle 1.6.0 → 1.7.0, last 1.6.0 → 1.6.1, first 1.6.0 → 2.0.0'
+        type: choice
+        options: [middle, last, first]
+        default: middle
 
 permissions:
-  contents: write
+  contents: write # the changelog on main, the tag and the release
 
 concurrency:
   group: release
@@ -30,43 +34,25 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: main # not the commit of the first attempt when the run is repeated
           fetch-depth: 0
 
-      - name: Check version and changelog
+      - name: Choose the version and fill in the changelog
+        id: version
         env:
-          VERSION: ${{ inputs.version }}
+          STEP: ${{ inputs.step }}
         run: |
           set -euo pipefail
-          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]]; then
-            echo "::error::Version '$VERSION' must be X.Y.Z with each part 0-99 (no leading zeros, no 'v')."
+          LAST_VERSION=$(git tag -l 'v[0-9]*' --sort=-v:refname | sed -n '1s/^v//p')
+          export LAST_VERSION
+          if ! version=$(node tools/release.mjs 2>reason.txt); then
+            echo "::error::$(cat reason.txt)"
+            echo "Nothing was released: $(cat reason.txt)" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
-            echo "::error::Tag v$VERSION already exists."
-            exit 1
-          fi
-          last=$(git tag -l 'v*' --sort=-v:refname | head -n1)
-          if [ -n "$last" ]; then
-            highest=$(printf '%s\n%s\n' "${last#v}" "$VERSION" | sort -V | tail -n1)
-            if [ "$highest" != "$VERSION" ]; then
-              echo "::error::Version $VERSION is not higher than the last release $last."
-              exit 1
-            fi
-          fi
-          if unreleased=$(grep -n '^## [^0-9]' CHANGELOG.md); then
-            echo "::error::CHANGELOG.md still has a section without a version: $unreleased. Rename it to '## $VERSION – date' (or merge it into that section) and push."
-            exit 1
-          fi
-          awk -v v="$VERSION" '
-            $0 == "## " v || index($0, "## " v " ") == 1 || index($0, "## [" v "]") == 1 { found = 1; next }
-            found && /^## / { exit }
-            found { print }
-          ' CHANGELOG.md > release-notes.md
-          if ! grep -q '[^[:space:]]' release-notes.md; then
-            echo "::error::CHANGELOG.md has no section '## $VERSION' (or it is empty)."
-            exit 1
-          fi
-          echo "Release notes:"; cat release-notes.md
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "start=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Last release: ${LAST_VERSION:-none}, this one: $version. Release notes:"; cat release-notes.md
 
       - uses: actions/setup-java@v5
         with:
@@ -98,12 +84,25 @@ jobs:
 
       - name: Test and build
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: ./gradlew --no-daemon testDebugUnitTest assembleRelease -PappVersion="$VERSION"
+
+      # The tests have just read the filled-in changelog and rewritten its fixture.
+      - name: The app and the project page show the new version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          node tools/check_changelog.mjs
+          if ! jq -e --arg v "$VERSION" '[."CHANGELOG.md cs"[0].version, ."CHANGELOG.md en"[0].version] == [$v, $v]' \
+              app/src/test/fixtures/changelog.json; then
+            echo "::error::The newest version the app reads from CHANGELOG.md is not $VERSION."
+            exit 1
+          fi
 
       - name: Verify signature and version
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
           rm -rf signing
@@ -125,14 +124,62 @@ jobs:
           cp "$apk" "dist/hdo-widget-$VERSION.apk"
           cp "$apk" dist/hdo-widget.apk
 
+      - name: Save the changelog to main
+        id: main
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          START: ${{ steps.version.outputs.start }}
+        run: |
+          set -euo pipefail
+          git fetch --quiet origin main
+          if [ "$(git rev-parse origin/main)" != "$START" ]; then
+            echo "::error::Someone pushed to main during the release, so nothing was published. Run the workflow again."
+            exit 1
+          fi
+          git add CHANGELOG.md app/src/test/fixtures/changelog.json
+          # nothing to save when an earlier run saved it and only the publishing failed
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit --quiet -m "Release $VERSION"
+            if ! git push origin HEAD:main; then
+              echo "::error::The changelog could not be saved to main (the reason is above), so nothing was published."
+              exit 1
+            fi
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Publish release
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA: ${{ steps.main.outputs.sha }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v$VERSION" \
-            --target "$GITHUB_SHA" \
+          set -euo pipefail
+          url=$(gh release create "v$VERSION" \
+            --target "$SHA" \
             --title "HDO widget $VERSION" \
             --notes-file release-notes.md \
             --latest \
-            "dist/hdo-widget-$VERSION.apk" dist/hdo-widget.apk
+            "dist/hdo-widget-$VERSION.apk" dist/hdo-widget.apk)
+          echo "Released **$VERSION**: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  # GitHub doesn't rebuild the page after a push with the built-in token, so ask for it. Its docs don't say whether
+  # this token may ask; if it may not, the page has to be published from a workflow (not with a personal token).
+  # A job of its own, so that "Re-run failed jobs" repeats only this and not the release.
+  page:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+    steps:
+      - name: Rebuild the project page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"; then
+            message="The release is out, but the project page was not rebuilt. Try Re-run failed jobs; otherwise it will show the new version after the next push to main."
+            echo "::error::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

@@ -41,4 +41,9 @@
     <color name="countdown_bar_tick">#FFFFFF</color>
     <color name="countdown_bar_marker">#202124</color>
     <color name="countdown_bar_marker_outline">#FFFFFF</color>
+    <!-- pruh dne v kalendáři aplikace -->
+    <color name="calendar_bar_track">#E8EAED</color>
+    <color name="calendar_bar_tick">#2E000000</color>
+    <color name="calendar_bar_marker">#202124</color>
+    <color name="calendar_bar_marker_outline">#FFFFFF</color>
 </resources>

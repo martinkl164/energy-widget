@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -31,7 +32,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.IOException;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -44,8 +44,10 @@ public class MainActivity extends Activity {
 
     /** Síťové dotazy (ČEZ, kontrola verze), jeden po druhém mimo hlavní vlákno. */
     private final ExecutorService network = Executors.newSingleThreadExecutor();
-    /** Relace s ČEZ k právě zobrazenému obrázku s kódem (kód platí jen v ní). */
-    private CezApi cezSession;
+    /** Stažení časů: obrazovka jen ukazuje jeho stav a předává mu klepnutí. */
+    private TimesDownload timesDownload;
+    /** Obrázek s kódem, který je právě na obrazovce. */
+    private byte[] shownImage;
     /** Stažené časy a zvolený signál; jedna instance pro celý proces, sdílená s widgetem. */
     private ScheduleSource scheduleSource;
 
@@ -77,9 +79,6 @@ public class MainActivity extends Activity {
     private View updateBanner;
     /** Kontrola verze právě běží (jen na hlavním vlákně), ať se po rychlém návratu nespustí dvakrát. */
     private boolean updateCheckRunning;
-
-    /** Barva zprávy pod tlačítkem „Stáhnout“. */
-    private enum Tone { INFO, OK, ERROR }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -115,12 +114,12 @@ public class MainActivity extends Activity {
         findViewById(R.id.update_download).setOnClickListener(v -> openLink(UpdateCheck.APK_URL));
         findViewById(R.id.update_notes).setOnClickListener(v -> openLink(UpdateCheck.LATEST_URL));
 
-        findViewById(R.id.new_captcha).setOnClickListener(v -> loadCaptcha());
-        captchaImage.setOnClickListener(v -> loadCaptcha());
+        findViewById(R.id.new_captcha).setOnClickListener(v -> timesDownload.newCode());
+        captchaImage.setOnClickListener(v -> timesDownload.newCode());
         captchaImage.setClipToOutline(true); // zaoblené rohy obrázku; XML atribut funguje až od Androidu 12
-        download.setOnClickListener(v -> downloadTimes());
+        download.setOnClickListener(v -> startDownload());
         captchaCode.setOnEditorActionListener((v, actionId, e) -> {
-            if (actionId == EditorInfo.IME_ACTION_DONE) { downloadTimes(); return true; }
+            if (actionId == EditorInfo.IME_ACTION_DONE) { startDownload(); return true; }
             return false;
         });
         exactButton.setOnClickListener(v -> {
@@ -133,9 +132,23 @@ public class MainActivity extends Activity {
                 .requestPinAppWidget(new ComponentName(this, HdoWidget.class), null, null));
         findViewById(R.id.menu).setOnClickListener(this::showMenu);
 
-        refreshSignalPicker();
         showCalendar();
-        loadCaptcha();
+        timesDownload = new TimesDownload(CezApi::new, scheduleSource, TariffClock.SYSTEM, this::runInBackground,
+                this::runOnUiThread, new TimesDownload.Screen() {
+                    @Override
+                    public void show(TimesDownload.State state) {
+                        showDownload(state);
+                    }
+
+                    @Override
+                    public void downloaded() {
+                        refreshSignalPicker();
+                        showCalendar();
+                        hideKeyboard();
+                        scroll.smoothScrollTo(0, 0); // nový stav a kalendář jsou nahoře
+                    }
+                });
+        timesDownload.newCode();
     }
 
     /** Nainstalovaná verze (např. „1.3.0“, místní sestavení „0.0.0-dev“); "" pokud nejde zjistit. */
@@ -209,6 +222,7 @@ public class MainActivity extends Activity {
         if (updateCheckRunning || !UpdateCheck.shouldCheck(HdoStore.updateCheckedAt(this), now)) return;
         updateCheckRunning = true;
         runInBackground(() -> {
+            if (network.isShutdown()) return; // čekala ve frontě a obrazovka se mezitím zavřela
             String latest;
             try {
                 latest = UpdateCheck.fetchLatestVersion();
@@ -268,6 +282,7 @@ public class MainActivity extends Activity {
                 ? View.VISIBLE : View.GONE);
 
         HdoWidget.updateAll(this); // např. po udělení oprávnění k přesným alarmům
+        refreshSignalPicker(); // stažení mohlo doběhnout i bez obrazovky
         calendarTicker.post(calendarTick); // posouvat čáru „teď“ v kalendáři
         checkForUpdate();
     }
@@ -280,7 +295,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        network.shutdownNow();
+        timesDownload.close();
+        network.shutdown(); // rozběhnuté stažení se dokončí a widget ukáže nové časy
         super.onDestroy();
     }
 
@@ -301,60 +317,29 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void loadCaptcha() {
-        captchaCode.setText("");
-        captchaImage.setImageDrawable(null);
-        CezApi session = new CezApi();
-        cezSession = session;
-        runInBackground(() -> {
-            try {
-                Bitmap bmp = session.fetchCaptcha();
-                onUi(() -> { if (cezSession == session) captchaImage.setImageBitmap(bmp); });
-            } catch (Exception e) {
-                onUi(() -> setMessage("Nepodařilo se načíst obrázek s kódem: "
-                        + e.getMessage() + "\nZkontrolujte internet a klepněte na „Nový kód“.", Tone.ERROR));
-            }
-        });
+    private void startDownload() {
+        timesDownload.start(ean.getText().toString(), captchaCode.getText().toString());
     }
 
-    private void downloadTimes() {
-        DownloadInput input = DownloadInput.check(ean.getText().toString(), captchaCode.getText().toString());
-        if (!input.isValid()) {
-            setMessage(input.error, Tone.ERROR);
-            return;
-        }
-        String eanText = input.ean;
-        String code = input.captcha;
-        CezApi session = cezSession;
-        download.setEnabled(false);
-        setMessage("Stahuji časy od ČEZ…", Tone.INFO);
-        runInBackground(() -> {
-            String result;
-            boolean ok = false;
-            try {
-                List<SignalRow> rows = session.fetchRows(eanText, code);
-                scheduleSource.saveDownload(eanText, rows, LocalDate.now());
-                result = "Staženo.";
-                ok = true;
-            } catch (CezApi.CezException e) {
-                result = e.getMessage();
-            } catch (Exception e) {
-                result = "Stažení selhalo: " + e.getMessage();
+    /** Formulář podle stavu stažení: obrázek s kódem, tlačítko a zpráva pod ním. */
+    private void showDownload(TimesDownload.State state) {
+        if (state.image == null) {
+            captchaCode.setText(""); // starý kód už neplatí
+            captchaImage.setImageDrawable(null);
+        } else if (state.image != shownImage) {
+            Bitmap bmp = BitmapFactory.decodeByteArray(state.image, 0, state.image.length);
+            if (bmp == null) {
+                timesDownload.imageUnreadable(state.image); // ukáže stav bez obrázku a s chybou
+                return;
             }
-            String text = result;
-            boolean success = ok;
-            onUi(() -> {
-                download.setEnabled(true);
-                setMessage(text, success ? Tone.OK : Tone.ERROR);
-                if (success) {
-                    refreshSignalPicker();
-                    onDataChanged();
-                    hideKeyboard();
-                    scroll.smoothScrollTo(0, 0); // nový stav a kalendář jsou nahoře
-                }
-                loadCaptcha(); // kód platí jen jednou
-            });
-        });
+            captchaImage.setImageBitmap(bmp);
+        }
+        shownImage = state.image;
+        download.setEnabled(!state.running);
+        message.setText(state.message);
+        message.setVisibility(state.message.isEmpty() ? View.GONE : View.VISIBLE);
+        message.setTextColor(getColor(state.tone == TimesDownload.Tone.ERROR ? R.color.error
+                : state.tone == TimesDownload.Tone.OK ? R.color.text_ok : R.color.text_secondary));
     }
 
     private void refreshSignalPicker() {
@@ -371,18 +356,12 @@ public class MainActivity extends Activity {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
                 scheduleSource.selectSignal(names.get(pos));
-                onDataChanged();
+                showCalendar();
             }
 
             @Override
             public void onNothingSelected(AdapterView<?> parent) {}
         });
-    }
-
-    /** Po stažení nebo změně signálu: překreslit kalendář i widget. */
-    private void onDataChanged() {
-        showCalendar();
-        HdoWidget.updateAll(this);
     }
 
     private void hideKeyboard() {
@@ -392,16 +371,9 @@ public class MainActivity extends Activity {
         focus.clearFocus();
     }
 
-    private void setMessage(String text, Tone tone) {
-        message.setText(text);
-        message.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
-        message.setTextColor(getColor(tone == Tone.ERROR ? R.color.error
-                : tone == Tone.OK ? R.color.text_ok : R.color.text_secondary));
-    }
-
     private void showCalendar() {
         HdoSchedule s = scheduleSource.schedule();
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = TariffClock.SYSTEM.now();
         CalendarModel model = CalendarModel.of(s, now, scheduleSource.downloadedOn(), scheduleSource.changedDays());
         HdoCalendar.renderStatus(statusBox, model);
         HdoCalendar.render(calendar, model);

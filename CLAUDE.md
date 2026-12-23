@@ -12,17 +12,18 @@ Write user-facing text in Czech first, English second. Keep each pair in sync:
 README, landing page and both guides keep the as-is / own-risk disclaimer and the step to turn Auto Blocker and unknown sources back on.
 
 ## Demo mirrors the Java
-demo/index.html is a hand port of HdoSchedule, TariffStatus, TariffBar and the HdoWidget texts. Every change to that logic or text lands in the demo in the same change. After a visual change, regenerate docs/img with `python tools/capture_images.py .` (it drives the installed Edge).
+demo/index.html is a hand port of HdoSchedule, TariffStatus, TariffBar, TimesDownload and the HdoWidget texts. Every change to that logic or text lands in the demo in the same change; the bar's looks are `TariffBar.Look` in Java and `BAR_LOOKS` in the demo. After a visual change, regenerate docs/img with `python tools/capture_images.py .` (it drives the installed Edge).
 
-CI checks the port. `./gradlew testDebugUnitTest` rewrites the golden fixtures in app/src/test/fixtures (WidgetModelTest, HdoFormatTest); commit them. Then `node tools/check_demo.mjs` runs the demo's `#region model` block against them and names every mismatched scenario and field. Keep that block plain logic with no DOM; a new test scenario needs a named schedule (`schedule("name", …)`).
+CI checks the port. `./gradlew testDebugUnitTest` rewrites the golden fixtures in app/src/test/fixtures (WidgetModelTest, HdoFormatTest); commit them. Then `node tools/check_demo.mjs` runs the demo's `#region model` block against them and names every mismatched scenario and field. The TimesDownload port is outside that block, so nothing checks it: try the download in the demo after changing it. Keep the block plain logic with no DOM; a new test scenario needs a named schedule (`schedule("name", …)`).
 
 Sizes (text sp, bar dp, ring dp, period counts, min widths) live only in `demo/widget-sizes.js`: strict JSON in a one-line JS assignment. The demo loads it with a script tag, Gradle generates `WidgetSizesTable.java` from it for `WidgetModel.Sizes`. `LayoutSizesTest` also checks the layouts' bar and ring dp and every runtime-sized `textSize` sp against it (reference form: the layout's 3×2 form if it serves one, else its only form). Change a size there, never in two places.
 
 ## Changelog
-Changelog.java is the only definition of a release heading (`## X.Y.Z – YYYY-MM-DD`); ChangelogTest names every heading in CHANGELOG.md it can't read, except `## Další verze (nevydáno)`. index.html has its own reader (`#region changelog`, plain logic with no DOM): change both together. After changing the notes of a released version or adding one, run `./gradlew testDebugUnitTest` and commit app/src/test/fixtures/changelog.json; `node tools/check_changelog.mjs` runs the page's reader against it.
+Changelog.java is the only definition of a release heading (`## X.Y.Z – YYYY-MM-DD`); ChangelogTest names every heading in CHANGELOG.md it can't read, except `## Další verze (nevydáno)`. index.html has its own reader (`#region changelog`, plain logic with no DOM): change both together. After changing the notes of a released version, run `./gradlew testDebugUnitTest` and commit app/src/test/fixtures/changelog.json; `node tools/check_changelog.mjs` runs the page's reader against it.
 
 ## Releases
-To release: add a CHANGELOG.md section (and its fixture, see above), then run the "Release" workflow with X.Y.Z. versionCode comes from the version (X*10000+Y*100+Z).
+While working, add bullets under `## Další verze (nevydáno)` in CHANGELOG.md (create the section above the newest version if it is missing), the same number in Czech and English. Never write the version or the date yourself.
+The maintainer releases by running the "Release" workflow; there is nothing to type. `tools/release.mjs` holds the rules (next version, heading, notes, reasons to stop) and `node --test tools/release.test.mjs` tests them. The workflow tests, builds and signs, commits the changelog with its fixture to main, publishes and rebuilds the project page. versionCode comes from the version (X*10000+Y*100+Z).
 The key in signing/ is permanent so that every update installs over the last one. If signing/ is missing, ask for the offline backup.
 
 ## Feedback

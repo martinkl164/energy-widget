@@ -2,17 +2,12 @@ package cz.hdo.widget;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Stav tarifu v jednom okamžiku. Počítá se na jednom místě pro widget i aplikaci. */
+/** Stav tarifu v jednom okamžiku (now je český čas z {@link TariffClock}). Počítá se na jednom místě pro widget i aplikaci. */
 final class TariffStatus {
-
-    /** ČEZ HDO je jen české: zbývající čas se počítá ve skutečných minutách tohoto pásma (přechod letní/zimní čas). */
-    private static final ZoneId ZONE = ZoneId.of("Europe/Prague");
 
     /** MISSING_TODAY: pro dnešek ČEZ časy nedal, ale pro některý další den ano. */
     enum Kind { NO_DATA, EXPIRED, MISSING_TODAY, LOW, HIGH }
@@ -97,11 +92,8 @@ final class TariffStatus {
                 fromTomorrow = true;
             }
         }
-        // skutečně uplynulé minuty (ne na hodinách), od celé minuty; nikdy záporné
-        long left = Math.max(0, ChronoUnit.MINUTES.between(
-                now.truncatedTo(ChronoUnit.MINUTES).atZone(ZONE), changeAt.atZone(ZONE)));
         return new TariffStatus(low ? Kind.LOW : Kind.HIGH, detail, redraw, expiring, changeAt, next != null,
-                left, atMidnight, later, fromTomorrow);
+                TariffClock.minutesUntil(now, changeAt), atMidnight, later, fromTomorrow);
     }
 
     /** Kdy nastane changeAt z pohledu now: "15:00", "půlnoci", "zítra 06:00", "so 06:00". Pravidlo „půlnoc“ je jen tady. */

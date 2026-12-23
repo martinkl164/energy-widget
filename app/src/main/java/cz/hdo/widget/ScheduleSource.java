@@ -4,6 +4,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -33,11 +34,16 @@ final class ScheduleSource {
         /** Uložená hodnota; null, pokud klíč chybí. */
         String get(String key);
 
-        /** Uloží všechny hodnoty najednou. */
+        /**
+         * Uloží všechny hodnoty najednou.
+         * @throws UncheckedIOException když je uložit nejde; platí pak dál ty původní
+         */
         void putAll(Map<String, String> values);
     }
 
     private final Storage storage;
+    /** Zavolá se po každé změně dat (stažení, jiný signál), až je uložená a mimo zámek: widget se má překreslit. */
+    private final Runnable onChange;
 
     /**
      * Uložené řádky; null, dokud se úložiště poprvé nečte. Podle nich {@link #load} pozná, že už
@@ -54,15 +60,28 @@ final class ScheduleSource {
     /** Rozvrh z {@link #rows} a {@link #selected}; null i po načtení, pokud zvolený signál nemá data. */
     private HdoSchedule schedule;
 
-    ScheduleSource(Storage storage) {
+    ScheduleSource(Storage storage, Runnable onChange) {
         this.storage = storage;
+        this.onChange = onChange;
+    }
+
+    /** Bez posluchače změn. */
+    ScheduleSource(Storage storage) {
+        this(storage, () -> {});
     }
 
     /**
      * Uloží nově stažená data ze dne {@code today}. Zvolený signál zůstane, pokud v nich je; jinak se vybere první.
      * Pro stejný EAN porovná nové časy se starými a zapamatuje si dny, které ČEZ změnil ({@link ScheduleChanges}).
+     * Když data nejde uložit, zůstanou původní.
+     * @throws UncheckedIOException když je uložit nejde
      */
-    synchronized void saveDownload(String newEan, List<SignalRow> newRows, LocalDate today) {
+    void saveDownload(String newEan, List<SignalRow> newRows, LocalDate today) {
+        store(newEan, newRows, today);
+        onChange.run();
+    }
+
+    private synchronized void store(String newEan, List<SignalRow> newRows, LocalDate today) {
         load();
         List<String> names = SignalRow.signalNames(newRows);
         String newSelected = names.contains(selected) ? selected : (names.isEmpty() ? "" : names.get(0));
@@ -86,12 +105,23 @@ final class ScheduleSource {
         rebuildSchedule();
     }
 
-    /** Přepne widget na jiný signál. */
-    synchronized void selectSignal(String signal) {
+    /** Přepne widget na jiný signál. Když volbu nejde uložit, platí aspoň do konce procesu. */
+    void selectSignal(String signal) {
+        if (select(signal)) onChange.run();
+    }
+
+    /** @return false, když je signál už zvolený a nic se nezměnilo */
+    private synchronized boolean select(String signal) {
         load();
-        storage.putAll(Collections.singletonMap(HdoPrefs.KEY_SELECTED_SIGNAL, signal));
+        if (signal.equals(selected)) return false;
+        try {
+            storage.putAll(Collections.singletonMap(HdoPrefs.KEY_SELECTED_SIGNAL, signal));
+        } catch (UncheckedIOException e) {
+            // v telefonu není místo: signál se ukáže i tak
+        }
         selected = signal;
         rebuildSchedule();
+        return true;
     }
 
     /** Rozvrh zvoleného signálu; null, pokud ještě nic není stažené. */

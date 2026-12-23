@@ -594,4 +594,50 @@ public class WidgetModelTest {
         // zalomit se smí jen za „ještě“: „ještě 1 h / 25 min“ by se četlo špatně
         assertEquals("ještě 1\u00A0h\u00A025\u00A0min", dial(WIDE_TALL, busy(), at(20, 10, 5)).headline);
     }
+
+    // ------------------------------------------------------------------ obraz dne (pruh a kruh)
+
+    /** "0–360 780–900": úseky obrazu dne v minutách. */
+    private static String minutes(WidgetModel.DayPicture day) {
+        List<String> all = new ArrayList<>();
+        for (Segment g : day.segments) all.add(g.start + "–" + g.end);
+        return String.join(" ", all);
+    }
+
+    /** Obraz dne ve všech vzhledech a tvarech: musí být stejný, ať se nakreslí jednou. */
+    private static List<WidgetModel.DayPicture> dayPictures(HdoSchedule s, LocalDateTime now) {
+        List<WidgetModel.DayPicture> all = new ArrayList<>();
+        for (WidgetStyle look : WidgetStyle.values()) {
+            for (WidgetModel.Form f : WidgetModel.Form.values()) all.add(FIXTURE.model(look, f, s, now).day);
+        }
+        return all;
+    }
+
+    @Test public void dayPictureShowsTodayAndSaysIt() {
+        // 14:00 nízký, 16:00 vysoký tarif: stejné úseky a věta, jen jiná minuta
+        for (int hour : new int[] {14, 16}) {
+            for (WidgetModel.DayPicture day : dayPictures(usual(), at(19, hour, 7))) {
+                assertEquals("0–360 780–900 1200–1320", minutes(day));
+                assertEquals(hour * 60 + 7, day.nowMinute);
+                assertEquals("Dnes nízký tarif: 00:00–06:00, 13:00–15:00, 20:00–22:00", day.spoken);
+            }
+        }
+    }
+
+    @Test public void dayPictureWithoutLowTariffSaysThereIsNone() {
+        HdoSchedule none = schedule("noneToday", "20", "", "21", "00:00-06:00");
+        for (WidgetModel.DayPicture day : dayPictures(none, at(20, 10, 0))) {
+            assertTrue(day.segments.isEmpty());
+            assertEquals(600, day.nowMinute);
+            assertEquals("Dnes nízký tarif: žádný NT", day.spoken);
+        }
+    }
+
+    /** Prázdný kruh a skrytý pruh nic neříkají: „žádný NT“ by nebyla pravda. */
+    @Test public void withoutTodayThereIsNoDayPicture() {
+        List<WidgetModel.DayPicture> all = new ArrayList<>(dayPictures(gap(), at(19, 10, 0))); // dnes chybí
+        all.addAll(dayPictures(busy(), at(23, 10, 0))); // vypršelo
+        all.addAll(dayPictures(null, at(20, 10, 0))); // nic nestaženo
+        for (WidgetModel.DayPicture day : all) assertNull(day);
+    }
 }

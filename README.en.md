@@ -97,10 +97,12 @@ Release builds are signed with the key in `signing/` (`keystore.properties` + `.
 
 Versions are `X.Y.Z`, each part 0–99. The version comes from the release, not from a file: `versionName` is `X.Y.Z` and `versionCode` is `X*10000 + Y*100 + Z`, so every higher version installs over the previous one.
 
-1. Add a section `## X.Y.Z – date` to [CHANGELOG.md](CHANGELOG.md), Czech first, then English. Move anything collected under `## Další verze (nevydáno)` into it: the Release workflow refuses while a section without a version is left. The changelog bullets also appear in the app (⋮ → Co je nového) and on the project page. Then run `./gradlew testDebugUnitTest` (it names any heading the app can't read) and push the changelog to `main` together with `app/src/test/fixtures/changelog.json`, which the test has rewritten.
-2. On GitHub go to **Actions › Release › Run workflow**, type the version (e.g. `1.2.0`) and run it.
-3. The workflow checks that the version is higher than the last tag and that the changelog has it, runs the tests, builds and signs the APK, and checks that it is signed with the HDO key. It then creates tag `vX.Y.Z` and publishes the release with `hdo-widget-X.Y.Z.apk` and `hdo-widget.apk`. The download links always point to the newest release.
-4. Tell your friends. The app shows its version at the bottom of its screen.
+1. As you work, add changes to [CHANGELOG.md](CHANGELOG.md) under `## Další verze (nevydáno)`, Czech first, then English, with the same number of bullets in both. If the section isn't there, add it at the top. Don't write a version or a date. The bullets also appear in the app (⋮ → Co je nového) and on the project page.
+2. On GitHub go to **Actions › Release › Run workflow** and run it. There is nothing to type: the workflow raises the middle number of the last version (1.6.0 → 1.7.0). For a small fix choose `last` (1.6.1), for a big release `first` (2.0.0).
+3. The workflow puts the version and today's date in the changelog, runs the tests, builds and signs the APK, and checks that it is signed with the HDO key. Only then does it save the changelog to `main`, create tag `vX.Y.Z`, publish the release with `hdo-widget-X.Y.Z.apk` and `hdo-widget.apk`, and have the project page rebuilt. The download links always point to the newest release.
+4. The summary of the run names the released version. Tell your friends. The app shows its version at the bottom of its screen.
+
+If something is wrong (no bullets, a failing test, someone pushed to `main` meanwhile), the workflow stops before publishing anything and says why. Fix it and run it again. If only the publishing fails, run it again too: it releases the same version.
 
 The unit tests also run on every push and pull request (`.github/workflows/test.yml`).
 
@@ -125,17 +127,18 @@ Plain Java, no dependencies, Android 8+ (minSdk 26).
 
 | File | What it does |
 |---|---|
-| `CezApi` | downloads the CAPTCHA and the low-tariff times from ČEZ; reads ČEZ's date formats |
+| `TimesDownload` | the whole download: checks the EAN and the code, asks ČEZ, saves, reports and gets a new code; the screen only shows its state; no Android, unit-tested |
+| `CezSession`, `CezApi` | one session with ČEZ (one code image, one attempt) and its HTTP version |
 | `SignalRow` | one row of times (signal, date, times), read from ČEZ's answer and from the saved data |
-| `ScheduleSource` | saved rows, EAN and the chosen signal; parses the schedule from them once and keeps it; no Android, unit-tested |
+| `ScheduleSource` | saved rows, EAN and the chosen signal; parses the schedule from them once and keeps it; has the widget redrawn after a change; no Android, unit-tested |
 | `HdoStore` | the file of saved data on the phone: the widget look, the update check and the storage for `ScheduleSource` |
 | `HdoPrefs` | every key of the saved-data file in one place; existing ones never change, a test checks it |
 | `HdoSchedule` | low-tariff blocks per day: is it on now, next switch, gaps in the data |
+| `TariffClock` | Czech time for the widget and the app in any phone time zone: the time now, the minutes left and when a schedule time happens; no Android, unit-tested |
 | `TariffStatus` | one status for the widget and the calendar: text, next redraw, data ending |
-| `TariffBar` | draws the day bar (widget and calendar) |
+| `TariffBar` | draws the day bar; knows all its looks (Barevný, Odpočet, the calendar) |
 | `WidgetStyle` | the widget looks (Barevný, Ciferník, Odpočet) and their saved keys |
-| `WidgetModel` | what the widget shows: the form for its width and height (2×2, 3×2, 4×2 × short, tall), texts, visibility, and text, bar and ring sizes from one table per look; no Android, unit-tested |
-| `UpcomingPeriods` | the upcoming low-tariff periods ("Další NT: …, +5 další") |
+| `WidgetModel` | what the widget shows: the form for its width and height (2×2, 3×2, 4×2 × short, tall), texts, visibility, and text, bar and ring sizes from one table per look, and the day picture for the bar and the ring with its spoken text; no Android, unit-tested |
 | `TariffDial` | draws the 24-hour ring of the Ciferník look |
 | `HdoWidget`, `WidgetAlarms` | copies the model onto the widget and schedules redraws (switches, midnight, the line for now; every minute for Ciferník and Odpočet) |
 | `HdoCalendar`, `MainActivity` | the app screen with the calendar |

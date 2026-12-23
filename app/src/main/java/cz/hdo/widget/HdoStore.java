@@ -2,7 +2,12 @@ package cz.hdo.widget;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -22,17 +27,20 @@ public final class HdoStore {
 
     /**
      * Stažené časy a zvolený signál pro celý proces: widget i aplikace sdílí jednu instanci, takže se
-     * uložená data parsují jen při prvním čtení a po uložení, ne při každém překreslení.
+     * uložená data parsují jen při prvním čtení a po uložení, ne při každém překreslení. Každá změna
+     * překreslí widgety, ať ji udělal kdokoli; na hlavním vlákně jako ostatní překreslení, ať starší nepřepíše novější.
      */
     static synchronized ScheduleSource scheduleSource(Context c) {
         if (scheduleSource == null) {
-            scheduleSource = new ScheduleSource(new PrefsStorage(prefs(c.getApplicationContext())));
+            Context app = c.getApplicationContext();
+            Handler main = new Handler(Looper.getMainLooper());
+            scheduleSource = new ScheduleSource(new PrefsStorage(prefs(app)), () -> main.post(() -> HdoWidget.updateAll(app)));
         }
         return scheduleSource;
     }
 
     /** {@link ScheduleSource.Storage} nad souborem „hdo“. */
-    private static final class PrefsStorage implements ScheduleSource.Storage {
+    static final class PrefsStorage implements ScheduleSource.Storage {
         private final SharedPreferences prefs;
 
         PrefsStorage(SharedPreferences prefs) {
@@ -46,9 +54,23 @@ public final class HdoStore {
 
         @Override
         public void putAll(Map<String, String> values) {
+            Map<String, String> before = new HashMap<>();
+            for (String key : values.keySet()) before.put(key, get(key));
+            // commit, ne apply: o neuložených časech se uživatel musí dozvědět a po stažení může proces hned skončit
+            if (edit(values).commit()) return;
+            // Android nechá neuložené hodnoty v paměti a další zápis by je na disk dostal: vrátit původní
+            edit(before).apply();
+            throw new UncheckedIOException("časy nejde uložit do telefonu", new IOException());
+        }
+
+        /** Hodnota null klíč smaže. */
+        private SharedPreferences.Editor edit(Map<String, String> values) {
             SharedPreferences.Editor e = prefs.edit();
-            for (Map.Entry<String, String> v : values.entrySet()) e.putString(v.getKey(), v.getValue());
-            e.apply();
+            for (Map.Entry<String, String> v : values.entrySet()) {
+                if (v.getValue() == null) e.remove(v.getKey());
+                else e.putString(v.getKey(), v.getValue());
+            }
+            return e;
         }
     }
 

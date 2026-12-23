@@ -7,8 +7,6 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
 
-import java.util.List;
-
 /** 24h ciferník pro widget „Ciferník“: půlnoc nahoře, úseky NT na kruhu, tečka „teď“. Text uprostřed jsou TextView. */
 final class TariffDial {
 
@@ -22,10 +20,9 @@ final class TariffDial {
     private TariffDial() {}
 
     /**
-     * @param segments úseky NT dne, nebo null (bez dat: jen prázdný kruh)
-     * @param nowMinute minuta dne pro tečku „teď“ a vyblednutí uběhlé části, nebo null
+     * @param day úseky NT dneška a minuta pro tečku „teď“, nebo null (bez dat: jen prázdný kruh)
      */
-    static void draw(Canvas canvas, float size, List<Segment> segments, Integer nowMinute, Colors colors) {
+    static void draw(Canvas canvas, float size, WidgetModel.DayPicture day, Colors colors) {
         float c = size / 2, r = size * 0.40f, width = size * 0.115f;
         RectF oval = new RectF(c - r, c - r, c + r, c + r);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -36,9 +33,9 @@ final class TariffDial {
         int layer = canvas.saveLayer(0, 0, size, size, null);
         p.setColor(colors.track);
         canvas.drawArc(oval, 0, 360, false, p);
-        if (segments != null) {
+        if (day != null) {
             p.setColor(colors.segment);
-            for (Segment g : segments) canvas.drawArc(oval, angle(g.start), sweep(g.end - g.start), false, p);
+            for (Segment g : day.segments) canvas.drawArc(oval, angle(g.start), sweep(g.end - g.start), false, p);
         }
         // rysky po 6 h jako mezery v kruhu, uběhlá část vybledne (prosvítá plocha widgetu)
         Paint cut = new Paint(p);
@@ -46,14 +43,14 @@ final class TariffDial {
         cut.setStrokeWidth(width + 2);
         cut.setColor(Color.BLACK); // maska: záleží jen na krytí
         for (int h = 0; h < 24; h += 6) canvas.drawArc(oval, angle(h * 60 - 4), sweep(8), false, cut);
-        if (nowMinute != null) {
+        if (day != null) {
             cut.setAlpha(Math.round(255 * 0.55f));
-            canvas.drawArc(oval, angle(0), sweep(nowMinute), false, cut);
+            canvas.drawArc(oval, angle(0), sweep(day.nowMinute), false, cut);
         }
         canvas.restoreToCount(layer);
 
-        if (nowMinute != null) {
-            double a = Math.toRadians(angle(nowMinute));
+        if (day != null) {
+            double a = Math.toRadians(angle(day.nowMinute));
             float x = c + r * (float) Math.cos(a), y = c + r * (float) Math.sin(a);
             Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
             dot.setColor(colors.dot);
