@@ -67,6 +67,9 @@ figcaption b{color:var(--ink)}
 .app li{margin-bottom:8px}
 .sim{display:block;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
 .sim img{width:100%;height:auto;display:block}
+.faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 40px;margin-top:22px}
+.faq h3{margin:0 0 6px;font-size:18px}
+.faq p{margin:0;color:var(--mute)}.faq b{color:var(--ink)}
 .warn{background:var(--card);border-left:4px solid #C62828;border-radius:12px;padding:16px 20px}
 .warn p{margin:0 0 8px}.warn ul{margin:0;padding-left:20px}.warn li{margin:4px 0}
 .rel{background:var(--card);border-radius:18px;padding:4px 20px;margin-bottom:12px}
@@ -79,7 +82,7 @@ figcaption b{color:var(--ink)}
 .rel summary:focus-visible{outline:3px solid var(--nt);outline-offset:2px;border-radius:6px}
 .rel ul{margin:0 0 16px;padding-left:22px}.rel li{margin:6px 0}.rel li::marker{color:var(--nt)}.rel ul ul{margin:4px 0 0}
 footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center}
-@media(max-width:820px){header .wrap.hero,.app{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){header .wrap.hero,.app{grid-template-columns:minmax(0,1fr)}.steps,.faq{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.states{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.w{transition:none}}
 .top{display:flex;justify-content:flex-end;padding-top:16px}
@@ -137,7 +140,7 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     <ol class="steps">
       <li><h3 data-t="s1h">Jednou týdně opište kód</h3><p data-t="s1p">Zadejte EAN (z faktury za elektřinu) a znaky z obrázku. Aplikace stáhne časy vašeho signálu HDO na dalších ~7 dní.</p></li>
       <li><h3 data-t="s2h">Widget se přepíná sám</h3><p data-t="s2p">Naplánuje si překreslení na každé přepnutí a na půlnoc, takže zezelená přesně ve chvíli, kdy začne nízký tarif, a internet k tomu nepotřebuje. Na Androidu 12 a novějším k tomu potřebuje oprávnění k přesným alarmům (aplikace na něj ukáže tlačítko); bez něj se může přepnout o pár minut později.</p></li>
-      <li><h3 data-t="s3h">Poslední den dat upozorní</h3><p data-t="s3p">Widget ukáže „Data jen do …“, a to i den před dnem, který ČEZ nezveřejnil. Klepněte na něj, opište nový kód a je hotovo. Z telefonu nic neodchází, jen dotaz na ČEZ.</p></li>
+      <li><h3 data-t="s3h">Poslední den dat upozorní</h3><p data-t="s3p">Widget ukáže „Data jen do …“, a to i den před dnem, který ČEZ nezveřejnil. Klepněte na něj, opište nový kód a je hotovo. EAN posílá aplikace jen na ČEZ.</p></li>
     </ol>
   </section>
 
@@ -178,6 +181,18 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     <p class="lead" data-t="chLead">Změny v posledních verzích. V aplikaci je najdete v nabídce ⋮ → Co je nového.</p>
     <div id="changes-list" aria-live="polite"></div>
     <p><a href="https://github.com/martinkl164/energy-widget/releases" data-t="chAll">Všechny verze na GitHubu</a></p>
+  </section>
+
+  <section id="faq">
+    <h2 data-t="qH">Časté otázky</h2>
+    <div class="faq">
+      <div><h3 data-t="q1h">Funguje s mým distributorem?</h3><p data-t="q1p">Jen pokud je to <b>ČEZ Distribuce</b> a máte sazbu s HDO, tedy s nízkým a vysokým tarifem. Časy bere aplikace z její veřejné stránky „Časy spínání HDO“; s jinými distributory nefunguje.</p></div>
+      <div><h3 data-t="q2h">Kde najdu EAN?</h3><p data-t="q2p">Na faktuře za elektřinu nebo ve smlouvě. Hledejte <b>EAN odběrného místa</b>: 18 číslic, které začínají 8591824.</p></div>
+      <div><h3 data-t="q3h">Proč musím opisovat kód z obrázku?</h3><p data-t="q3p">Kód (CAPTCHA) chce ČEZ u každého stažení časů. Časy zveřejňuje asi na týden dopředu, takže ho stačí opsat zhruba <b>jednou týdně</b>.</p></div>
+      <div><h3 data-t="q4h">Kolik aplikace stojí a kdo ji dělá?</h3><p data-t="q4p">Je <b>zdarma</b> a bez reklam. Dělá ji Martin Klapec jako neoficiální hobby projekt, který není spojený s ČEZ Distribuce. <a href="https://github.com/martinkl164/energy-widget">Zdrojový kód</a> je na GitHubu pod licencí MIT.</p></div>
+      <div><h3 data-t="q5h">Jaké údaje odcházejí z telefonu?</h3><p data-t="q5p"><b>EAN jde jen na ČEZ</b>, spolu s opsaným kódem, když stahujete časy. Po otevření si aplikace načte z ČEZ obrázek s kódem a zhruba jednou denně se podívá na GitHub, jestli nevyšla nová verze. EAN ani časy GitHubu neposílá. Obojí zůstává uložené v telefonu a nezálohuje se do Googlu. Když autorovi píšete odkazem v aplikaci, předvyplní se do e-mailu jen verze aplikace, verze Androidu a model telefonu.</p></div>
+      <div><h3 data-t="q6h">Proč není v Obchodě Play?</h3><p data-t="q6p">Je to malý hobby projekt, který autor sdílí přes GitHub jako soubor APK. Kvůli instalaci ze souboru musíte na chvíli vypnout část ochrany telefonu a <b>hned potom ji zase zapnout</b>. Nejdřív si přečtěte, <a href="#install">co to znamená</a>.</p></div>
+    </div>
   </section>
 
   <section id="install">
@@ -224,7 +239,7 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     s2h: "The widget switches itself",
     s2p: "It schedules a redraw at every switch and at midnight, so it turns green exactly when the low tariff starts, with no internet needed. On Android 12+ that needs the exact-alarm permission (the app shows a button for it); without it the switch can come a few minutes late.",
     s3h: "On the last day of data, it tells you",
-    s3p: "The widget warns “Data jen do …”, also the day before a day ČEZ didn't publish. Tap it, type a new code, done. Nothing is sent anywhere except to ČEZ.",
+    s3p: "The widget warns “Data jen do …”, also the day before a day ČEZ didn't publish. Tap it, type a new code, done. The app sends your EAN only to ČEZ.",
     statesH: "Four states, one look",
     statesLead: "The bar is today, midnight to midnight. Light parts are the low tariff, the black-and-white line is now.",
     aLow: "Green widget: NÍZKÝ TARIF, do 14:30, with today's bar",
@@ -246,6 +261,19 @@ footer{color:var(--mute);font-size:14px;padding:48px 20px 40px;text-align:center
     simH: "Try it in the browser",
     simLead: "The simulator (in Czech) runs the same logic as the app: move the time, play a day, switch data scenarios and widget sizes, and download times with a fake CAPTCHA.",
     aSim: "The full simulator: phone with the widget next to time and scenario controls",
+    qH: "Common questions",
+    q1h: "Does it work with my distributor?",
+    q1p: "Only if it is <b>ČEZ Distribuce</b> and you have an HDO rate, with a low and a high tariff. The app takes the times from their public “Časy spínání HDO” page; it doesn't work with other distributors.",
+    q2h: "Where do I find my EAN?",
+    q2p: "On your electricity bill or in your contract. Look for the <b>EAN of your supply point</b> (EAN odběrného místa): 18 digits starting with 8591824.",
+    q3h: "Why do I have to type a code from a picture?",
+    q3p: "ČEZ asks for the code (a CAPTCHA) with every download of the times. They publish the times about a week ahead, so typing it about <b>once a week</b> is enough.",
+    q4h: "What does it cost and who makes it?",
+    q4p: "It is <b>free</b> and has no ads. Martin Klapec makes it as an unofficial hobby project, not affiliated with ČEZ Distribuce. The <a href=\"https://github.com/martinkl164/energy-widget\">source code</a> is on GitHub under the MIT licence.",
+    q5h: "What data leaves the phone?",
+    q5p: "<b>Your EAN goes only to ČEZ</b>, together with the code you typed, when you download the times. When you open the app, it loads the code picture from ČEZ and about once a day checks GitHub for a new version. It doesn't send GitHub your EAN or the times. Both stay stored on the phone and are not backed up to Google. If you write to the author from the link in the app, the email is prefilled only with the app version, the Android version and the phone model.",
+    q6h: "Why isn't it on Google Play?",
+    q6p: "It is a small hobby project that the author shares through GitHub as an APK file. Installing from a file means switching off some of your phone's protection for a moment and <b>turning it back on right after</b>. Read <a href=\"#install\">what that means</a> first.",
     instH: "Before you install",
     w0: "<b>Installing from a file means switching off some of your phone's protection.</b> The app is not on Google Play. To install it you have to turn off Samsung <b>Auto Blocker</b> and allow <b>Install unknown apps</b>. While they are off, your phone is less protected against harmful apps.",
     w1: "Turn them off only for the installation and <b>turn both back on right after</b>. The install guide shows how in step 6 (<a href=\"install-guide.html\">English</a>, <a href=\"navod-instalace.html\" lang=\"cs\">česky</a>). The app keeps working with them on.",
