@@ -3,13 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Instalace widgetu HDO</title>
-<meta name="claude:search" content="Návod krok za krokem, jak na telefon Samsung Galaxy nainstalovat aplikaci HDO nízký tarif ze souboru APK a přidat si widget na plochu. Obsahuje upozornění na rizika a vyloučení odpovědnosti, dočasné vypnutí Automatické blokace a povolení instalace z neznámého zdroje s jejich opětovným zapnutím po instalaci, nastavení baterie a co dělat jednou týdně. Mobilní stránka v zelených barvách widgetu.">
+<title>Instalace widgetu HDO na telefon Samsung Galaxy</title>
+<meta name="description" content="Návod krok za krokem pro Samsung Galaxy: jak nainstalovat aplikaci HDO nízký tarif ze souboru APK, přidat widget na plochu a hned potom zase zapnout ochranu telefonu.">
+<link rel="canonical" href="https://martinkl164.github.io/energy-widget/navod-instalace.html">
+<link rel="alternate" hreflang="cs" href="https://martinkl164.github.io/energy-widget/navod-instalace.html">
+<link rel="alternate" hreflang="en" href="https://martinkl164.github.io/energy-widget/install-guide.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://martinkl164.github.io/energy-widget/navod-instalace.html">
+<meta property="og:locale" content="cs_CZ">
+<meta property="og:title" content="Instalace widgetu HDO na telefon Samsung Galaxy">
+<meta property="og:description" content="Návod krok za krokem pro Samsung Galaxy: jak nainstalovat aplikaci HDO nízký tarif ze souboru APK, přidat widget na plochu a hned potom zase zapnout ochranu telefonu.">
+<meta property="og:image" content="https://martinkl164.github.io/energy-widget/docs/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zelený widget: NÍZKÝ TARIF, do 14:30, s lištou dneška">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="Návod krok za krokem, jak na telefon Samsung Galaxy nainstalovat aplikaci HDO nízký tarif ze souboru APK a přidat si widget na plochu. Obsahuje upozornění na rizika a vyloučení odpovědnosti, dočasné vypnutí Automatického blokování a povolení instalace z neznámého zdroje s jejich opětovným zapnutím po instalaci, nastavení baterie a co dělat jednou týdně. Mobilní stránka v zelených barvách widgetu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#111416);--ink:light-dark(#1b1f22,#e8eaed);--mute:light-dark(#5f6368,#a3a9ae);
-  --nt:#1E8E4E;--nt2:#4CD07D;--vt:#3A3F44;--exp:#B85C00;--card:light-dark(#f3f6f4,#1b2124);--line:light-dark(#dfe5e1,#2c3438)}
+  --nt:#1A8048;--nt2:#4CD07D;--vt:#3A3F44;--exp:#B85C00;--card:light-dark(#f3f6f4,#1b2124);--line:light-dark(#dfe5e1,#2c3438)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
@@ -83,7 +97,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     <div class="widget" aria-label="Ukázka widgetu">
       <b>NÍZKÝ TARIF</b><span>do 15:00</span>
       <div class="bar"><i style="left:0;width:25%"></i><i style="left:54%;width:9%"></i><i style="left:83%;width:9%"></i><em style="left:58%"></em></div>
-      <small>Dnes NT: 00:00–06:00, 13:00–15:00, 20:00–22:00</small>
+      <small>Další NT: 20:00–22:00</small>
     </div>
   </div>
 </header>
@@ -92,9 +106,9 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
   <div class="note warn" role="note">
     <b>Než začnete: instalací ze souboru dočasně vypínáte ochranu telefonu.</b>
     <ul>
-      <li>Aplikace není z Obchodu Play. Abyste ji mohli nainstalovat, musíte vypnout Automatickou blokaci a povolit instalaci z neznámého zdroje. Dokud jsou vypnuté, je telefon méně chráněný před škodlivými aplikacemi.</li>
-      <li><b>Hned po instalaci obojí zase zapněte</b> (krok 6).</li>
-      <li>Soubor <b>hdo-widget.apk</b> stahujte jen z odkazu v kroku 2 (stránka projektu na GitHubu), nebo ho mějte přímo od autora. Nikdy neinstalujte APK, které vám poslal někdo neznámý.</li>
+      <li>Aplikace není z Obchodu Play. Abyste ji mohli nainstalovat, musíte vypnout Automatické blokování (Auto Blocker) a povolit instalaci z neznámého zdroje. Dokud jsou vypnuté, je telefon méně chráněný před škodlivými aplikacemi.</li>
+      <li><b>Hned po instalaci obojí zase zapněte</b> (krok 5).</li>
+      <li>Soubor <b>hdo-widget.apk</b> stahujte jen z odkazu v kroku 1 (stránka projektu na GitHubu), nebo ho mějte přímo od autora. Nikdy neinstalujte APK, které vám poslal někdo neznámý.</li>
       <li>Aplikace je neoficiální a poskytuje se <b>tak, jak je, bez jakékoli záruky</b>. Instalujete a používáte ji <b>na vlastní riziko</b>. Autor neodpovídá za žádnou škodu na telefonu, datech ani za náklady na elektřinu.</li>
     </ul>
   </div>
@@ -104,20 +118,16 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
   <h2>Instalace</h2>
   <ol class="steps">
     <li>
-      <h3>Máte už starší verzi? Odinstalujte ji</h3>
-      <p>Jen pokud jste aplikaci „HDO nízký tarif“ instalovali dřív, než jste dostali tenhle návod. Podržte prst na její ikoně a zvolte <b>Odinstalovat</b>. Při první instalaci tento krok přeskočte.</p>
-    </li>
-    <li>
       <h3>Stáhněte soubor do telefonu</h3>
       <p>V telefonu otevřete v Chromu tento odkaz. Vede vždy na nejnovější verzi:</p>
       <p><a class="dl" href="https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk">Stáhnout hdo-widget.apk</a><br><span class="url">https://github.com/martinkl164/energy-widget/releases/latest/download/hdo-widget.apk</span></p>
       <p>Když Chrome upozorní, že soubor může být škodlivý, klepněte na <b>Přesto stáhnout</b>. Uloží se do složky <b>Stažené soubory</b>. Pokud vám soubor poslal přímo autor, uložte si ho z e-mailu nebo WhatsAppu.</p>
     </li>
     <li>
-      <h3>Dočasně vypněte Automatickou blokaci</h3>
-      <p>Samsung ji má na novějších telefonech zapnutou a ta instalaci ze souboru úplně zakáže. Je to ochrana proti škodlivým aplikacím, proto ji vypínejte jen na dobu instalace.</p>
-      <div class="path"><span>Nastavení</span><span>Zabezpečení a soukromí</span><span>Automatická blokace</span><span>Vypnuto</span></div>
-      <p><b>Po instalaci ji zase zapněte</b> (krok 6).</p>
+      <h3>Dočasně vypněte Automatické blokování</h3>
+      <p>Samsung ho má na novějších telefonech zapnuté a to instalaci ze souboru úplně zakáže. Je to ochrana proti škodlivým aplikacím, proto ho vypínejte jen na dobu instalace.</p>
+      <div class="path"><span>Nastavení</span><span>Zabezpečení a soukromí</span><span>Automatické blokování</span><span>Vypnuto</span></div>
+      <p><b>Po instalaci ho zase zapněte</b> (krok 5).</p>
     </li>
     <li>
       <h3>Otevřete soubor a povolte instalaci</h3>
@@ -132,8 +142,8 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
     <li>
       <h3>Zapněte ochranu telefonu zase zpátky</h3>
       <p>Aplikace je nainstalovaná a bude fungovat i se zapnutou ochranou. Vraťte obě nastavení tak, jak byla:</p>
-      <p><b>Automatická blokace</b> zpět na <b>Zapnuto</b>:</p>
-      <div class="path"><span>Nastavení</span><span>Zabezpečení a soukromí</span><span>Automatická blokace</span><span>Zapnuto</span></div>
+      <p><b>Automatické blokování</b> zpět na <b>Zapnuto</b>:</p>
+      <div class="path"><span>Nastavení</span><span>Zabezpečení a soukromí</span><span>Automatické blokování</span><span>Zapnuto</span></div>
       <p><b>Instalace z neznámého zdroje</b> vypnout u aplikace, ze které jste soubor otevřeli (Chrome, Moje soubory…):</p>
       <div class="path"><span>Nastavení</span><span>Aplikace</span><span>⋮ vpravo nahoře</span><span>Zvláštní přístup</span><span>Instalace neznámých aplikací</span></div>
       <p>U té aplikace přepínač <b>vypněte</b>. Soubor <b>hdo-widget.apk</b> pak můžete ze Stažených souborů smazat.</p>
@@ -162,7 +172,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
   <p>ČEZ zveřejňuje časy jen asi týden dopředu a každé stažení chce opsat kód z obrázku. Poslední den dat widget upozorní. Pak na něj klepněte, opište kód a stáhněte časy znovu.</p>
   <div class="week">
     <div class="mini" style="background:var(--vt)"><b>Vysoký tarif</b>NT od 20:00<br><small>⚠ Data jen do 24. 12. – klepněte a obnovte</small></div>
-    <div class="mini" style="background:var(--exp)"><b>HDO</b>Časy vypršely – klepněte a obnovte</div>
+    <div class="mini" style="background:var(--exp)"><b>Časy vypršely</b>Klepněte a obnovte<br><small>Platily do 24. 12.</small></div>
   </div>
 
   <p>Časy jsou plán ČEZ Distribuce. Tarif ve skutečnosti přepíná signál HDO v elektroměru a ČEZ smí pásmo nízkého tarifu kdykoliv posunout. Když nové stažení přinese jiné časy, aplikace napíše „ČEZ změnil vaše časy“ a dotčené dny označí „nové časy“. Stahujte proto časy každý týden, i když ještě nedošly.</p>
@@ -170,19 +180,19 @@ footer{color:var(--mute);font-size:13px;padding:24px 16px 40px;text-align:center
   <h2>Když něco nejde</h2>
   <dl>
     <dt>Soubor nejde otevřít nebo se nic nestane</dt>
-    <dd>Zkontrolujte, že je Automatická blokace vypnutá (krok 3). Po instalaci ji zase zapněte (krok 6).</dd>
+    <dd>Zkontrolujte, že je Automatické blokování vypnuté (krok 2). Po instalaci ho zase zapněte (krok 5).</dd>
     <dt>„Aplikace nebyla nainstalována“</dt>
-    <dd>V telefonu je starší verze z jiného zdroje. Odinstalujte ji (krok 1) a zkuste to znovu.</dd>
+    <dd>V telefonu je starší verze z jiného zdroje. Podržte prst na ikoně aplikace, zvolte <b>Odinstalovat</b> a zkuste to znovu. Časy si pak stáhněte znovu.</dd>
     <dt>„Kód z obrázku nesouhlasí“</dt>
-    <dd>Klepněte na Nový kód a opište ho znovu. Kód platí jen pro jedno stažení.</dd>
+    <dd>Aplikace sama načte nový obrázek, opište kód z něj. Každý kód platí jen pro jedno stažení.</dd>
     <dt>„ČEZ dotaz odmítl“</dt>
     <dd>Zkontrolujte EAN (18 číslic) a opište nový kód.</dd>
     <dt>Widget se přepíná pozdě</dt>
-    <dd>Projděte kroky 8 a 9.</dd>
+    <dd>Projděte kroky 7 a 8.</dd>
     <dt>Widget je oranžový: „Dnes chybí časy“</dt>
     <dd>ČEZ pro dnešek časy nezveřejnil. Klepněte na widget a stáhněte je znovu. Když pořád chybí, widget se o půlnoci sám vrátí, jakmile data pokračují.</dd>
     <dt>Nová verze aplikace</dt>
-    <dd>Verzi aplikace vidíte dole na její obrazovce (Verze …). Stáhněte soubor znovu z odkazu v kroku 2, otevřete ho a dejte Instalovat. Nic se neodinstalovává a stažené časy zůstanou. Ochranu vypněte jen na dobu instalace (kroky 3 a 4) a hned potom ji zase zapněte (krok 6).</dd>
+    <dd>Verzi aplikace vidíte dole na její obrazovce (Verze …). Stáhněte soubor znovu z odkazu v kroku 1, otevřete ho a dejte Instalovat. Nic se neodinstalovává a stažené časy zůstanou. Ochranu vypněte jen na dobu instalace (kroky 2 a 3) a hned potom ji zase zapněte (krok 5).</dd>
   </dl>
 </main>
 <footer>Neoficiální aplikace, není spojena s ČEZ Distribuce. Časy bere z veřejné stránky „Časy spínání HDO“ a EAN posílá jen tam. Zobrazené časy jsou jen orientační, závazné jsou údaje ČEZ Distribuce.<br>Aplikace se poskytuje tak, jak je, bez jakékoli záruky. Instalace a používání jsou na vlastní riziko; autor neodpovídá za žádné škody vzniklé jejím použitím.</footer>

@@ -56,13 +56,13 @@ Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý
 - Víkendy jsou podbarvené; den, který ČEZ nezveřejnil, ukazuje „chybí data“. Když je to dnešek, widget zoranžoví a požádá o obnovení.
 - Máte víc signálů HDO (bojler, topení)? Vyberte ten, který má widget sledovat.
 - Časy jsou plán ČEZ Distribuce. Tarif ve skutečnosti přepíná signál HDO v elektroměru a ČEZ smí pásmo nízkého tarifu kdykoliv posunout (celková délka zůstává). Když nové stažení přinese jiné časy, karta stavu napíše „ČEZ změnil vaše časy“ a dotčené dny dostanou štítek „nové časy“. Dole je vidět, kdy se časy stahovaly.
-- Z telefonu odchází jen váš EAN, a to jen na ČEZ.
+- EAN jde jen na ČEZ, spolu s opsaným kódem, když stahujete časy. Po otevření si aplikace načte z ČEZ obrázek s kódem a zhruba jednou denně se podívá na GitHub, jestli nevyšla nová verze. EAN ani časy GitHubu neposílá.
 
 <br clear="right">
 
 ## Vyzkoušejte v prohlížeči
 
-[Simulátor](https://martinkl164.github.io/energy-widget/demo/) používá stejnou logiku jako aplikace. Můžete posouvat čas nebo přehrát celý den, přepínat scénáře dat (čerstvá, končí dnes, vypršela, chybí zítřek, chybí dnešek, den s mnoha přepnutími), vzhledy, šířky a výšky widgetu a vyzkoušet si stažení s falešnou CAPTCHA.
+[Simulátor](https://martinkl164.github.io/energy-widget/demo/) používá stejnou logiku jako aplikace. Můžete posouvat čas nebo přehrát celý den, přepínat scénáře dat (čerstvá, končí dnes, vypršela, po instalaci, chybí zítřek, chybí dnešek, den s mnoha přepnutími, ČEZ změnil časy), vzhledy, šířky a výšky widgetu a vyzkoušet si stažení s falešnou CAPTCHA.
 
 [![Simulátor: telefon s widgetem vedle ovládání času a scénářů](docs/img/simulator.png)](https://martinkl164.github.io/energy-widget/demo/)
 
@@ -73,9 +73,9 @@ Klepnutím na widget otevřete aplikaci: co běží teď a pak karta pro každý
 Návod krok za krokem pro telefony Samsung: [PDF](navod-instalace.pdf) · [web](https://martinkl164.github.io/energy-widget/navod-instalace.html). Anglicky: [PDF](install-guide.pdf) · [web](https://martinkl164.github.io/energy-widget/install-guide.html). APK se instaluje ze souboru, ne z Obchodu Play.
 
 > [!WARNING]
-> **Instalací ze souboru vypínáte část ochrany telefonu.** Abyste mohli APK nainstalovat, musíte na Samsungu vypnout **Automatickou blokaci** a u aplikace, ze které soubor otevíráte, povolit **instalaci neznámých aplikací**. Dokud jsou vypnuté, je telefon méně chráněný před škodlivými aplikacemi.
+> **Instalací ze souboru vypínáte část ochrany telefonu.** Abyste mohli APK nainstalovat, musíte na Samsungu vypnout **Automatické blokování** (Auto Blocker) a u aplikace, ze které soubor otevíráte, povolit **instalaci neznámých aplikací**. Dokud jsou vypnuté, je telefon méně chráněný před škodlivými aplikacemi.
 >
-> - Vypínejte je jen na dobu instalace a **hned potom obojí zase zapněte** (krok 6 návodu). Nainstalovaná aplikace funguje i se zapnutou ochranou.
+> - Vypínejte je jen na dobu instalace a **hned potom obojí zase zapněte** (krok 5 návodu). Nainstalovaná aplikace funguje i se zapnutou ochranou.
 > - Google Play Protect nechte zapnutý.
 > - APK stahujte jen z [Releases](https://github.com/martinkl164/energy-widget/releases) tohoto repozitáře, nebo ho mějte přímo od autora. Nikdy neinstalujte APK od někoho, koho neznáte.
 >
@@ -89,20 +89,43 @@ Potřebujete JDK 17+ a Android SDK (cesta v `local.properties`, který není v r
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
-Release build se podepisuje klíčem ve složce `signing/` (`keystore.properties` + `.jks`). Ta složka **není** v repozitáři a nikdy tam nesmí být. Bez ní vznikne nepodepsaný `app-release-unsigned.apk`. Lokální build má verzi `0.0.0-dev`. Aby šel nainstalovat přes vydanou verzi, zadejte vyšší: `-PappVersion=1.2.0`.
+Release build se podepisuje klíčem ve složce `signing/` (`keystore.properties` + `.jks`). Ta složka **není** v repozitáři a nikdy tam nesmí být. Bez ní vznikne nepodepsaný `app-release-unsigned.apk`. Lokální build má verzi `0.0.0-dev`. Aby šel nainstalovat přes vydanou verzi, zadejte vyšší, než je poslední vydání, např. po 1.6.0 `-PappVersion=1.6.1`.
 
 ## Vydání
 
-Verze má tvar `X.Y.Z`, každá část 0–99. Verze se nebere ze souboru, ale z vydání: `versionName` je `X.Y.Z` a `versionCode` je `X*10000 + Y*100 + Z`. Každá vyšší verze se tak nainstaluje přes předchozí.
+1. **Změny jsou v `main`** a v [CHANGELOG.md](CHANGELOG.md) mají odrážky pod `## Další verze (nevydáno)`: česky pod `**Co je nového**`, anglicky pod `**What's new**`, v obou jazycích stejný počet. Když tam ta sekce není, přidejte ji nahoru. Verzi ani datum nepište.
+2. **Spusťte [Actions › Release](https://github.com/martinkl164/energy-widget/actions/workflows/release.yml) › Run workflow.** Větev nechte `main` a vyberte, které číslo se má zvýšit:
 
-1. Změny zapisujte průběžně do [CHANGELOG.md](CHANGELOG.md) pod `## Další verze (nevydáno)`, nejdřív česky, pak anglicky, v obou jazycích stejný počet odrážek. Když tam ta sekce není, přidejte ji nahoru. Verzi ani datum nepište. Odrážky ukazuje i aplikace (⋮ → Co je nového) a stránka projektu.
-2. Na GitHubu otevřete **Actions › Release › Run workflow** a spusťte. Nic se nepíše: workflow zvýší prostřední číslo poslední verze (1.6.0 → 1.7.0). Pro malou opravu vyberte `last` (1.6.1), pro velké vydání `first` (2.0.0).
-3. Workflow doplní do changelogu verzi a dnešní datum, spustí testy, sestaví a podepíše APK a ověří, že je podepsané klíčem HDO. Teprve pak uloží changelog do `main`, vytvoří tag `vX.Y.Z`, zveřejní vydání se soubory `hdo-widget-X.Y.Z.apk` a `hdo-widget.apk` a nechá znovu sestavit stránku projektu. Odkazy ke stažení vedou vždy na nejnovější vydání.
-4. Číslo vydané verze najdete v souhrnu běhu. Dejte vědět kamarádům. Aplikace ukazuje svou verzi dole na obrazovce.
+   | Volba | Příklad | Kdy |
+   |---|---|---|
+   | `middle` (předvybraná) | 1.6.0 → 1.7.0 | běžné vydání |
+   | `last` | 1.6.0 → 1.6.1 | malá oprava |
+   | `first` | 1.6.0 → 2.0.0 | velké vydání |
 
-Když je něco špatně (chybí odrážky, neprojdou testy, někdo mezitím pushnul do `main`), workflow skončí dřív, než cokoli zveřejní, a napíše proč. Opravte to a spusťte ho znovu. Když selže až zveřejnění, spusťte ho také znovu: vydá stejnou verzi.
+3. **Počkejte, až běh doběhne**, a zkontrolujte:
+   - souhrn běhu: číslo vydané verze a odkaz na vydání,
+   - vydání: soubory `hdo-widget-X.Y.Z.apk` a `hdo-widget.apk`,
+   - [stránku projektu](https://martinkl164.github.io/energy-widget/): nová verze je v části Co je nového první (může to trvat pár minut),
+   - telefon se starší verzí: aplikace po otevření nabídne novou. Ptá se jednou za den, takže to může být až zítra.
+4. **Dejte vědět kamarádům.** Nainstalovanou verzi ukazuje aplikace dole na obrazovce.
 
-Testy se spouští i při každém pushi a pull requestu (`.github/workflows/test.yml`).
+Když běh skončí chybou, pokračujte částí [Když vydání selže](#když-vydání-selže).
+
+### Co workflow udělá samo
+
+1. Úloha `release` doplní do changelogu verzi a dnešní datum, spustí testy, sestaví a podepíše APK a ověří, že je podepsané klíčem HDO a má správnou verzi.
+2. Teprve pak uloží changelog do `main`, vytvoří tag `vX.Y.Z` a zveřejní vydání. Text vydání jsou odrážky z changelogu; stejné ukazuje aplikace (⋮ → Co je nového) a stránka projektu. Odkazy ke stažení vedou vždy na nejnovější vydání.
+3. Úloha `page` zveřejní [stránku projektu](#stránka-projektu) s novou verzí.
+
+Verze má tvar `X.Y.Z`, každá část 0–99. Nebere se ze souboru, ale z tagu posledního vydání: `versionName` je `X.Y.Z` a `versionCode` je `X*10000 + Y*100 + Z`. Každá vyšší verze se tak nainstaluje přes předchozí. Pravidla jsou v `tools/release.mjs`.
+
+### Když vydání selže
+
+Důvod je na stránce běhu. Podle toho, co selhalo:
+
+- **Úloha `release` před krokem *Publish release*:** nic se nezveřejnilo a `main` se nezměnil. Opravte příčinu v `main` (chybí odrážky, liší se jejich počet, neprošly testy) a spusťte Release znovu. Když během vydání někdo pushnul do `main`, není co opravovat, jen ho spusťte znovu.
+- **Krok *Publish release*:** changelog v `main` už má nadpis s novou verzí, ale vydání chybí. Nadpis nechte být a spusťte Release znovu: vydá stejnou verzi, ať vyberete kterékoli číslo. Pokud jste mezitím přidali odrážky pod `## Další verze (nevydáno)`, workflow se zastaví; přesuňte je pod nadpis té verze.
+- **Jen úloha `page`:** vydání je venku a aplikace ho nabízí, jen stránka projektu ukazuje starý stav. V běhu dejte **Re-run failed jobs**, nebo spusťte [Actions › Pages](https://github.com/martinkl164/energy-widget/actions/workflows/pages.yml) › Run workflow. Release znovu nespouštějte. Když je úloha označená jako *cancelled*, protože ji při čekání nahradil novější běh Pages, nedělejte nic: ten zveřejní všechno.
 
 ### Jednorázové nastavení: tajné údaje pro podpis
 
@@ -117,7 +140,35 @@ V **Settings › Environments** vytvořte prostředí `release`. V části *Depl
 
 Složku `signing/` mějte zálohovanou mimo počítač. Když se klíč ztratí, žádná aktualizace se přes aplikaci nenainstaluje a všichni ji budou muset odinstalovat a nainstalovat znovu.
 
-Obrázky do README se nahrávají ze simulátoru: `python tools/capture_images.py .`
+## Stránka projektu
+
+Web `https://martinkl164.github.io/energy-widget/` sestavuje `tools/site.mjs`:
+
+- Zkopíruje jen soubory ze seznamu `FILES` v tom skriptu. Nic jiného z repozitáře na webu není. Nový soubor přidejte do `FILES` a do seznamu v `tools/site.test.mjs`, novou stránku HTML také do `PAGES` v obou skriptech.
+- Z `index.html` udělá českou stránku a anglickou `/en/`: čeština je přímo v HTML, angličtina ve slovníku `EN` ve skriptu stránky. Vytvoří i `sitemap.xml`.
+- Když chybí soubor nebo anglický text, skončí a napíše, co chybí. Text, který je v obou jazycích stejný, označte `translate="no"`.
+
+Náhled na počítači, pak otevřete <http://localhost:8000/>:
+
+```sh
+node tools/site.mjs
+python -m http.server -d build/site
+```
+
+Kontrola odkazů, překladů a popisů stránek: `node --test tools/site.test.mjs`. Obrázky na web i do README se nahrávají ze simulátoru: `python tools/capture_images.py .`
+
+**Zveřejnění** obstará workflow [Pages](https://github.com/martinkl164/energy-widget/actions/workflows/pages.yml) po každém pushi do `main` a na konci vydání. Ručně ho spustíte přes **Run workflow**. Web nejdřív zkontroluje, a když něco nesedí, zůstane na adrese ten dosavadní.
+
+### Jednorázové nastavení webu
+
+1. **Zdroj stránek.** V [Settings › Pages](https://github.com/martinkl164/energy-widget/settings/pages) nastavte *Source* na **GitHub Actions** a hned potom spusťte workflow Pages ručně. Patří to hned po sloučení změny, která workflow Pages přidala; do té doby stránka `/en/` a odkazy na ni vracejí chybu 404. Pak zkontrolujte:
+   - [českou](https://martinkl164.github.io/energy-widget/) i [anglickou](https://martinkl164.github.io/energy-widget/en/) stránku, přepínání jazyků a v obou část Co je nového,
+   - že [starý anglický odkaz](https://martinkl164.github.io/energy-widget/?lang=en) vede na `/en/`,
+   - že odkaz na stránku projektu v aplikaci funguje,
+   - že [interní soubor](https://martinkl164.github.io/energy-widget/CLAUDE.html) vrací chybu 404.
+2. **Google.** V [Search Console](https://search.google.com/search-console) přidejte web jako *předponu adresy URL* `https://martinkl164.github.io/energy-widget/` a zvolte ověření *značkou HTML*. Značku `<meta>` vložte do hlavičky `index.html` pod komentář „Verification tags“, dostaňte změnu do `main`, počkejte na workflow Pages a dejte Ověřit. Značku tam nechte i potom. Nakonec v části *Soubory Sitemap* odešlete `sitemap.xml`.
+3. **Bing.** V [Bing Webmaster Tools](https://www.bing.com/webmasters) web importujte ze Search Console, nebo ho přidejte ručně a ověřte značkou `msvalidate.01` na stejném místě.
+4. **Repozitář.** Na jeho hlavní stránce u *About* (ozubené kolo) přidejte témata, třeba `hdo`, `cez`, `android-widget`, `nizky-tarif`, a do popisu česká slova. V **Settings › General › Social preview** nahrajte `docs/img/share.png`.
 
 ## Kód
 
@@ -127,8 +178,10 @@ Obrázky do README se nahrávají ze simulátoru: `python tools/capture_images.p
 |---|---|
 | `TimesDownload` | celé stažení: kontrola EAN a kódu, dotaz, uložení, zpráva a nový kód; obrazovka jen ukazuje jeho stav; bez Androidu, testuje se |
 | `CezSession`, `CezApi` | jedna relace s ČEZ (jeden obrázek s kódem, jeden pokus) a její podoba přes HTTP |
+| `CezResponse` | přečte odpověď ČEZ: řádky časů, nebo chyba s českým textem; bez sítě a Androidu, testuje se |
 | `SignalRow` | jeden řádek časů (signál, datum, časy), čtený z odpovědi ČEZ i z uložených dat |
 | `ScheduleSource` | uložené řádky, EAN a vybraný signál; rozvrh z nich parsuje jednou a drží ho; po změně nechá překreslit widget; bez Androidu, testuje se |
+| `ScheduleChanges` | dny, kterým nové stažení změnilo časy (testuje se přes `ScheduleSource`) |
 | `HdoStore` | soubor s uloženými daty v telefonu: vzhled widgetu, kontrola verze a úložiště pro `ScheduleSource` |
 | `HdoPrefs` | všechny klíče souboru s uloženými daty na jednom místě; existující se nemění, hlídá to test |
 | `HdoSchedule` | úseky nízkého tarifu po dnech: běží teď, další přepnutí, mezery v datech |
@@ -137,12 +190,17 @@ Obrázky do README se nahrávají ze simulátoru: `python tools/capture_images.p
 | `TariffBar` | kreslí lištu dne; zná všechny její vzhledy (Barevný, Odpočet, kalendář) |
 | `WidgetStyle` | vzhledy widgetu (Barevný, Ciferník, Odpočet) a jejich uložené klíče |
 | `WidgetModel` | co widget ukáže: tvar podle šířky a výšky (2×2, 3×2, 4×2 × nízký, vysoký), texty, viditelnost a velikosti písma, pruhu a kruhu z tabulky pro každý vzhled, a obraz dne pro lištu a kruh i s textem pro čtečku; bez Androidu, testuje se |
+| `WidgetLayout` | které rozložení patří ke vzhledu a tvaru |
 | `TariffDial` | kreslí 24h kruh vzhledu Ciferník |
 | `HdoWidget`, `WidgetAlarms` | přenese model do widgetu a plánuje překreslení (přepnutí, půlnoc, čára „teď“; Ciferník a Odpočet každou minutu) |
+| `CalendarModel` | co ukáže obrazovka aplikace: karta stavu, dny, patička; bez Androidu, testuje se |
 | `HdoCalendar`, `MainActivity` | obrazovka aplikace s kalendářem |
+| `Changelog`, `ChangelogActivity` | čte CHANGELOG.md a ukazuje ho v aplikaci jako Co je nového |
+| `UpdateCheck` | odkazy na projekt a dotaz na GitHub, jestli nevyšla nová verze |
+| `Feedback` | předvyplněný e-mail autorovi, bez EAN a údajů z ČEZ |
 | `HdoFormat`, `Segment` | české texty časů a dat; jeden úsek nízkého tarifu ve dni |
 
-`demo/index.html` je ruční přepis stejné logiky do JavaScriptu a drží se v souladu s kódem v Javě. Hlídá to CI: unit testy zapíšou zlaté soubory do `app/src/test/fixtures` a `node tools/check_demo.mjs` ověří, že simulátor dá pro každý scénář stejné texty a velikosti. Stejně `node tools/check_changelog.mjs` hlídá, že stránka projektu (`index.html`) čte changelog jako aplikace.
+`demo/index.html` je ruční přepis stejné logiky do JavaScriptu a drží se v souladu s kódem v Javě. Hlídá to CI: unit testy zapíšou zlaté soubory do `app/src/test/fixtures` a `node tools/check_demo.mjs` ověří, že simulátor dá pro každý scénář stejné texty a velikosti. Stejně `node tools/check_changelog.mjs` hlídá, že stránka projektu (`index.html`) čte changelog jako aplikace, a `node --test tools/site.test.mjs`, že je [web](#stránka-projektu) úplný. Testy běží při pull requestech a pushích do `main`, které mění víc než dokumenty (`.github/workflows/test.yml`).
 
 ## Vyloučení odpovědnosti
 
